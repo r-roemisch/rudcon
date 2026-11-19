@@ -465,3 +465,26 @@ The seats use each maker's small Model: in the step 14 check, four opinions, a d
 
 The chat's Model list also lists the seats. Pick one to talk with a single member, speaking from its stance.
 
+## Suggestions and Sharpen
+
+### Suggest
+
+On the **Ideas** screen, **Suggest** opens the Suggestion run. Choose one Subject or all of them, tick the Tools, and press **Find Suggestions**.
+
+- With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
+- With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
+- With **Judge** ticked, each Suggestion arrives with a Verdict on the Idea Criteria you ticked last.
+
+Each Suggestion has a title, a note with its angle, **Why** (one line), and what it **rests on**: your documents, your published Pieces, or web pages. Trends and new topics show up here as reasons, not as lists of their own.
+
+- **Accept as an Idea** makes it an Idea in your list, with its reason in the note and its web sources as links.
+- **Dismiss** removes it. Dismissed Suggestions are remembered, so later steps can learn from them.
+- **Judge** judges it like an Idea.
+- **Keep** beside a web source adds that page to a Subject's Knowledge base. The chat's web sources have Keep too.
+
+A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; each web search about 2 cents more.
+
+### Sharpen
+
+Under an open Idea, **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+

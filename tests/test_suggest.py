@@ -1,0 +1,185 @@
+"""Suggestion runs and Sharpen, against a scripted stand-in Model."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from rudcon.db import session_scope
+from rudcon.llm import openrouter
+from rudcon.suggest import service
+from rudcon.tables import SuggestionRun
+from tests.fakes import FakeOpenRouter, decider
+from tests.test_chat import Script
+from tests.test_pieces import _finished
+
+SUGGESTION = {
+    "title": "What an AI agent can do with your inbox, in one picture",
+    "note": "Draw the three ingredients as a triangle and show which edge to cut.",
+    "reason": "Your published texts explain it in words; nobody has shown it.",
+    "subject": "AI security",
+}
+
+
+@pytest.fixture
+def run(with_key, monkeypatch):
+    def install(*decisions) -> Script:
+        script = Script(*decisions)
+        fake = FakeOpenRouter({"/v1/chat/completions": [script], "/alpha/decisions": [decider]})
+        monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
+        return script
+
+    return install
+
+
+def _start(client, tools=("ideas", "knowledge_base"), subjects=()):
+    return client.post(
+        "/api/suggestions/run", json={"tools": list(tools), "subjects": list(subjects)}
+    )
+
+
+def test_a_run_uses_the_tools_and_says_what_each_suggestion_rests_on(client, run):
+    subject = next(s for s in client.get("/api/subjects").json() if s["name"] == "AI security")
+    added = client.post(
+        f"/api/subjects/{subject['id']}/documents/note",
+        json={
+            "title": "Agent notes",
+            "text": "Agents read inboxes and web pages.",
+            "origin": "mine",
+        },
+    ).json()
+    published = _finished(client)
+    script = run(
+        {"use": "ideas", "input": {}},
+        {"use": "knowledge_base", "input": {"query": "agents inboxes"}},
+        {"suggestions": [{**SUGGESTION, "rests_on": ["P1", f"Idea {published}"]}]},
+    )
+    page = _start(client, subjects=[subject["id"]]).json()
+    assert page["run"]["status"] == "done"
+    assert page["run"]["trail"] == [
+        "Read the list of Ideas",
+        "Searched the Knowledge base for “agents inboxes”",
+    ]
+    [item] = page["suggestions"]
+    assert item["title"] == SUGGESTION["title"] and item["subject_id"] == subject["id"]
+    kinds = [(r["kind"], r.get("document_id") or r.get("idea_id")) for r in item["rests_on"]]
+    assert kinds == [("document", added["document"]["id"]), ("idea", published)]
+    assert item["rests_on"][1]["title"] == "Why agents leak data"
+    system = script.chat[0]["messages"][0]["content"]
+    assert "Never repeat an Idea the author already has" in system
+    assert "- web_search" not in system and "- ideas:" in system
+    assert "AI security" in script.chat[0]["messages"][1]["content"]
+    assert "AI development" not in script.chat[0]["messages"][1]["content"]
+
+
+def test_a_web_search_waits_then_an_accepted_suggestion_keeps_its_sources(client, run):
+    script = run(
+        {"use": "web_search", "input": {"searches": ["agent security 2026"]}},
+        {"suggestions": [{**SUGGESTION, "rests_on": ["W1"]}]},
+    )
+    waiting = _start(client, tools=["web_search"]).json()
+    assert waiting["run"]["status"] == "waiting"
+    assert waiting["run"]["search_plan"]["searches"] == ["agent security 2026"]
+    assert script.web == []
+    assert _start(client).status_code == 409  # one run at a time
+    page = client.post(
+        f"/api/suggestions/runs/{waiting['run']['id']}/search",
+        json={"searches": ["agent security news"]},
+    ).json()
+    assert script.web[0]["messages"][0]["content"] == "agent security news"
+    [item] = page["suggestions"]
+    assert item["rests_on"][0]["url"] == "https://example.com/report"
+
+    idea_id = client.post(f"/api/suggestions/{item['id']}/accept").json()["idea_id"]
+    [idea] = [
+        i
+        for i in client.get("/api/ideas", params={"status": "open"}).json()["ideas"]
+        if i["id"] == idea_id
+    ]
+    assert idea["title"] == SUGGESTION["title"]
+    assert idea["note"].endswith("Why now: " + SUGGESTION["reason"])
+    assert idea["links"] == [{"url": "https://example.com/report", "title": "A 2026 report"}]
+    assert client.get("/api/suggestions").json()["suggestions"] == []
+    assert client.post(f"/api/suggestions/{item['id']}/accept").status_code == 409
+
+
+def test_a_dismissed_suggestion_leaves_the_list(client, run):
+    run({"suggestions": [SUGGESTION, {**SUGGESTION, "title": "Another"}]})
+    first, second = _start(client, tools=[]).json()["suggestions"]
+    assert client.post(f"/api/suggestions/{second['id']}/dismiss").status_code == 204
+    assert [s["id"] for s in client.get("/api/suggestions").json()["suggestions"]] == [first["id"]]
+
+
+def test_with_the_judge_ticked_suggestions_arrive_judged(client, run):
+    run({"suggestions": [SUGGESTION]})
+    [item] = _start(client, tools=["judge"]).json()["suggestions"]
+    verdict = item["verdict"]
+    assert verdict["target"] == "suggestion" and verdict["results"][0]["level"] == 3.8
+    again = client.post(f"/api/suggestions/{item['id']}/judge", json={"criteria": ["depth"]})
+    assert [r["key"] for r in again.json()["results"]] == ["depth"]
+
+
+def test_no_usable_suggestions_fails_the_run_with_a_reason(client, run):
+    run({"suggestions": [{"note": "no title"}]})
+    page = _start(client, tools=[]).json()
+    assert page["run"]["status"] == "failed"
+    assert "no usable Suggestions" in page["run"]["error"]
+
+
+def test_a_run_cut_off_by_a_restart_is_resumed(client, run):
+    run({"suggestions": [SUGGESTION]})
+    subject = client.get("/api/subjects").json()[0]["id"]
+    with session_scope() as db:
+        db.add(
+            SuggestionRun(
+                subjects=json.dumps([subject]),
+                tools="[]",
+                model="anthropic/claude-sonnet-5.5",
+                status="working",
+                thread="suggest-cut-off",
+            )
+        )
+    assert service.recover_interrupted() == 1
+    run_id = client.get("/api/suggestions").json()["run"]["id"]
+    page = client.post(f"/api/suggestions/runs/{run_id}/resume").json()
+    assert page["run"]["status"] == "done" and len(page["suggestions"]) == 1
+
+
+# ── Sharpen ───────────────────────────────────────────────────────────────────────────
+
+
+def test_sharpen_offers_variants_and_accepting_one_rewrites_the_idea(client, run):
+    variants = [
+        {"title": f"Variant {n}", "note": f"Angle {n}.", "reason": "Sharper."} for n in (1, 2, 3, 4)
+    ]
+    script = run({"variants": variants})
+    idea = client.post("/api/ideas", json={"title": "something about agents"}).json()["id"]
+    client.patch(f"/api/ideas/{idea}", json={"note": "maybe security?"})
+    offered = client.post(f"/api/ideas/{idea}/sharpen").json()
+    assert [v["title"] for v in offered] == ["Variant 1", "Variant 2", "Variant 3"]
+    assert "something about agents" in script.chat[0]["messages"][1]["content"]
+    client.post(f"/api/suggestions/{offered[1]['id']}/accept")
+    [rewritten] = [
+        i
+        for i in client.get("/api/ideas", params={"status": "open"}).json()["ideas"]
+        if i["id"] == idea
+    ]
+    assert rewritten["title"] == "Variant 2"
+    assert rewritten["note"] == "Angle 2.\n\nOriginally: something about agents\nmaybe security?"
+    assert client.get(f"/api/ideas/{idea}/sharpen").json() == []  # the others are set aside
+
+
+def test_a_ticked_web_search_is_always_planned_before_the_suggestions(client, run):
+    script = run({"suggestions": [{**SUGGESTION, "rests_on": ["W1"]}]})
+    waiting = _start(client, tools=["web_search"]).json()
+    # The Model wrote Suggestions at once; the run plans the searches first all the same.
+    assert waiting["run"]["status"] == "waiting"
+    assert waiting["run"]["search_plan"]["searches"]
+    assert "use web_search before you write" in script.chat[0]["messages"][0]["content"]
+    page = client.post(
+        f"/api/suggestions/runs/{waiting['run']['id']}/search", json={"searches": None}
+    ).json()
+    assert page["run"]["status"] == "done"
+    assert page["run"]["trail"] == ["Skipped the web search"]
+    assert len(page["suggestions"]) == 1

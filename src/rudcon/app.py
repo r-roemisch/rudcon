@@ -21,6 +21,7 @@ from rudcon.api import (
     start,
     stats,
     subjects,
+    suggest,
     system,
     workshop,
 )  # fmt: skip
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(judge.router)
     app.include_router(chat.router)
     app.include_router(council.router)
+    app.include_router(suggest.router)
     app.include_router(stats.pages)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)

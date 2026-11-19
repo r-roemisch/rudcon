@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from rudcon.chat import service
 from rudcon.db import Database, session_scope
+from rudcon.suggest import service as suggest_service
 
 router = APIRouter(prefix="/api")
 
@@ -64,9 +65,10 @@ def discard(message_id: int) -> dict:
 
 @router.get("/settings/tools")
 def tool_defaults(db: Database) -> dict:
-    return {"defaults": service.tool_defaults(db)}
+    return {"defaults": suggest_service.tool_defaults(db)}
 
 
 @router.put("/settings/tools")
 def change_tool_defaults(body: ToolDefaults, db: Database) -> dict:
-    return {"defaults": service.set_tool_defaults(db, body.defaults)}
+    service.set_tool_defaults(db, body.defaults)
+    return {"defaults": suggest_service.tool_defaults(db)}

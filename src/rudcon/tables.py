@@ -381,3 +381,58 @@ class CouncilRound(Base):
     summary: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ── Suggestions and Sharpen (docs/SPEC.md, sections 4.2 and 6.2) ──────────────────────
+
+
+class SuggestionRun(Base):
+    """One press of Suggest: the Subjects and Tools chosen, and how the run went."""
+
+    __tablename__ = "suggestion_run"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # As JSON: the Subjects asked for (empty: all), and the Tools switched on.
+    subjects: Mapped[str] = mapped_column(Text, default="[]")
+    tools: Mapped[str] = mapped_column(Text, default="[]")
+    model: Mapped[str] = mapped_column(String(120), default="")
+    # working, waiting (for the Author to confirm web searches), done, failed, interrupted
+    status: Mapped[str] = mapped_column(String(20), default="working")
+    thread: Mapped[str] = mapped_column(String(60), default="")
+    trail: Mapped[str] = mapped_column(Text, default="[]")
+    search_plan: Mapped[str] = mapped_column(Text, default="{}")
+    error: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Suggestion(Base):
+    """A proposed Idea. It becomes an Idea only when the Author accepts it (CONTEXT.md). A
+    Sharpen variant belongs to the vague Idea it reformulates."""
+
+    __tablename__ = "suggestion"
+    __table_args__ = (Index("ix_suggestion_status", "status", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("suggestion_run.id", ondelete="CASCADE"), nullable=True
+    )
+    # "suggest" from a run, or "sharpen" for a variant of an Idea.
+    kind: Mapped[str] = mapped_column(String(20), default="suggest")
+    title: Mapped[str] = mapped_column(String(300))
+    note: Mapped[str] = mapped_column(Text, default="")
+    # The one-line reason.
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    # What it rests on, as JSON: web sources with links, Archive Pieces, documents.
+    rests_on: Mapped[str] = mapped_column(Text, default="[]")
+    subject_id: Mapped[int | None] = mapped_column(
+        ForeignKey("subject.id", ondelete="SET NULL"), nullable=True
+    )
+    # new, accepted, dismissed
+    status: Mapped[str] = mapped_column(String(20), default="new")
+    # The Idea it became, or for Sharpen the Idea it reformulates.
+    idea_id: Mapped[int | None] = mapped_column(
+        ForeignKey("idea.id", ondelete="SET NULL"), nullable=True
+    )
+    model: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

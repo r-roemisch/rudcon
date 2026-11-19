@@ -94,15 +94,21 @@ def _strip_marks(snippet: str) -> str:
 
 
 async def knowledge_base(idea_id: int, query: str, first_id: int) -> Outcome:
-    query = " ".join(str(query).split())[:300]
-    if not query:
-        return Outcome("No query was given.", "Searched nothing: no query")
+    """Search the Idea's Subject, or every Subject when it has none, with the Archive."""
     with session_scope() as db:
         idea = db.get(Idea, idea_id)
         subjects = (
-            [idea.subject_id] if idea and idea.subject_id
+            [idea.subject_id]
+            if idea and idea.subject_id
             else list(db.scalars(select(Subject.id).order_by(Subject.id)))
-        )  # fmt: skip
+        )
+    return await search_subjects(subjects, query, first_id)
+
+
+async def search_subjects(subjects: list[int], query: str, first_id: int) -> Outcome:
+    query = " ".join(str(query).split())[:300]
+    if not query:
+        return Outcome("No query was given.", "Searched nothing: no query")
     hits: list[dict] = []
     for subject_id in subjects:
         result = await knowledge.search(subject_id, query, mine=None, limit=8)

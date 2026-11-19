@@ -6,7 +6,7 @@
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
 // The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
-export const BUILT_THROUGH_STEP = 14;
+export const BUILT_THROUGH_STEP = 15;
 
 export interface PlannedStep {
   step: number;
@@ -36,7 +36,6 @@ export const IDEAS: Screen = {
   name: "Ideas",
   purpose: "Capture Ideas, judge them, and get Suggestions for new ones.",
   steps: [
-    { step: 15, what: "Suggestions, and Sharpen for vague Ideas" },
   ],
   stop: true,
 };

@@ -540,6 +540,7 @@ const TOOL_NAMES: Record<string, [string, string]> = {
   statistics: ["Channel statistics", "Reads the stored numbers and your best Pieces."],
   ideas: ["Ideas", "Reads your existing Ideas, so nothing is suggested twice."],
   web_search: ["Web search", "Searches the live web, after showing you the searches and their cost."],
+  judge: ["Judge", "Suggestion runs only: each Suggestion arrives with a Verdict on your ticked Idea Criteria."],
 };
 
 function ToolsSection() {
@@ -564,7 +565,8 @@ function ToolsSection() {
         Tools
       </h2>
       <p className="section-lead">
-        What the chat may use, switched on by default. You can switch each one on or off before every message too.
+        What the chat and Suggestion runs may use, switched on by default. You switch each one on or off before
+        every message or run too.
       </p>
       {loaded.state.status === "failed" ? <ErrorNotice error={loaded.state.error} onRetry={loaded.reload} /> : null}
       {shown ? (

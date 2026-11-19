@@ -15,6 +15,7 @@ import {
 } from "../chat";
 import { safeHref } from "../knowledge";
 import { ErrorNotice } from "./ErrorNotice";
+import { KeepSource } from "./KeepSource";
 
 // The chat beside the Core text (docs/SPEC.md, section 6.4). It reads the Idea, the Core
 // text, the Voice guide and the Subjects, and uses the Tools switched on. It never changes
@@ -327,6 +328,12 @@ function Message({
             <li key={source.id}>
               <span className="chat-source-id">{source.id}</span> {sourceLink(source)}
               {source.where ? <span className="quiet"> {source.where}</span> : null}
+              {source.kind === "web" && source.url ? (
+                <>
+                  {" "}
+                  <KeepSource url={source.url} />
+                </>
+              ) : null}
             </li>
           ))}
         </ol>

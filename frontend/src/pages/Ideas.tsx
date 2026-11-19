@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { JudgePanel } from "../components/JudgePanel";
+import { SharpenPanel, SuggestPanel } from "../components/SuggestPanel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
@@ -66,6 +67,8 @@ export function IdeasPage() {
           ideas.reload();
         }}
       />
+
+      <SuggestPanel subjects={subjectList} onAccepted={ideas.reload} />
 
       <section className="section" aria-labelledby="ideas-heading">
         <h2 id="ideas-heading" className="visually-hidden">
@@ -506,6 +509,7 @@ function IdeaEditor({
         ) : null}
       </div>
       {error ? <ErrorNotice error={error} /> : null}
+      {idea.status === "open" ? <SharpenPanel ideaId={idea.id} onChanged={onChanged} /> : null}
       {idea.status === "open" ? <JudgePanel ideaId={idea.id} which="idea" hasSources={idea.links.length > 0} /> : null}
     </div>
   );
