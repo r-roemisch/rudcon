@@ -363,38 +363,38 @@ Optional and off by default. When its keys are present in `.env`, the three Lang
 
 ## 13. Course requirements
 
-Hard requirements, all covered by this design:
+Hard requirements, all met by the finished tool (checked in step 19):
 
-| Requirement | Covered by |
+| Requirement | Met by |
 |---|---|
-| Agent purpose | Section 1 |
-| Core functionality | Sections 3 and 6; the agent parts are the Suggestion run, the chat and the Council |
-| User interface | Sections 4 and 5 |
-| Technical implementation | Sections 8 and 9 |
-| Documentation | Section 11 |
+| Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
+| Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are the Suggestion run, the chat and the Council, all LangGraph graphs with Tools |
+| User interface | Sections 4 and 5: eleven screens, at desktop and phone width, light and dark |
+| Technical implementation | Sections 8 to 10; 374 automated tests; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
+| Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every decision taken while building (section 16), the plan, the glossary and three ADRs |
 
 Optional tasks:
 
 | Level | Task | Status |
 |---|---|---|
-| Easy | ChatGPT critique | Planned (section 11) |
-| Easy | Agent personality | Partly: the Voice guide and Council stances shape tone |
-| Easy | Choose from a list of LLMs | Covered (4.5) |
-| Easy | Temperature and length settings | Covered (4.5) |
-| Easy | Interactive help or chatbot guide | Not planned |
-| Medium | Token usage and costs | Covered (4.5) |
-| Medium | Memory in LangGraph | Covered (6.4) |
-| Medium | One more tool calling an external API | Covered (6.1) |
-| Medium | Login and personalisation | Not planned |
-| Medium | Users rate responses, ratings improve the agent | Covered (6.8) |
-| Medium | Five tools, on/off switches, plugin system | Partly: six Tools with switches, no plugin system |
-| Medium | Multi-model support | Covered (6.5) |
-| Medium | Security guard, developer settings kept apart | Covered (sections 2 and 10, 4.5) |
-| Hard | Agentic RAG | Covered (6.1, 6.7) |
-| Hard | Observability tool | Planned, optional (section 12) |
-| Hard | Evaluation report with Ragas or DeepEval | Not planned |
-| Hard | Agent learns from feedback | Covered (6.8) |
-| Hard | External data sources | Covered (6.1, 7) |
+| Easy | ChatGPT critique | Prompt prepared in docs/critique.md; run by the Author |
+| Easy | Agent personality | Partly: the Voice guide, the Adaptation rules and the Council's stances shape tone; a seat can be addressed in the chat |
+| Easy | Choose from a list of LLMs | Done: a Model per task and per chat message, from 15 language Models by seven makers |
+| Easy | Temperature and length settings | Done: per task on the Models page, temperature where the Model accepts it |
+| Easy | Interactive help or chatbot guide | Not built |
+| Medium | Token usage and costs | Done: every call in a ledger, the month's cost per task and a cap on the Models page; estimates before web searches and Council rounds |
+| Medium | Memory in LangGraph | Done: conversations kept per Idea; every run saved in SQLite after each step and resumed after a restart |
+| Medium | One more tool calling an external API | Done: web search, the YouTube Data and Analytics APIs, the X API |
+| Medium | Login and personalisation | Not built: Rudcon is single-user and local; the Voice guide, Subjects and Lessons personalise it |
+| Medium | Users rate responses, ratings improve the agent | Done: thumbs and five other kinds of Feedback, reviewed into Lessons |
+| Medium | Five tools, on/off switches, plugin system | Partly: six Tools with switches per run and defaults in Settings; no plugin system |
+| Medium | Multi-model support | Done: language Models from seven makers (Anthropic, OpenAI, Google, DeepSeek, Alibaba, Moonshot AI, Mistral AI), two decision Models, one embedding Model, through one gateway; the Council seats four makers at once |
+| Medium | Security guard, developer settings kept apart | Done: local-only server, cross-site refusal, fenced material, a safe fetcher, a spending cap, keys out of the browser and log; Models and prompts on the Models page, apart from the writing screens |
+| Hard | Agentic RAG | Done: the chat and the Suggestion run decide when to search the Knowledge base and the Archive, search again with better words, drop what does not help, and cite what they used |
+| Hard | Observability tool | Done, optional: Langfuse tracing of the three LangGraph parts (step 18) |
+| Hard | Evaluation report with Ragas or DeepEval | Not built |
+| Hard | Agent learns from feedback | Done: Lessons switched on by the Author, Examples from approved Pieces, calibration of the Judge |
+| Hard | External data sources | Done: web pages into the Knowledge base, web search, YouTube and X statistics |
 
 ## 14. Not in v1
 
@@ -402,7 +402,7 @@ Posting by API. Feed intake and a trend radar. A publishing schedule. A second-m
 
 ## 15. To verify at build time
 
-These were found in documentation on 18 and 19 November 2026 and not tested against a live account.
+These were found in documentation on 18 and 19 November 2026 and not tested against a live account. Final pass in step 19: what is still open needs the Author's own accounts (YouTube, X, Langfuse) and is checked at their first use.
 
 - The web search tool is beta; its shape may have changed. Checked in step 13: the plugin form with the Exa engine works on chat completions and returns page excerpts; OpenRouter now calls it deprecated in favour of a "server tool" documented for its Responses API, so it may need moving later. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026. In step 12 both gave real Verdicts on the same Idea through it.
 - ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.

@@ -1,6 +1,6 @@
 # Rudcon user guide
 
-This guide grows with Rudcon: each step of the [plan](PLAN.md) adds the walk-through for what it built. The words in capitals, such as Idea, Core text and Channel, are defined in [CONTEXT.md](../CONTEXT.md).
+How to use Rudcon, screen by screen. It starts with nine walk-throughs of the common tasks; the sections after them explain each screen in full. The words in capitals, such as Idea, Core text and Channel, are defined in [CONTEXT.md](../CONTEXT.md).
 
 ## Starting and stopping Rudcon
 
@@ -22,13 +22,17 @@ Rudcon only listens on this machine. Nobody else on your network can open it, an
 
 ### Settings
 
-Rudcon reads its settings from a file called `.env` in the `rudcon` folder. To create it, copy `.env.example` to `.env`; that file explains each setting. The OpenRouter key is needed from step 2 of the plan on. Nothing else needs setting.
+Rudcon reads its settings from a file called `.env` in the `rudcon` folder. To create it, copy `.env.example` to `.env`; that file explains each setting. The OpenRouter key switches on every Model: drafting, the Judge, the chat, the Council, Suggestions and search by meaning. Everything else is optional: the Google sign-in client for YouTube, the four X credentials, and the Langfuse keys for tracing. Without a key, the feature that needs it says which key is missing; the rest works.
 
 ### Where your data is kept
 
 | What | Where |
 |---|---|
 | The database | `data/rudcon.db` |
+| The original files of the Knowledge base | `data/documents` |
+| Saved runs of the chat, the Council and Suggestions | `data/runs.db` |
+| The YouTube sign-in, readable only by you | `data/connections/youtube.json` |
+| Demo mode's sample data | `data/demo` |
 | The log | `data/logs/rudcon.log`, at most four files of 1 MB each |
 
 Neither goes into version control. The log never contains keys or tokens: Rudcon replaces them with `[redacted]` before writing.
@@ -59,7 +63,74 @@ The switch at the bottom of the sidebar sets the colours: System follows your co
 
 On a narrow window, the sidebar folds away behind the Menu button.
 
-A screen that is not built yet says what it will be for and which steps of the plan build it.
+## Walk-throughs
+
+Nine common tasks, from start to finish. Each section further down explains its screen in full.
+
+### 1. From an Idea to a published Short and X post
+
+1. On **Ideas**, type the Idea into the box at the top and press Enter.
+2. Open it and press **Write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
+3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
+4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send**. A Model drafts each, one after the other.
+5. Open **YouTube** in the sidebar. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. Do the same for the X post on **X**.
+6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
+7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
+
+### 2. Getting Suggestions, with and without web search
+
+1. On **Ideas**, press **Suggest**. Choose a Subject or all of them.
+2. Tick the Tools: **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected. Press **Find Suggestions**.
+3. Read each Suggestion's **Why** and what it **rests on**. **Accept as an Idea** the ones you want; **Dismiss** the rest.
+4. To include the web, tick **Web search** too. The run stops and shows the searches it plans and their cost: edit them and press **Search**, or **Skip searching**.
+5. **Keep** beside a web source adds that page to a Knowledge base.
+
+### 3. Judging an Idea and reading a Verdict
+
+1. On **Ideas**, open an Idea. Under **The Judge**, tick the Criteria that matter. Timeliness needs web links on the Idea.
+2. Press **Judge**. Each Criterion gets a level from 1 to 5 with its written level, and **sure** or **unsure**.
+3. Press **Second opinion** on a Criterion for a language Model's own level and its reason.
+4. If you see it differently, set **Your level**. Rudcon learns from your corrections where "sure" should begin.
+
+### 4. Asking the Council and using its proposals
+
+1. In the Content Workshop, open a Core text. Under **The Council**, write a question, such as "Would a busy manager read this to the end?"
+2. Tick the seats that should answer. The estimate shows the cost; tick **Strong Models** if the question deserves them.
+3. Press **Ask the Council**. The opinions appear side by side.
+4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages.
+5. Press **Insert** under a proposal to put it into the Core text at your cursor.
+
+### 5. Finishing a Core text and sending it to Channels
+
+1. Write the Core text until it says what you want. Use the **Chat** beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
+2. Press **Finish the Core text**, and read the Judge's Verdict on it.
+3. Under **Send to Channels**, tick each Format and press **Send**. Each Piece is drafted in turn; **Open on …** takes you to it on its Channel's page.
+
+### 6. Turning on the X Connection
+
+1. Create an app at console.x.com, buy a little credit, and copy its four credentials into `.env` (see *The X Connection*). Start Rudcon again.
+2. On **X**, under **Connection**, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
+3. Your followers, impressions and each published post's numbers appear. Rudcon reads them once a day while it runs; **Turn the X Connection off** stops it.
+
+### 7. Reading the start page
+
+1. Open **Start page**. Each Channel's tile shows its audience and its reach over 28 days, with how they changed.
+2. **Waiting for you** counts what needs you: open Ideas, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
+3. **Best Pieces** lists what reached the most people. **Refresh the numbers** reads the Connections again.
+4. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
+
+### 8. Building a Knowledge base and seeing a Model cite it
+
+1. Open **Knowledge base**, choose a Subject, and add a web page by its address, a file, or a note. Mark it as yours or someone else's.
+2. Press **Make searchable by meaning** if it says it is searchable by words only, and try a search.
+3. In the Content Workshop, ask the **Chat** a question with the **Knowledge base** Tool switched on.
+4. The answer says what it searched for, cites passages as [P1], and lists them at the end, each linking to its document.
+
+### 9. Reviewing Feedback and switching on a Lesson
+
+1. Give thumbs, with a word on why, on Suggestions, chat answers, Council opinions and drafts. Your edits, redraft notes and decisions count too.
+2. In **Settings → Lessons**, press **Review feedback**. A Model proposes Lessons, each resting on at least three of your Feedback items; open **Rests on …** to check them.
+3. Press **Switch on** for a Lesson you agree with. It applies from the next draft, run or answer in its place. **Switch off** stops it.
 
 ## Your Subjects
 
@@ -73,7 +144,7 @@ Manage them in **Settings**, under Subjects:
 
 ## The Knowledge base
 
-The Knowledge base holds what you have collected for each Subject: articles, papers, standards and your own notes. Later steps let the Models search it while they help you. For now you can fill it and search it yourself.
+The Knowledge base holds what you have collected for each Subject: articles, papers, standards and your own notes. The chat and the Suggestion run search it while they help you, and cite what they found; you can search it yourself too.
 
 Open **Knowledge base** in the sidebar. There is one tab per Subject, with the number of documents in it.
 
@@ -136,14 +207,16 @@ The top shows what this month has cost so far, against your monthly cap. The bar
 
 Each task has its own Model:
 
-| Task | What the Model does | Used from |
-|---|---|---|
-| Suggestions and Sharpen | Proposes Ideas, and sharpens vague ones | Step 15 |
-| Chat | Talks with you beside the Core text | Step 13 |
-| Adapting | Drafts each Piece from a Core text | Step 7 |
-| Judge | Assesses Ideas, finished Core texts and Pieces | Step 12 |
-| Second opinions | Gives a level and a written reason for one Criterion | Step 12 |
-| Search by meaning | Turns the Knowledge base and your searches into vectors | In use now |
+| Task | What the Model does |
+|---|---|
+| Suggestions and Sharpen | Proposes Ideas, sharpens vague ones |
+| Chat | Talks with you beside the Core text; also reviews Feedback into Lessons |
+| Adapting | Drafts each Piece from a Core text |
+| Judge | Assesses Ideas, Suggestions, finished Core texts and Pieces |
+| Second opinions | Gives a level and a written reason for one Criterion |
+| Search by meaning | Turns the Knowledge base, the Archive and your searches into vectors |
+
+The Council's seats have Models of their own, set further down the page.
 
 - **Change a task's Model** by picking another in its list. Each option shows its price per million tokens, in and out. **Back to …** returns to the default.
 - **Length limit** is the longest answer a writing task may give, in tokens. If a Model stops with "used up its length limit", raise it here.
@@ -241,7 +314,7 @@ Every draft for this Channel, with the Idea it came from and the Model that draf
 
 The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, an emoji as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
-- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, for the Feedback that arrives in step 16.
+- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
 - **Planned for:** the day you mean to post it. Pieces with a day come first.
 - **Withdraw:** deletes the draft, after asking.
 
@@ -270,14 +343,14 @@ Both are in **Settings**.
 
 ### What it costs, and what leaves your machine
 
-Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.5 unless you change it. In the step 7 check, six drafts and two redrafts cost $0.04 together. The Core text, the Idea's title, your Voice guide and the Adaptation rules go to OpenRouter and on to the Model's maker.
+Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.5 unless you change it. In a check while Rudcon was built, six drafts and two redrafts cost $0.04 together. The Core text, the Idea's title, your Voice guide and the Adaptation rules go to OpenRouter and on to the Model's maker.
 
 ## The Archive
 
 **Archive** in the sidebar holds everything you have published, grouped by Idea, newest first. Each Idea shows its Subject, its published Pieces and, folded underneath, its Core text.
 
 - **Each Piece** shows its Channel and Format, the day it was published, and its address, which opens the published Piece. **Its text** unfolds what you posted; for a Blog post, its title and summary, since its text is the Core text.
-- **Correct the address** fixes a wrong address. It is checked against the Channel the same way as when publishing. Statistics are matched to Pieces through this address once the Channels are connected (steps 9 and 10).
+- **Correct the address** fixes a wrong address. It is checked against the Channel the same way as when publishing. The YouTube and X Connections match their numbers to Pieces through this address.
 - **All, Website, X, YouTube, LinkedIn** at the top narrow the Archive to one Channel, with the number published on each.
 - **Open the Core text in the Workshop** goes back to the text itself.
 
@@ -408,7 +481,7 @@ Every Piece draft is read for whether it sounds AI-written, given as a percentag
 
 ### Which Model, and what it costs
 
-The Judge uses a decision Model, chosen on the **Models** page: **Jev 1.14** (the default) or **GPT-6 Luna Decisions**. They answer questions with probabilities and write no text, so a Verdict costs a tiny fraction of a cent. In the step 12 check, both judged the same Idea: they agreed closely on Fit and Effort, and GPT-6 Luna Decisions was surer of itself throughout. OpenRouter's endpoint for them is still marked alpha; if it fails, the Judge says so and nothing else waits for it.
+The Judge uses a decision Model, chosen on the **Models** page: **Jev 1.14** (the default) or **GPT-6 Luna Decisions**. They answer questions with probabilities and write no text, so a Verdict costs a tiny fraction of a cent. In a check while Rudcon was built, both judged the same Idea: they agreed closely on Fit and Effort, and GPT-6 Luna Decisions was surer of itself throughout. OpenRouter's endpoint for them is still marked alpha; if it fails, the Judge says so and nothing else waits for it.
 
 What the Judge is shown goes through OpenRouter to the decision Model's maker.
 
@@ -438,7 +511,7 @@ If Rudcon stops while an answer is being written, the answer says so: **Resume**
 
 ### What it costs, and what leaves your machine
 
-An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In the step 13 check, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
+An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In a check while Rudcon was built, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
 
 ## The Council
 
@@ -459,7 +532,7 @@ On the **Models** page, under **The Council's seats**: up to six seats, each a M
 
 ### Small or strong Models
 
-The seats use each maker's small Model: in the step 14 check, four opinions, a discussion and the summary cost under a cent together. **Strong Models for this question** uses each maker's strongest Model that passed the Model check on the Models page, for that question only; the estimate shows what it will cost.
+The seats use each maker's small Model: in a check while Rudcon was built, four opinions, a discussion and the summary cost under a cent together. **Strong Models for this question** uses each maker's strongest Model that passed the Model check on the Models page, for that question only; the estimate shows what it will cost.
 
 ### One seat in the chat
 
@@ -478,7 +551,7 @@ On the **Ideas** screen, **Suggest** opens the Suggestion run. Choose one Subjec
 Each Suggestion has a title, a note with its angle, **Why** (one line), and what it **rests on**: your documents, your published Pieces, or web pages. Trends and new topics show up here as reasons, not as lists of their own.
 
 - **Accept as an Idea** makes it an Idea in your list, with its reason in the note and its web sources as links.
-- **Dismiss** removes it. Dismissed Suggestions are remembered, so later steps can learn from them.
+- **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.
 - **Judge** judges it like an Idea.
 - **Keep** beside a web source adds that page to a Subject's Knowledge base. The chat's web sources have Keep too.
 
@@ -513,7 +586,7 @@ Feedback changes how Rudcon works in three ways, and you can see and undo each.
 - A proposed Lesson changes nothing. **Switch on** applies it, from the next draft, run or chat answer, in its one place: one Channel's drafts, the Suggestion run, or the chat.
 - **Switch off** stops it at once; **Delete** removes it.
 
-In the step 17 check, five thumbs with reasons on Suggestions led to the Lesson "Suggest Ideas a non-technical manager can act on the same day; avoid engineer topics like benchmarks and jargon-titled tools", for the Suggestion run.
+In a check while Rudcon was built, five thumbs with reasons on Suggestions led to the Lesson "Suggest Ideas a non-technical manager can act on the same day; avoid engineer topics like benchmarks and jargon-titled tools", for the Suggestion run.
 
 ### Examples
 
