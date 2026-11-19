@@ -75,6 +75,10 @@ export const youtubeSignIn = () => api<{ url: string }>("/api/connections/youtub
 export const refreshConnection = (channel: string) =>
   api<Statistics>(`/api/connections/${channel}/refresh`, { method: "POST" });
 
+export const xOn = () => api<Statistics>("/api/connections/x/on", { method: "POST" });
+
+export const xOff = () => api<Statistics>("/api/connections/x/off", { method: "POST" });
+
 export const disconnectYoutube = () => api<Statistics>("/api/connections/youtube", { method: "DELETE" });
 
 // "1,234 views, 56 likes, 7 comments": the numbers a Piece has, in plain words.

@@ -17,7 +17,7 @@ from rudcon.config import get_settings
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
-from rudcon.stats import service, store, youtube
+from rudcon.stats import service, store, x, youtube
 from rudcon.tables import PUBLISHED, Connection, Idea, Piece
 
 router = APIRouter(prefix="/api")
@@ -36,17 +36,22 @@ def view(db, channel: str) -> dict:
     if kind == "youtube":
         connection["set_up"] = get_settings().google_configured
         connection["signed_in"] = youtube.read_token() is not None
+    numbers = store.summary(db, channel)
+    if kind == "x":
+        connection["credentials"] = get_settings().x_configured
+        read = (numbers or {}).get("details", {}).get("posts_read")
+        connection["monthly_cost_usd"] = x.monthly_cost(read) if read is not None else None
     rows = db.execute(
         select(Piece, Idea.title)
         .join(Idea, Idea.id == Piece.idea_id)
         .where(Piece.channel == channel, Piece.status == PUBLISHED)
         .order_by(Piece.published_at.desc())
     ).all()
-    numbers = store.latest_numbers(db, [piece.id for piece, _title in rows])
+    by_piece = store.latest_numbers(db, [piece.id for piece, _title in rows])
     fmt_names = {fmt.key: fmt.name for fmt in BY_KEY[channel].formats}
     return {
         "connection": connection,
-        "numbers": store.summary(db, channel),
+        "numbers": numbers,
         "pieces": [
             {
                 "id": piece.id,
@@ -55,7 +60,7 @@ def view(db, channel: str) -> dict:
                 "format_name": fmt_names.get(piece.format, piece.format),
                 "url": piece.url,
                 "published_at": store._iso(piece.published_at),
-                "numbers": numbers.get(piece.id),
+                "numbers": by_piece.get(piece.id),
             }
             for piece, title in rows
         ],
@@ -84,6 +89,21 @@ async def refresh(channel: str) -> dict:
     await service.refresh(channel)
     with session_scope() as db:
         return view(db, channel)
+
+
+@router.post("/connections/x/on")
+async def x_on() -> dict:
+    """One test call, then the first read; from then on once a day."""
+    await service.x_on()
+    with session_scope() as db:
+        return view(db, "x")
+
+
+@router.post("/connections/x/off")
+def x_off() -> dict:
+    service.x_off()
+    with session_scope() as db:
+        return view(db, "x")
 
 
 @router.delete("/connections/youtube")

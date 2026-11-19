@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
-from rudcon.stats import store, youtube
+from rudcon.stats import store, x, youtube
 from rudcon.tables import PUBLISHED, Connection, Piece, utcnow
 
 log = logging.getLogger("rudcon.stats")
@@ -35,6 +35,8 @@ def _published(channel: str) -> dict[int, str]:
 async def _read(channel: str):
     if channel == "youtube":
         return await youtube.read(_published(channel))
+    if channel == "x":
+        return await x.read(_published(channel))
     raise RudconError(f"{channel} has no Connection.", code="no_connection", status=404)
 
 
@@ -77,6 +79,28 @@ async def disconnect_youtube() -> None:
     await youtube.revoke()
     with session_scope() as db:
         link = store.connection(db, "youtube")
+        link.on = False
+        link.last_error = ""
+
+
+async def x_on() -> None:
+    """Turn the X Connection on: one test call, then the first read."""
+    profile = await x.me()
+    with session_scope() as db:
+        link = store.connection(db, "x")
+        link.on = True
+        link.account = f"@{profile['username']}" if profile["username"] else ""
+        link.connected_at = utcnow()
+        link.last_error = ""
+    try:
+        await refresh("x")
+    except RudconError:
+        pass  # on all the same; the page shows why the first read failed
+
+
+def x_off() -> None:
+    with session_scope() as db:
+        link = store.connection(db, "x")
         link.on = False
         link.last_error = ""
 

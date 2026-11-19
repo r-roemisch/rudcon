@@ -11,6 +11,8 @@ import {
   refreshConnection,
   type Statistics,
   trend,
+  xOff,
+  xOn,
   youtubeSignIn,
 } from "../stats";
 import { useLoad } from "../useLoad";
@@ -103,7 +105,20 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
     });
 
   let state;
-  if (channel === "youtube" && !connection.set_up) {
+  if (channel === "x" && !connection.on) {
+    state = connection.credentials ? (
+      <p>
+        Off. Turning it on makes one test call to X, then Rudcon reads your own posts once a day at X's cheaper rate
+        for your own posts: about $0.30 a month, plus about 3 cents for each post you publish. Set a spending limit
+        in X's Developer Console as well.
+      </p>
+    ) : (
+      <p>
+        Off. The switch stays greyed out until your X app's four credentials are in <code>.env</code>. The section{" "}
+        <strong>The X Connection</strong> in <code>docs/USER_GUIDE.md</code> says where to get them.
+      </p>
+    );
+  } else if (channel === "youtube" && !connection.set_up) {
     state = (
       <p>
         Not set up. Connecting YouTube needs a Google sign-in client in <code>.env</code>. The section{" "}
@@ -114,9 +129,13 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
   } else if (connection.on) {
     state = (
       <p>
-        <span className="connection-on">Connected</span> to <strong>{connection.account || "your channel"}</strong>
+        <span className="connection-on">Connected</span> {channel === "x" ? "as" : "to"} <strong>{connection.account || "your channel"}</strong>
         {connection.last_success_at ? `, numbers read ${when(connection.last_success_at)}` : ""}. Rudcon reads them again
-        once a day while it runs.
+        once a day while it runs
+        {channel === "x" && typeof connection.monthly_cost_usd === "number"
+          ? `, which costs about $${connection.monthly_cost_usd.toFixed(2)} a month at today's number of posts`
+          : ""}
+        .
       </p>
     );
   } else {
@@ -147,8 +166,16 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
               <button type="button" className="button button-quiet" disabled={busy !== null} onClick={() => void run("off", disconnectYoutube)}>
                 Disconnect
               </button>
-            ) : null}
+            ) : (
+              <button type="button" className="button button-quiet" disabled={busy !== null} onClick={() => void run("off", xOff)}>
+                Turn the X Connection off
+              </button>
+            )}
           </>
+        ) : channel === "x" ? (
+          <button type="button" className="button" disabled={busy !== null || !connection.credentials} onClick={() => void run("on", xOn)}>
+            {busy === "on" ? "Calling X…" : "Turn the X Connection on"}
+          </button>
         ) : channel === "youtube" && connection.set_up ? (
           <button type="button" className="button" disabled={busy !== null} onClick={() => void signIn()}>
             {busy === "signing" ? "Opening Google…" : connection.connected_at ? "Connect again" : "Connect with Google"}
@@ -175,6 +202,8 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
   const split = numbers.details.split;
   const audienceName = channel === "youtube" ? "Subscribers" : "Followers";
   const reachName = channel === "youtube" ? "views" : "impressions";
+  const reachTitle = channel === "youtube" ? "Views, last 28 days" : "Impressions of posts from the last 28 days";
+  const chartTitle = channel === "youtube" ? "Views per day" : "Impressions by the day a post went out";
   const change = numbers.audience_change;
   return (
     <section className="section" aria-labelledby="numbers-heading">
@@ -196,7 +225,7 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
           </p>
         </div>
         <div className="stat">
-          <p className="stat-name">{reachName.charAt(0).toUpperCase() + reachName.slice(1)}, last 28 days</p>
+          <p className="stat-name">{reachTitle}</p>
           <p className="stat-value">{numbers.reach === null ? "None yet" : numbers.reach.toLocaleString()}</p>
           <p className="stat-note">{trend(numbers.reach, numbers.reach_before)}</p>
         </div>
@@ -226,8 +255,8 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
       </div>
       {numbers.days.length > 0 ? (
         <>
-          <h3 className="chart-title">{reachName.charAt(0).toUpperCase() + reachName.slice(1)} per day</h3>
-          <DailyChart days={numbers.days} unit={reachName} label={`${reachName} per day`} />
+          <h3 className="chart-title">{chartTitle}</h3>
+          <DailyChart days={numbers.days} unit={reachName} label={chartTitle} />
         </>
       ) : null}
       {channel === "youtube" ? (
@@ -236,7 +265,12 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
           {numbers.window_end ? shortDay(numbers.window_end) : "the last day it has"}.
           Subscribers and the numbers per video are current.
         </p>
-      ) : null}
+      ) : (
+        <p className="hint">
+          Impressions are counted by the day a post went out, from your posts of the last 30 days. X keeps a post's
+          click numbers for 30 days, and Rudcon keeps a snapshot each day.
+        </p>
+      )}
 
       <h3 className="chart-title">Your published Pieces</h3>
       {data.pieces.length === 0 ? (

@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     # (docs/USER_GUIDE.md, "Connecting YouTube").
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
+    # The X Connection: the four OAuth 1.0a credentials of the Author's own X app, read
+    # access (docs/USER_GUIDE.md, "The X Connection").
+    x_consumer_key: SecretStr = SecretStr("")
+    x_consumer_secret: SecretStr = SecretStr("")
+    x_access_token: SecretStr = SecretStr("")
+    x_access_token_secret: SecretStr = SecretStr("")
+    x_api_base_url: str = "https://api.x.com"
     # Refresh the Connections' numbers once a day while Rudcon runs.
     auto_refresh: bool = True
 
@@ -77,6 +84,14 @@ class Settings(BaseSettings):
         return bool(
             self.google_client_id.strip() and self.google_client_secret.get_secret_value().strip()
         )
+
+    @property
+    def x_configured(self) -> bool:
+        return all(
+            getattr(self, name).get_secret_value().strip()
+            for name in ("x_consumer_key", "x_consumer_secret", "x_access_token",
+                         "x_access_token_secret")
+        )  # fmt: skip
 
     @property
     def openrouter_key(self) -> str:

@@ -72,7 +72,7 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
         </table>
         {data.other_usage.map((row) => (
           <p key={row.task} className="quiet small-print">
-            {row.task === "check" ? "Model checks" : row.task}: {callsLabel(row.calls)}, {usd(row.cost_usd)}.
+            {OTHER_TASKS[row.task] ?? row.task}: {callsLabel(row.calls)}, {usd(row.cost_usd)}.
           </p>
         ))}
       </section>
@@ -81,6 +81,12 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
     </>
   );
 }
+
+// Ledger entries that are not a Model task: they count toward the cap all the same.
+const OTHER_TASKS: Record<string, string> = {
+  check: "Model checks",
+  x: "Reading X (the X Connection)",
+};
 
 function callsLabel(calls: number): string {
   return calls === 1 ? "1 call" : `${calls.toLocaleString()} calls`;

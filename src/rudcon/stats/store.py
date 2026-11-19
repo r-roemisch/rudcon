@@ -33,6 +33,8 @@ class Reading:
     days: list[tuple[date, int, int | None]] = field(default_factory=list)
     # piece id -> its numbers
     pieces: dict[int, dict] = field(default_factory=dict)
+    # The platform gives no audience change per day (X): work it out from the snapshots.
+    track_audience: bool = False
 
 
 def connection(db: Session, channel: str) -> Connection:
@@ -47,6 +49,12 @@ def connection(db: Session, channel: str) -> Connection:
 def record(db: Session, channel: str, reading: Reading) -> None:
     """File a successful refresh."""
     now = utcnow()
+    previous = db.scalars(
+        select(ChannelSnapshot.audience)
+        .where(ChannelSnapshot.channel == channel, ChannelSnapshot.audience.is_not(None))
+        .order_by(ChannelSnapshot.taken_at.desc(), ChannelSnapshot.id.desc())
+        .limit(1)
+    ).first()
     db.add(
         ChannelSnapshot(
             channel=channel,
@@ -61,6 +69,13 @@ def record(db: Session, channel: str, reading: Reading) -> None:
             db.add(ChannelDay(channel=channel, day=day, reach=reach, audience_change=change))
         else:
             row.reach, row.audience_change = reach, change
+    if reading.track_audience and reading.audience is not None and previous is not None:
+        today = now.date()
+        row = db.get(ChannelDay, (channel, today))
+        if row is None:
+            row = ChannelDay(channel=channel, day=today, reach=0, audience_change=0)
+            db.add(row)
+        row.audience_change = (row.audience_change or 0) + reading.audience - previous
     for piece_id, numbers in reading.pieces.items():
         db.add(PieceNumbers(piece_id=piece_id, taken_at=now, numbers=json.dumps(numbers)))
     link = connection(db, channel)

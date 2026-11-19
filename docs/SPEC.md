@@ -407,7 +407,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - The web search tool is beta; its shape may have changed. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026.
 - ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.
 - ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
-- Whether X bills a daily read of the Author's own profile at the cheaper rate.
+- Whether X bills a daily read of the Author's own profile at the cheaper rate. Read on docs.x.com in step 10: reading one's own posts (GET /2/users/{id}/tweets) is an "owned read" at $0.001 per post; the profile (GET /2/users/me) is not on the owned list, so it is taken at the user-read price of $0.010. Each resource is charged once per UTC day. Not yet seen on a real bill.
 - The exact length limits per Format. Set in step 7 from the platforms' published limits (X post 280 as X counts, YouTube title 100 and description 5,000, LinkedIn post 3,000); not yet checked against live accounts.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics. Read in step 9 (YouTube's developer policies guide): data whose authorisation cannot be verified must be deleted within 30 days. Built that way; not yet seen against a live account.
 - Whether YouTube Analytics gives a channel's views split by `creatorContentType` (Shorts, Livestreams). The dimension is documented; the combination is checked at the first real refresh, and the rest of the numbers stand without it.
@@ -473,3 +473,8 @@ The Author has not confirmed these. Strike any that are wrong.
 53. Disconnecting withdraws the access at Google and keeps the numbers already read. Numbers not re-checked for 30 days are deleted, whether connected or not. (Step 9)
 54. A Piece's numbers on YouTube are the video's current views, likes and comments. (Step 9)
 55. A Channel page now shows its blocks in the spec's order: Connection, Statistics, Pieces in work, Waiting for Hand-off, Adaptation rules. Item 39 no longer applies. (Step 9)
+56. The X Connection reads the profile and the own posts of the last 30 days, without replies and reposts. A thread is matched through its first post's address. (Step 10)
+57. X's Reach is the impressions of the posts that went out in the last 28 days, counted by the day each post went out. (Step 10)
+58. Every X read is written to the spending ledger at X's prices and counts toward the monthly cap; at the cap the daily read stops. The Models page lists it as "Reading X". (Step 10)
+59. The estimated monthly cost is 30 × ($0.010 + $0.001 × the posts read), at X's prices of 19 November 2026. (Step 10)
+60. Turning the X Connection off keeps the numbers already read. (Step 10)

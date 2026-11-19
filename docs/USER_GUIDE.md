@@ -320,3 +320,39 @@ The sign-in is kept in `data/connections/youtube.json`, readable only by your us
 
 Website and LinkedIn have no Connection: the Website gets one once it is live, and LinkedIn gives no statistics to a personal account.
 
+## The X Connection
+
+The X page can show your followers, the impressions of your recent posts, and each published X post's impressions, likes, reposts and replies. The Connection is off until you turn it on, because X charges for every read.
+
+### What it costs
+
+X charges per thing read, from credit you buy in advance. As read on X's pricing page on 19 November 2026:
+
+- Your profile, for the number of followers, costs $0.01 a day.
+- Your own posts are X's cheaper "owned reads": $0.001 per post, each day. Rudcon reads the posts of the last 30 days, without replies and reposts.
+
+That comes to about $0.30 a month, plus about 3 cents for each post you publish. Ten posts a month cost about $0.60 a month in all. Every read counts toward Rudcon's monthly cap, and the Models page lists it as "Reading X". Set a spending limit in X's Developer Console as well.
+
+### Setting it up
+
+1. At [console.x.com](https://console.x.com), sign in with your X account, buy a little credit, and create an app. Its permissions can stay **Read**.
+2. In the app's **Keys and tokens**, copy the **API Key** and **API Key Secret**. Then generate the **Access Token** and **Access Token Secret** for your own account.
+3. Put the four values into `.env` and start Rudcon again:
+
+   ```
+   RUDCON_X_CONSUMER_KEY=…        (the API Key)
+   RUDCON_X_CONSUMER_SECRET=…     (the API Key Secret)
+   RUDCON_X_ACCESS_TOKEN=…
+   RUDCON_X_ACCESS_TOKEN_SECRET=…
+   ```
+
+Until all four are there, **Turn the X Connection on** stays greyed out. The values never reach the browser.
+
+### Turning it on and off
+
+**Turn the X Connection on** makes one test call, to check the credentials and find your account, then reads your posts at once. The page then shows what the Connection costs a month at your current number of posts. From then on Rudcon reads once a day while it runs; **Refresh now** reads at once.
+
+**Turn the X Connection off** stops the reads. The numbers already read stay.
+
+Impressions are counted by the day a post went out. X keeps a post's click numbers for 30 days, so Rudcon keeps a snapshot each day. A published thread is matched through the address of its first post.
+
