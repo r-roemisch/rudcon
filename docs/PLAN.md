@@ -1,0 +1,264 @@
+# Rudcon implementation plan
+
+Status: agreed by the Author on 19 November 2026. Nothing is built. No step has been given a go yet.
+
+This plan turns [`SPEC.md`](SPEC.md) into 19 steps. Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md). Section references such as "spec 6.7" point into the spec.
+
+## How the plan works
+
+- **One go per step.** Building starts only when the Author names a step and says go. A go covers that step and nothing after it.
+- **Every step ends in something usable.** After each step the Author can open Rudcon and do something they could not do before.
+- **Stop and report.** After each step, building stops. The report says what was built, what was checked and how, and what could not be checked.
+- **Nothing is thrown away.** Every step adds to the real tool. There are no prototypes.
+- **Documentation grows with the tool.** Each step writes its own walk-through into the user guide.
+- **One commit per finished step.** The project is under version control, so every step can be undone cleanly. Nothing is pushed anywhere.
+
+A step counts as done when:
+
+1. Its automated tests pass, and the earlier ones still do.
+2. Rudcon was started and the step's walk-through was carried out against the running app.
+3. The Author has looked at the screen. Screens cannot be checked visually from the terminal unless the browser connection works, so the Author's look is part of every step.
+4. The user guide and the spec match what was built.
+
+## Overview
+
+| Phase | Step | What the Author gets | Size |
+|---|---|---|---|
+| A. Foundation and Knowledge base | 1 | Rudcon starts and shows its eight screens, still empty | Small |
+| | 2 | The three Subjects, each with a Knowledge base that takes documents and can be searched | Large |
+| | 3 | The three Knowledge bases filled with starter documents | Medium |
+| B. The pipeline, end to end | 4 | The Models page: which Model does what, and what it costs | Medium |
+| | 5 | Ideas can be captured, listed and closed | Small |
+| | 6 | A Core text can be written and finished in the Content Workshop | Medium |
+| | 7 | Pieces are drafted, fine-tuned, approved and handed off on the Channel pages | Large |
+| | 8 | Published Pieces are kept in the Archive | Small |
+| C. Statistics and the start page | 9 | YouTube statistics | Medium |
+| | 10 | The X Connection, built and switched off | Medium |
+| | 11 | The start page, and Demo mode for the review | Medium |
+| D. The AI helpers | 12 | The Judge | Large |
+| | 13 | The chat beside the Core text | Large |
+| | 14 | The Council | Medium |
+| | 15 | The Suggestion run and Sharpen | Large |
+| E. Learning | 16 | Feedback is collected | Medium |
+| | 17 | Examples, Lessons and the Judge's calibration | Large |
+| F. Ready for the review | 18 | Tracing, optional | Small |
+| | 19 | Documentation, the ChatGPT critique and the final check | Medium |
+
+After phase B the whole route from Idea to Archive works by hand and with adapting. Phases C to E add to a tool that is already usable.
+
+## What the Author needs to have ready
+
+| Before step | What | Why |
+|---|---|---|
+| 2 | The OpenRouter key in `.env` | Search by meaning. Without it the step is built and tested, but not proven against the real service. |
+| 3 | A few minutes to strike sources from three lists | Nothing enters a Knowledge base without the Author |
+| 4 | A look at which Models the OpenRouter account allows | The Council needs a Chinese maker's Model |
+| 7 | A first Voice guide, even a few sentences | Adapting uses it |
+| 9 | A Google Cloud project with a sign-in client for YouTube | The YouTube Connection. A guided walk-through can be prepared for this. |
+| 10 | Optional: an X developer account with credits | Only to turn the X Connection on. The step is built and tested without it. |
+| 19 | Fifteen minutes with ChatGPT | The critique |
+
+---
+
+## Phase A. Foundation and Knowledge base
+
+### Step 1. Foundation and the empty shell
+
+- **The Author gets:** Rudcon starts with one command and no keys, and shows the sidebar with its eight entries. Each screen says it is not built yet.
+- **Built:**
+  - Project setup for the Python backend and the React frontend.
+  - The database with migrations from the first table on.
+  - The spending ledger and the monthly cap, ready for the first Model call.
+  - The error base: every failure reaches the screen in plain words, and errors are logged locally without keys (spec 9).
+  - The security base: the app answers only on this machine and refuses requests coming from other websites (spec 10).
+  - The visual design of the shell: sidebar, typography, colours, light and dark.
+- **Checked by:** tests for the migrations, the cap and the refused requests; starting the app with an empty `.env`.
+- **Lifted from the old tool:** the cost ledger.
+
+### Step 2. Subjects and the Knowledge base
+
+- **The Author gets:** the three Subjects (AI implementation for non-technical people, AI security, AI development), each with a Knowledge base. Documents can be added, marked "mine" or "someone else's", searched and removed.
+- **Built:**
+  - Subjects in Settings: add, rename, remove. A Subject with documents cannot be removed.
+  - The Knowledge base screen (spec 4.7, 6.7): add a PDF, a text or Markdown file, a web page by URL, or a typed note.
+  - Search by words, working from the first document on and without any key.
+  - Search by meaning through an embedding Model, merged with the word search.
+  - The rule that a document is never half-added. If only the meaning index fails, the document is kept, marked "not yet searchable by meaning", and can be retried.
+  - Safe fetching of web pages, and PDF reading in a separate process, so a damaged file cannot take the app down.
+- **Checked by:** tests for every document kind, for refused internal addresses, for the half-added rule and for the cap; then adding real documents in the running app.
+- **Proves an open risk:** whether embeddings work through OpenRouter. The old tool was built for them but never ran them against a real Model (spec 15). If they do not work, the fallback is word search only, and the Author decides what to do.
+- **Lifted from the old tool:** the combined word-and-meaning search, the PDF reader, the safe page fetcher.
+
+### Step 3. Starter documents
+
+- **The Author gets:** the three Knowledge bases filled, so that the tool is useful from the first Idea.
+- **What is collected:** about 15 documents per Subject, in English. Durable and trustworthy sources are preferred: standards bodies, official guides, research papers and respected practitioners, from the last two years where the field moves fast.
+- **What each Subject covers:**
+  - **AI implementation for non-technical people:** how people without a technical background bring AI into their work and organisation: use cases, tools, rollout, costs, risks.
+  - **AI security:** how AI systems are attacked and defended: prompt injection, agent and tool security, data leakage, red teaming, standards.
+  - **AI development:** how AI applications are built: Model APIs, agents, retrieval, evaluation, running them in production.
+- **Done:**
+  1. A web search per Subject.
+  2. A list per Subject for the Author: title, source, date, and one line on why it belongs.
+  3. The Author strikes what they do not want. Nothing is added before that.
+  4. The rest is added through Rudcon's own "add a web page" and "add a file", all marked "someone else's".
+  5. A report of what was added and what could not be read, with the reason.
+- **Checked by:** a handful of searches per Subject that should find known passages.
+- **Note:** this step uses the tool exactly as the Author will later, when they add more documents themselves. Adding more later needs nothing new.
+
+---
+
+## Phase B. The pipeline, end to end
+
+### Step 4. The Models page and the Model gateway
+
+- **The Author gets:** the Models page (spec 4.5): one row per task with its Model and settings, this month's tokens and cost, and the monthly cap, which can be changed there.
+- **Built:**
+  - The catalogue of Models as a file, with prices.
+  - The client for language Models through OpenRouter, with the retry and error rules (spec 9).
+  - A check of which Models the OpenRouter account allows.
+  - Room for a local Model later: the gateway does not assume OpenRouter everywhere.
+- **Checked by:** tests against a stand-in Model; one real call per chosen Model.
+- **Lifted from the old tool:** the OpenRouter client.
+
+### Step 5. Ideas
+
+- **The Author gets:** the Ideas screen (spec 4.2): capture with one box and Enter, a list, and closing or discarding an Idea.
+- **Built:** Ideas with title, note and links. No Model is involved yet; Suggestions, Sharpen and the Judge come in phase D.
+- **Checked by:** tests; capturing Ideas in the running app.
+
+### Step 6. Content Workshop: the Core text
+
+- **The Author gets:** an Idea can be taken into the Content Workshop, its Core text written, and Finish pressed (spec 4.3).
+- **Built:**
+  - The editor, saving as the Author types, so writing is never lost.
+  - Finish, and the choice of Channels and Formats to send the Core text to.
+  - The view of where each of the Idea's Pieces stands.
+- **Checked by:** tests for saving and statuses, including a restart in the middle of writing.
+
+### Step 7. Channel pages: adapting, approving, Hand-off
+
+- **The Author gets:** the four Channel pages (spec 4.4). A Core text sent to a Channel becomes a draft Piece, which the Author fine-tunes, approves, hands off and marks published.
+- **Built:**
+  - The Voice guide and the Blog post folder in Settings.
+  - Adaptation rules per Channel, with sensible defaults for all six Formats.
+  - Adapting: a Model drafts each Piece from the Core text, the Adaptation rules and the Voice guide.
+  - Editing a draft, and asking for a redraft with a note. The Model's first draft is kept beside the edited one, because Feedback in step 16 compares the two.
+  - Length limits checked by plain code.
+  - Approval, the optional planned date, and Hand-off: copy the text, record the URL, mark published. A Blog post is written as a Markdown file into the folder.
+  - The mark on Pieces that are older than their Core text.
+- **Checked by:** tests with a stand-in Model for every Format; one real Piece per Format in the running app.
+- **Lifted from the old tool:** the X length counting and the Markdown export.
+
+### Step 8. Archive
+
+- **The Author gets:** the Archive (spec 4.6): published Pieces grouped by Idea with their Core text, filtered by Channel.
+- **Built:** the Archive screen, and the Archive's texts added to the search index, so they are found alongside the Knowledge base.
+- **Checked by:** tests; one Idea taken through the whole route in the running app.
+- **Milestone:** the route from Idea to Archive now works end to end.
+
+---
+
+## Phase C. Statistics and the start page
+
+### Step 9. The YouTube Connection
+
+- **The Author gets:** YouTube's numbers on the YouTube page: subscribers, views, the split into Shorts and Livestreams, and numbers per published Piece (spec 7).
+- **Built:** the one-time Google sign-in with read-only access, the refresh, a snapshot at each refresh, and the matching of Pieces to videos through their URL.
+- **Checked by:** tests against a stand-in for YouTube; a real refresh against the Author's channel.
+- **To verify here:** YouTube's rule on re-checking authorisation every 30 days (spec 15).
+
+### Step 10. The X Connection
+
+- **The Author gets:** the X page with its Connection, switched off. The button is greyed out until the credentials are in `.env`. Pressing it makes one test call and shows the estimated monthly cost (spec 7.2).
+- **Built:** the daily read of the Author's own timeline, counted against the monthly cap, and the button to turn it off again.
+- **Checked by:** tests against a stand-in for X. A real call only if the Author has credentials and wants one.
+- **Lifted from the old tool:** the X client.
+
+### Step 11. The start page and Demo mode
+
+- **The Author gets:** the start page (spec 4.1): a tile per Channel, the best Pieces, and the "waiting for you" strip. Demo mode is a switch in Settings that is off in normal use; switched on for the review, it fills every screen with labelled sample data.
+- **Built:** the tiles with their trends, the list, the strip, and the sample data, kept in a separate database so it can never mix with real data.
+- **Checked by:** tests; switching Demo mode on and off and confirming the real data is untouched.
+
+---
+
+## Phase D. The AI helpers
+
+### Step 12. The Judge
+
+- **The Author gets:** the Judge on Ideas, on a finished Core text, and "Reads as AI-written" on every Piece draft (spec 6.3).
+- **Built:**
+  - The Criteria in Settings: both sets, the Author's own Criteria, and the boxes that remember what was ticked.
+  - The call to the decision Models (Jev, GPT-6 Luna Decisions), each with its own line between sure and unsure.
+  - The Verdict, the Second opinion, and correcting a Verdict.
+  - What the Judge is shown, including the three most similar past Core texts.
+- **Checked by:** tests against a stand-in; real Verdicts from both decision Models on the same Idea.
+- **Proves an open risk:** the decisions endpoint is alpha, and its prices could not be confirmed (spec 15). If it has changed or is gone, the Second opinion's language Model can stand in, and the Author decides.
+
+### Step 13. The chat
+
+- **The Author gets:** a conversation per Idea beside the Core text, with a Model chosen per message, the three shortcut buttons, and Insert (spec 6.4).
+- **Built:**
+  - The conversation kept between sessions, and resumed or discarded after a restart.
+  - The Tools the chat may use: Knowledge base, Archive, Channel statistics, Ideas, and web search with its pause for confirmation.
+  - Answers that list the passages they used, with links.
+  - Web text and document text passed to the Model as untrusted material.
+- **Checked by:** tests against a stand-in, including a text that tries to give the Model instructions; real conversations in the running app.
+- **Proves an open risk:** the web search tool is beta (spec 15).
+- **Lifted from the old tool:** the saved-state setup for LangGraph.
+
+### Step 14. The Council
+
+- **The Author gets:** the Council in the Content Workshop (spec 6.5): seats set up on the Models page, opinions side by side, "Let them discuss", and the chair's summary with Insert buttons.
+- **Built:** the seats with Model, stance and chair; the staged flow; the cost estimate before a session; the switch to strong Models; addressing one seat in the chat.
+- **Checked by:** tests, including one member failing while the others answer; a real session with four makers.
+
+### Step 15. The Suggestion run and Sharpen
+
+- **The Author gets:** Suggest and Sharpen on the Ideas screen (spec 4.2, 6.2): Suggestions with their reasons and sources, to accept or dismiss.
+- **Built:** the run with its six Tools and their switches, the pause before any web search, the Keep button that adds a web source to a Knowledge base, and Sharpen with up to three variants.
+- **Checked by:** tests against a stand-in; real runs with and without web search.
+
+---
+
+## Phase E. Learning
+
+### Step 16. Feedback
+
+- **The Author gets:** thumbs on Suggestions, chat answers, Council opinions and Piece drafts. Everything else is collected without extra work (spec 6.8).
+- **Built:** the six kinds of Feedback, stored with what they refer to, and the thumbs per Model and seat on the Models page.
+- **Checked by:** tests that each action leaves the right Feedback behind.
+
+### Step 17. Examples, Lessons and calibration
+
+- **The Author gets:** drafts that follow earlier approved Pieces, a Lessons section in Settings, and proposals for the Judge's sure/unsure line.
+- **Built:**
+  - Examples: when adapting, the most similar approved Pieces for the same Channel and Format, favouring those that performed best.
+  - "Review feedback": a Model proposes Lessons, each with the Feedback behind it. A Lesson applies only once switched on.
+  - Calibration proposals from the Author's corrections.
+- **Checked by:** tests that a Lesson changes nothing until switched on, and that switching it off undoes it.
+
+---
+
+## Phase F. Ready for the review
+
+### Step 18. Tracing (optional)
+
+- **The Author gets:** traces of the chat, the Council and the Suggestion run in Langfuse, when its keys are in `.env`. Off by default.
+- **To verify here:** whether Langfuse still attaches to LangGraph as in the old tool (spec 15).
+
+### Step 19. Documentation, the critique and the final check
+
+- **The Author gets:** a README, a complete user guide, and the review material.
+- **Done:**
+  - The README: what Rudcon is, why it is useful, who it is for, how to start it.
+  - The user guide's nine walk-throughs read through once more against the finished tool.
+  - The ChatGPT critique: the Author runs a prepared prompt, and the answer and the changes made because of it are recorded.
+  - A last pass over the course requirements (spec 13) and the "to verify" list (spec 15).
+
+---
+
+## One change the Author may still make
+
+The Judge (step 12) can be pulled forward to right after Ideas (step 5) if judging Ideas matters more than seeing the whole route work first. The agreed order keeps it in phase D.
