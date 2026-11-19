@@ -5,7 +5,6 @@ import { type ApiError, asApiError } from "../api";
 import { type ArchivedPiece, type ArchiveGroup, makeArchiveSearchable, readArchive } from "../archive";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { safeHref } from "../knowledge";
 import { correctAddress } from "../pieces";
@@ -17,6 +16,9 @@ import { useLoad } from "../useLoad";
 // each group with its Core text. It can be narrowed to one Channel.
 
 const CHANNEL_KEYS = CHANNELS.map((channel) => channel.channel!);
+
+// Channels Rudcon cannot read numbers from (docs/SPEC.md, section 7).
+const UNCONNECTED = new Set<string>(["website", "linkedin"]);
 
 function isChannel(value: string | null): value is ChannelKey {
   return value !== null && (CHANNEL_KEYS as string[]).includes(value);
@@ -114,7 +116,6 @@ export function ArchivePage() {
       <ScreenTitle screen={ARCHIVE} />
       <p className="purpose">{ARCHIVE.purpose}</p>
       {body}
-      <PlannedSteps steps={ARCHIVE.steps} note={ARCHIVE.note} />
     </article>
   );
 }
@@ -257,6 +258,8 @@ function ArchivedRow({ piece, onChanged }: { piece: ArchivedPiece; onChanged: ()
           {numbersLine(piece.numbers)}
           <span className="quiet"> as of {day(piece.numbers.taken_at)}</span>
         </p>
+      ) : UNCONNECTED.has(piece.channel) ? (
+        <p className="archive-numbers quiet">No numbers: Rudcon has no Connection to {piece.channel_name}.</p>
       ) : null}
       {piece.shown_text ? (
         <details className="archive-text">

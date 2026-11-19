@@ -6,7 +6,6 @@ import { ChannelStats } from "../components/ChannelStats";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { Thumbs } from "../components/Thumbs";
@@ -179,7 +178,6 @@ export function ChannelPage({ screen }: { screen: Screen }) {
       <ScreenTitle screen={screen} />
       <p className="purpose">{screen.purpose}</p>
       {body}
-      <PlannedSteps steps={screen.steps} note={screen.note} />
     </article>
   );
 }

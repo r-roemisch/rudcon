@@ -6,7 +6,6 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { CouncilSeats } from "../components/CouncilSeats";
 import { ThumbsByModel } from "../components/ThumbsByModel";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
   changeCap,
@@ -21,7 +20,7 @@ import {
   type TaskRow,
   usd,
 } from "../models";
-import { BUILT_THROUGH_STEP, MODELS } from "../screens";
+import { MODELS } from "../screens";
 import { useLoad } from "../useLoad";
 
 // Which Model does each task, what the month has cost, the monthly cap, and the catalogue.
@@ -39,7 +38,6 @@ export function ModelsPage() {
       {page.state.status === "ready" ? <ModelsBody data={page.state.data} reload={page.reload} /> : null}
       <CouncilSeats />
       <ThumbsByModel />
-      <PlannedSteps steps={MODELS.steps} />
     </article>
   );
 }
@@ -259,7 +257,6 @@ function TaskLine({
       <td data-label="Task">
         <span className="task-name">{task.name}</span>
         <span className="task-what">{task.what}</span>
-        {task.step > BUILT_THROUGH_STEP ? <span className="task-when">Used from step {task.step}</span> : null}
       </td>
       <td data-label="Model">
         <select

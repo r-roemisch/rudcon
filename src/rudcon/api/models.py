@@ -98,7 +98,6 @@ def models_page(db: Database) -> dict:
                 "name": task.name,
                 "kind": task.kind,
                 "what": task.what,
-                "step": task.step,
                 "model": current.model.id,
                 "default_model": catalogue.defaults[task.key],
                 "temperature": current.temperature,

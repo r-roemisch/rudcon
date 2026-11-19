@@ -36,7 +36,6 @@ export interface TaskRow {
   name: string;
   kind: ModelKind;
   what: string;
-  step: number;
   model: string;
   default_model: string;
   temperature: number | null;

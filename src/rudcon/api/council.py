@@ -54,7 +54,6 @@ def _page(idea_id: int) -> dict:
             "rounds": flow.rounds(db, idea_id),
             "seats": [seat_config.data(s) for s in filled],
             "estimate": seat_config.estimate(filled, False, _words(db, idea_id)),
-            "estimate_strong": seat_config.estimate(filled, True, _words(db, idea_id)),
         }
 
 

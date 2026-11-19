@@ -58,7 +58,6 @@ export interface CouncilPage {
   rounds: Round[];
   seats: Seat[];
   estimate: Estimate;
-  estimate_strong: Estimate;
 }
 
 export interface SeatsPage {

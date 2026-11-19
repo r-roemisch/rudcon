@@ -223,25 +223,6 @@ export function problems(format: Format, fields: Fields): string[] {
   return found;
 }
 
-// The Piece as plain text, for copying it whole: as rudcon.pieces.render writes it.
-export function asText(format: Format, fields: Fields): string {
-  const shown: [string, string][] = [];
-  for (const part of format.parts) {
-    const value = fields[part.key];
-    const text = Array.isArray(value)
-      ? value.filter((p) => p.trim()).join("\n\n")
-      : typeof value === "string"
-        ? value.trim()
-        : "";
-    if (text) {
-      shown.push([part.name, text]);
-    }
-  }
-  if (format.parts.length === 1) {
-    return shown[0]?.[1] ?? "";
-  }
-  return shown.map(([name, text]) => `${name}:\n${text}`).join("\n\n");
-}
 
 export const PIECE_STATUS: Record<PieceStatus, string> = {
   draft: "Draft",

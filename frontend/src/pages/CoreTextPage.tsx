@@ -8,11 +8,9 @@ import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
 import { draftPiece, PIECE_STATUS, type Piece, pieceBackupKey, withdrawPiece } from "../pieces";
-import { WORKSHOP } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
@@ -272,7 +270,6 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
       <ChatPanel ideaId={idea.id} selection={selection} saveFirst={() => editor.save()} onInsert={insert} />
       </div>
 
-      <PlannedSteps steps={WORKSHOP.steps} />
     </article>
   );
 }

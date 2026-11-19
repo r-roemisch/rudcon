@@ -5,7 +5,6 @@ import { type ApiError, asApiError } from "../api";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonsSection } from "../components/LessonsSection";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
 import { readToolDefaults, saveToolDefaults } from "../chat";
@@ -68,7 +67,6 @@ export function SettingsPage() {
         </>
       ) : null}
 
-      <PlannedSteps steps={SETTINGS.steps} />
     </article>
   );
 }

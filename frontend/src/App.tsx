@@ -9,23 +9,10 @@ import { IdeasPage } from "./pages/Ideas";
 import { KnowledgeBasePage } from "./pages/KnowledgeBase";
 import { ModelsPage } from "./pages/Models";
 import { NoSuchScreen } from "./pages/NoSuchScreen";
-import { NotBuilt } from "./pages/NotBuilt";
 import { SettingsPage } from "./pages/Settings";
 import { StartPage } from "./pages/StartPage";
 import { WorkshopPage } from "./pages/Workshop";
-import { ALL_SCREENS, ARCHIVE, CHANNELS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, START, WORKSHOP } from "./screens";
-
-// Screens with a page of their own; every other screen says it is not built yet.
-const BUILT = new Set([
-  START.path,
-  IDEAS.path,
-  WORKSHOP.path,
-  ...CHANNELS.map((channel) => channel.path),
-  ARCHIVE.path,
-  KNOWLEDGE.path,
-  SETTINGS.path,
-  MODELS.path,
-]);
+import { CHANNELS } from "./screens";
 
 export function App() {
   return (
@@ -48,17 +35,6 @@ export function App() {
         <Route path="archive" element={<ArchivePage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="models" element={<ModelsPage />} />
-        {ALL_SCREENS.filter((screen) => !BUILT.has(screen.path)).map((screen) =>
-          screen.path === "/" ? (
-            <Route key="start" index element={<NotBuilt screen={screen} />} />
-          ) : (
-            <Route
-              key={screen.path}
-              path={screen.path.slice(1)}
-              element={<NotBuilt screen={screen} />}
-            />
-          ),
-        )}
         <Route path="*" element={<NoSuchScreen />} />
       </Route>
     </Routes>

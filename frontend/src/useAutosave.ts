@@ -34,9 +34,11 @@ export function readBackup<T>(key: string): Backup<T> | null {
     if (!raw) {
       return null;
     }
-    // Copies kept before step 7 hold the Core text as `text`.
-    const parsed = JSON.parse(raw) as Backup<T> & { text?: T };
-    return { value: parsed.value ?? (parsed.text as T), base: parsed.base, at: parsed.at };
+    const parsed = JSON.parse(raw) as Partial<Backup<T>>;
+    if (parsed.value === undefined || typeof parsed.base !== "number" || typeof parsed.at !== "number") {
+      return null;
+    }
+    return { value: parsed.value, base: parsed.base, at: parsed.at };
   } catch {
     return null;
   }

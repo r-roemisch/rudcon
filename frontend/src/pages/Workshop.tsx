@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 
 import { ErrorNotice } from "../components/ErrorNotice";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addedOn, listSubjects } from "../knowledge";
 import { WORKSHOP } from "../screens";
@@ -45,7 +44,6 @@ export function WorkshopPage() {
       <ScreenTitle screen={WORKSHOP} />
       <p className="purpose">{WORKSHOP.purpose}</p>
       {body}
-      <PlannedSteps steps={WORKSHOP.steps} />
     </article>
   );
 }

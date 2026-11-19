@@ -155,9 +155,10 @@ def test_the_strong_switch_skips_models_that_failed_the_check(client):
 
 def test_the_estimate_is_shown_before_asking(client):
     idea = _finished(client)
-    page = client.get(f"/api/ideas/{idea}/council").json()
-    small, strong = page["estimate"], page["estimate_strong"]
+    small = client.get(f"/api/ideas/{idea}/council").json()["estimate"]
     assert 0 < small["opinions_usd"] < small["discussion_usd"] + small["opinions_usd"]
+    strong = client.post(f"/api/ideas/{idea}/council/estimate",
+                         json={"seats": [1, 2, 3, 4], "strong": True}).json()  # fmt: skip
     assert strong["opinions_usd"] > small["opinions_usd"]
     two = client.post(f"/api/ideas/{idea}/council/estimate", json={"seats": [1, 2]}).json()
     assert two["opinions_usd"] < small["opinions_usd"]

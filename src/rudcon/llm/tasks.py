@@ -22,25 +22,23 @@ class Task:
     name: str
     kind: str
     what: str
-    # The step of docs/PLAN.md from which the task is used.
-    step: int
     # The longest answer allowed by default, in tokens. None for Models that write nothing.
     max_tokens: int | None
 
 
 TASKS: tuple[Task, ...] = (
     Task("suggest", "Suggestions and Sharpen", "language",
-         "Proposes Ideas, and sharpens vague ones.", 15, 4000),
+         "Proposes Ideas, and sharpens vague ones.", 4000),
     Task("chat", "Chat", "language",
-         "Talks with you beside the Core text.", 13, 3000),
+         "Talks with you beside the Core text.", 3000),
     Task("adapt", "Adapting", "language",
-         "Drafts each Piece from a Core text.", 7, 3000),
+         "Drafts each Piece from a Core text.", 3000),
     Task("judge", "Judge", "decision",
-         "Assesses Ideas, finished Core texts and Pieces against your Criteria.", 12, None),
+         "Assesses Ideas, finished Core texts and Pieces against your Criteria.", None),
     Task("second_opinion", "Second opinions", "language",
-         "Gives its own level and a written reason for one Criterion.", 12, 1200),
+         "Gives its own level and a written reason for one Criterion.", 1200),
     Task("embedding", "Search by meaning", "embedding",
-         "Turns Knowledge base passages and searches into vectors.", 2, None),
+         "Turns Knowledge base passages and searches into vectors.", None),
 )  # fmt: skip
 
 BY_KEY = {task.key: task for task in TASKS}

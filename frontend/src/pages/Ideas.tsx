@@ -6,7 +6,6 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
 import { SharpenPanel, SuggestPanel } from "../components/SuggestPanel";
-import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
   captureIdea,
@@ -125,7 +124,6 @@ export function IdeasPage() {
         ) : null}
       </section>
 
-      <PlannedSteps steps={IDEAS.steps} />
     </article>
   );
 }
