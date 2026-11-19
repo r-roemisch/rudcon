@@ -71,7 +71,10 @@ def record(db: Session, channel: str, reading: Reading) -> None:
         if row is None:
             db.add(ChannelDay(channel=channel, day=day, reach=reach, audience_change=change))
         else:
-            row.reach, row.audience_change = reach, change
+            row.reach = reach
+            # No change given (X): keep what earlier refreshes worked out for the day.
+            if change is not None:
+                row.audience_change = change
     if reading.track_audience and reading.audience is not None and previous is not None:
         today = now.date()
         row = db.get(ChannelDay, (channel, today))

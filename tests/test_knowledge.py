@@ -200,6 +200,24 @@ def test_markup_inside_a_page_title_is_left_out():
     assert html_title(page) == "Use of AI in enterprises"
 
 
+@pytest.mark.parametrize(
+    "page",
+    [
+        # Some site builders wrap the whole page in one form.
+        "<html><body><nav>Home Donate</nav><form id='site'>{body}</form></body></html>",
+        "<html><body><form><nav>Home Donate</nav><article>{body}</article></form></body></html>",
+        "<html><body><header><nav>Home Donate</nav><main>{body}</main></header></body></html>",
+    ],
+)
+def test_writing_wrapped_in_a_form_or_header_is_still_read(page):
+    from rudcon.knowledge.text import page_text
+
+    body = f"<h1>Risks</h1><p>{INJECTION}</p><p>{'Excessive agency hurts. ' * 8}</p>"
+    found = page_text(page.format(body=body))
+    assert "Excessive agency hurts." in found and "Indirect prompt injection" in found
+    assert "Donate" not in found
+
+
 def test_markdown_served_as_plain_text_is_read_as_markdown(client, web):
     subject = _subject(client)
     web.add(

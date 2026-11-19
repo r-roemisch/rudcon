@@ -14,6 +14,8 @@ _BLOCK_TAGS = {
 }  # fmt: skip
 # On a whole web page these hold the site, not the piece of writing.
 _CHROME_TAGS = {"nav", "header", "footer", "aside", "form", "button", "menu", "dialog"}
+# The same, without the two that some sites wrap around everything, writing included.
+_NAVIGATION_TAGS = _CHROME_TAGS - {"header", "form"}
 
 
 class _TextExtractor(HTMLParser):
@@ -67,27 +69,35 @@ def page_text(html: str) -> str:
     """The piece of writing on a whole web page, as plain text.
 
     Text inside <article> is preferred, then <main>; navigation, headers, footers, sidebars
-    and forms are left out either way. Falls back to all the page's text.
+    and forms are left out. Some sites wrap the whole page, writing included, in a form or a
+    header: when leaving those out leaves too little, they are kept. Falls back to all the
+    page's text.
     """
     lowered = html.lower()
-    for element in ("article", "main"):
-        if f"<{element}" not in lowered:
-            continue
-        parser = _TextExtractor(_SKIPPED_TAGS | _CHROME_TAGS, only_inside=element)
-        try:
-            parser.feed(html)
-            parser.close()
-        except Exception:
-            break
-        found = clean(parser.text())
+    first_try = ""
+    for skipped in (_SKIPPED_TAGS | _CHROME_TAGS, _SKIPPED_TAGS | _NAVIGATION_TAGS):
+        for element in ("article", "main"):
+            if f"<{element}" in lowered:
+                found = _extract(html, skipped, element)
+                if found is not None and len(found) > 200:
+                    return found
+        found = _extract(html, skipped)
+        if found is None:
+            return html_to_text(html)
         if len(found) > 200:
             return found
-    parser = _TextExtractor(_SKIPPED_TAGS | _CHROME_TAGS)
+        first_try = first_try or found
+    return first_try or html_to_text(html)
+
+
+def _extract(html: str, skipped: set[str], only_inside: str | None = None) -> str | None:
+    """The page's text without the skipped elements, or None for markup it cannot read."""
+    parser = _TextExtractor(skipped, only_inside=only_inside)
     try:
         parser.feed(html)
         parser.close()
     except Exception:
-        return html_to_text(html)
+        return None
     return clean(parser.text())
 
 

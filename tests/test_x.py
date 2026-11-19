@@ -126,6 +126,18 @@ def test_a_change_in_followers_counts_for_the_day(client, platform):
     assert numbers["audience_change"] == 8
 
 
+def test_changes_in_followers_add_up_over_several_refreshes_in_a_day(client, platform):
+    client.post("/api/connections/x/on")
+    platform.answers["/2/users/me"] = [_me(158)]
+    client.post("/api/connections/x/refresh")
+    platform.answers["/2/users/me"] = [_me(168)]
+    numbers = client.post("/api/connections/x/refresh").json()["numbers"]
+    assert numbers["audience_change"] == 18
+    # A refresh with no new followers keeps the day's change.
+    numbers = client.post("/api/connections/x/refresh").json()["numbers"]
+    assert numbers["audience_change"] == 18
+
+
 def test_turning_off_stops_the_reads_and_keeps_the_numbers(client, platform):
     client.post("/api/connections/x/on")
     page = client.post("/api/connections/x/off").json()

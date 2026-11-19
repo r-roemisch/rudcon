@@ -165,7 +165,8 @@ function SpendingSection({ spending, onChanged }: { spending: Spending; onChange
           id="cap"
           type="number"
           min={0}
-          step={1}
+          max={10000}
+          step={0.01}
           inputMode="decimal"
           value={cap}
           onChange={(event) => {
@@ -323,7 +324,7 @@ function TaskLine({
                 type="number"
                 min={64}
                 max={64000}
-                step={100}
+                step={1}
                 value={length}
                 onChange={(event) => setLength(event.target.value)}
                 aria-describedby={`length-hint-${task.key}`}
