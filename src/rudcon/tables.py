@@ -79,7 +79,6 @@ class Subject(Base):
 # the Author writes (docs/SPEC.md, section 6.7).
 MINE = "mine"
 SOMEONE_ELSE = "someone_else"
-ORIGINS = (MINE, SOMEONE_ELSE)
 
 
 class Document(Base):
@@ -229,8 +228,8 @@ class Piece(Base):
 class Passage(Base):
     """A stretch of text small enough to search and to quote.
 
-    `source_kind` and `source_id` say what it belongs to: a document today, and the
-    Archive's Core texts and Pieces once step 8 indexes them. `subject_id` and `mine` are
+    `source_kind` and `source_id` say what it belongs to: a document, or a Core text or
+    Piece in the Archive. `subject_id` and `mine` are
     copied from the source, so a search can be narrowed without looking the source up. The
     word index (passage_fts) and the meaning index (passage_vec) are keyed by its id.
     """
@@ -481,7 +480,7 @@ class Feedback(Base):
     # As JSON: the thumb and its reason, the draft before and after, the note, and so on.
     value: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    # When a Feedback review (step 17) last looked at it.
+    # When a Feedback review (rudcon.lessons) last looked at it.
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # What it was about was removed. It stays as learning material, but a new record that
     # gets the same number (SQLite reuses the highest one) must not inherit it.

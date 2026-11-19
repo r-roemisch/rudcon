@@ -25,6 +25,3 @@ export const readThumbsByModel = () =>
   api<{ models: (Rated & { model: string; name: string })[]; seats: (Rated & { seat: string })[] }>(
     "/api/feedback/models",
   );
-
-export const readFeedbackCounts = () =>
-  api<{ all: Record<string, number>; since_review: Record<string, number> }>("/api/feedback/counts");

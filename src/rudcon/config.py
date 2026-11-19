@@ -30,7 +30,6 @@ class Settings(BaseSettings):
     dev: bool = False
 
     openrouter_api_key: SecretStr = SecretStr("")
-    openrouter_base_url: str = "https://openrouter.ai/api"
     spending_cap_usd: float = Field(25.0, ge=0)
     # The Model catalogue. Empty means models.toml in the repository.
     models_file: Path | None = None
@@ -52,7 +51,6 @@ class Settings(BaseSettings):
     x_consumer_secret: SecretStr = SecretStr("")
     x_access_token: SecretStr = SecretStr("")
     x_access_token_secret: SecretStr = SecretStr("")
-    x_api_base_url: str = "https://api.x.com"
     # Tracing to Langfuse, optional and off unless both keys are set (docs/SPEC.md, 12).
     langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")

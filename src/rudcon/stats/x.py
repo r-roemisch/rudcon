@@ -33,6 +33,7 @@ from rudcon.db import ledger_scope
 from rudcon.errors import RudconError
 from rudcon.stats.store import Reading
 
+API = "https://api.x.com"  # fixed: the X credentials go nowhere else
 OWNED_READ_USD = 0.001
 USER_READ_USD = 0.010
 READ_DAYS = 30  # X keeps click numbers for 30 days
@@ -133,7 +134,7 @@ async def _get(path: str, params: dict[str, str], *, cost_each: float, what: str
     with ledger_scope() as db:
         spending.ensure_within_cap(db)
     query = "&".join(f"{_encode(k)}={_encode(v)}" for k, v in params.items())
-    url = f"{settings.x_api_base_url.rstrip('/')}{path}" + (f"?{query}" if query else "")
+    url = f"{API}{path}" + (f"?{query}" if query else "")
     header = oauth_header(
         "GET",
         url,

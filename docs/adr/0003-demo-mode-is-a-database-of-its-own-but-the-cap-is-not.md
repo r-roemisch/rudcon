@@ -13,7 +13,7 @@ The spending ledger and the monthly cap are the exception: they always live in t
 ## Consequences
 
 - Connections never read the real platforms in Demo mode: their numbers are samples, and the YouTube sign-in lives with the real data.
-- The samples are built once, offline, and kept between switches; a version number rebuilds them when a step adds to them.
+- The samples are built once, offline, and kept between switches; a version number rebuilds them when they change.
 - The chat's, Council's and Suggestion runs' saved state sits in `data/runs.db` for both, keyed by threads that cannot collide.
 
 ## Revisit when

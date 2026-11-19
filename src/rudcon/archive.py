@@ -69,8 +69,8 @@ def index_published(db: Session, piece: Piece) -> None:
 
 
 def index_missing() -> int:
-    """Take into the index every published Piece that is not in it: those published before
-    the Archive was built. By words only; the Archive page offers search by meaning.
+    """Take into the index every published Piece that is not in it, a safety net that costs
+    nothing when there is none. By words only; the Archive page offers search by meaning.
     Returns how many were taken in. Run at start-up."""
     with session_scope() as db:
         indexed = set(

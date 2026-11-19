@@ -154,9 +154,9 @@ def test_feedback_is_counted_since_the_last_review(client, model):
     piece = _drafted(client)
     _thumb(client, "piece", piece["id"], True)
     client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Shorter."})
-    counts = client.get("/api/feedback/counts").json()
-    assert counts["since_review"]["thumb"] == 1 and counts["since_review"]["redraft_note"] == 1
-    assert counts["all"]["edit"] == 0
+    since_review = client.get("/api/lessons").json()["since_review"]
+    assert since_review["thumb"] == 1 and since_review["redraft_note"] == 1
+    assert since_review["edit"] == 0
 
 
 # ── What was removed ──────────────────────────────────────────────────────────────────

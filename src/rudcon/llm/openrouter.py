@@ -33,6 +33,7 @@ RETRY_WAITS: tuple[float, ...] = (1.0, 3.0)
 # Tests put a fake OpenRouter here.
 TRANSPORT: httpx.AsyncBaseTransport | None = None
 # How long a Model may take to answer. A long draft from a large Model needs a minute or two.
+BASE_URL = "https://openrouter.ai/api"  # fixed: the key goes nowhere else
 TIMEOUT_SECONDS = 180.0
 
 # Failures where no Model started work: safe to send again.
@@ -244,4 +245,4 @@ def get_openrouter(what: str) -> OpenRouter:
     settings = get_settings()
     if not settings.openrouter_key:
         raise NoKey(what)
-    return OpenRouter(settings.openrouter_key, settings.openrouter_base_url)
+    return OpenRouter(settings.openrouter_key, BASE_URL)

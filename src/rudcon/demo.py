@@ -7,8 +7,8 @@ built there once, offline, with no keys. The spending ledger and the cap stay in
 Author's own database (rudcon.db.ledger_scope), so Models called on sample data count
 toward the real cap. Connections never read the real platforms in Demo mode.
 
-The sample Subject is AI security. SAMPLE_VERSION goes up when later steps add to the
-samples (Verdicts, a Council discussion), and an older sample database is built anew.
+The sample Subject is AI security. SAMPLE_VERSION goes up when the samples change, and an
+older sample database is built anew.
 """
 
 from __future__ import annotations

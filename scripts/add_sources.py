@@ -6,6 +6,8 @@ as "Add web page" on the Knowledge base page would add it. A title given on the 
 replaces a poor one taken from the file itself (such as an arXiv number).
 
 Usage, while Rudcon runs:  uv run python scripts/add_sources.py scripts/starter_sources.txt
+A second argument gives Rudcon's address when it is not http://127.0.0.1:8000.
+A line whose Subject does not exist (renamed or removed) is skipped and reported.
 """
 
 import json
@@ -39,6 +41,10 @@ def main() -> None:
         if not line.strip() or line.startswith("#"):
             continue
         name, url, title = (part.strip() for part in line.split("|"))
+        if name not in ids:
+            failed += 1
+            print(f"SKIP  {name}: {url}\n      There is no Subject called {name!r} in this Rudcon.")
+            continue
         status, answer = call(
             "POST",
             f"/api/subjects/{ids[name]}/documents/web-page",

@@ -373,7 +373,7 @@ Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.
 
 Published texts are searchable from the moment they are published: the Piece's text and its Core text go into the search, by words at once and by meaning straight after. The Core text is taken in again whenever another Piece is published from it, so search follows the version you last published from. If search by meaning could not reach them, for example without a key, the Archive says how many passages are found by words only, and why, with a button to try again.
 
-Pieces published before the Archive existed are taken into the search when Rudcon starts.
+A published Piece missing from the search is taken into it when Rudcon starts.
 
 ## Connecting YouTube
 

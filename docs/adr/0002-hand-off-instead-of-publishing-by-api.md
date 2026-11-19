@@ -19,5 +19,5 @@ Rudcon publishes nothing through an API in v1: the Author posts each Piece by ha
 ## Revisit when
 
 - The Website goes live: choose an analytics tool with an API and add its Connection.
-- The Author wants X posting from inside Rudcon: the old tool's X client already covers it.
+- The Author wants X posting from inside Rudcon: the first Rudcon's X client already covers it.
 - LinkedIn opens member statistics to individuals.

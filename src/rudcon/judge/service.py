@@ -43,7 +43,7 @@ from rudcon.tables import (
 
 log = logging.getLogger("rudcon.judge")
 
-# Where sure ends and unsure begins, per decision Model (step 17 proposes changes):
+# Where sure ends and unsure begins, per decision Model (rudcon.calibration proposes changes):
 # a level is sure when the Model's confidence reaches "level"; a percentage is sure when
 # its probability is at most "percent" away from 0 or 1.
 DEFAULT_LINE = {"level": 0.5, "percent": 0.25}
@@ -334,7 +334,7 @@ def _result_of(results: list[dict], key: str) -> dict:
 
 
 def correct(db: Session, verdict_id: int, key: str, value: int | None) -> dict:
-    """The Author sets the level (or percentage) they think is right. Feedback (step 16)."""
+    """The Author sets the level (or percentage) they think is right. It is Feedback too."""
     verdict = _verdict_or_404(db, verdict_id)
     results = json.loads(verdict.results)
     result = _result_of(results, key)

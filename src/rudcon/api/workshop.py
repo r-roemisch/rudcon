@@ -3,7 +3,7 @@
 The Core text is saved as the Author types (docs/SPEC.md, section 9, rule 1). Each save
 names the revision it was written on; if the text has changed since (in another window),
 the save is refused instead of overwriting it. Sending a finished Core text to Channels
-makes one Piece per Format chosen; a Model drafts them from step 7 on.
+makes one Piece per Format chosen; a Model then drafts them (rudcon.pieces).
 """
 
 from __future__ import annotations

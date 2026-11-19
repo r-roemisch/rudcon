@@ -46,7 +46,7 @@ def _videos(request: httpx.Request) -> httpx.Response:
 
 def _channels(subscribers: str = "321") -> httpx.Response:
     return httpx.Response(200, json={"items": [{
-        "id": "UC1", "snippet": {"title": "Rudolf on AI"},
+        "id": "UC1", "snippet": {"title": "The Author on AI"},
         "statistics": {"subscriberCount": subscribers, "viewCount": "5000", "videoCount": "12",
                        "hiddenSubscriberCount": False},
     }]})  # fmt: skip
@@ -177,7 +177,7 @@ def test_connecting_reads_the_numbers_at_once(client, google):
     _connect(client)
     page = client.get("/api/statistics/youtube").json()
     assert page["connection"]["on"] is True
-    assert page["connection"]["account"] == "Rudolf on AI"
+    assert page["connection"]["account"] == "The Author on AI"
     numbers = page["numbers"]
     assert numbers["audience"] == 321
     assert numbers["audience_change"] == 28  # +1 a day over the last 28 days
@@ -211,7 +211,7 @@ def test_published_shorts_get_their_numbers_through_the_address(client, google, 
      ("https://youtu.be/abcdefghijk?si=x", "abcdefghijk"),
      ("https://www.youtube.com/watch?v=abcdefghijk&t=3", "abcdefghijk"),
      ("https://youtube.com/live/abcdefghijk", "abcdefghijk"),
-     ("https://www.youtube.com/@rudolf", None), ("https://example.com/shorts/abcdefghijk", None)],
+     ("https://www.youtube.com/@author", None), ("https://example.com/shorts/abcdefghijk", None)],
 )  # fmt: skip
 def test_a_video_is_found_from_its_address(url, found):
     assert youtube.video_id(url) == found

@@ -8,7 +8,6 @@ the Author.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -230,10 +229,6 @@ async def web_search(searches: list[str], model_id: str, first_id: int) -> Outco
     lines = [f"[{p['id']}] {p['title']} <{p['url']}>\n{p['text']}" for p in passages]
     quoted = "; ".join(f"“{s}”" for s in done)
     return Outcome("\n\n".join(lines), f"Searched the web for {quoted}", passages)
-
-
-def as_json(value) -> str:
-    return json.dumps(value, ensure_ascii=False)
 
 
 def subjects_of(idea_id: int) -> list[dict]:

@@ -143,7 +143,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
   - The security base: the app answers only on this machine and refuses requests coming from other websites (spec 10).
   - The visual design of the shell: sidebar, typography, colours, light and dark.
 - **Checked by:** tests for the migrations, the cap and the refused requests; starting the app with an empty `.env`.
-- **Lifted from the old tool:** the cost ledger.
+- **Lifted from the first Rudcon:** the cost ledger.
 
 ### Step 2. Subjects and the Knowledge base
 
@@ -156,8 +156,8 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
   - The rule that a document is never half-added. If only the meaning index fails, the document is kept, marked "not yet searchable by meaning", and can be retried.
   - Safe fetching of web pages, and PDF reading in a separate process, so a damaged file cannot take the app down.
 - **Checked by:** tests for every document kind, for refused internal addresses, for the half-added rule and for the cap; then adding real documents in the running app.
-- **Proves an open risk:** whether embeddings work through OpenRouter. The old tool was built for them but never ran them against a real Model (spec 15). If they do not work, the fallback is word search only, and the Author decides what to do.
-- **Lifted from the old tool:** the combined word-and-meaning search, the PDF reader, the safe page fetcher.
+- **Proves an open risk:** whether embeddings work through OpenRouter. The first Rudcon was built for them but never ran them against a real Model (spec 15). If they do not work, the fallback is word search only, and the Author decides what to do.
+- **Lifted from the first Rudcon:** the combined word-and-meaning search, the PDF reader, the safe page fetcher.
 
 ### Step 3. Starter documents
 
@@ -190,7 +190,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
   - A check of which Models the OpenRouter account allows.
   - Room for a local Model later: the gateway does not assume OpenRouter everywhere.
 - **Checked by:** tests against a stand-in Model; one real call per chosen Model.
-- **Lifted from the old tool:** the OpenRouter client.
+- **Lifted from the first Rudcon:** the OpenRouter client.
 
 ### Step 5. Ideas
 
@@ -219,7 +219,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
   - Approval, the optional planned date, and Hand-off: copy the text, record the URL, mark published. A Blog post is written as a Markdown file into the folder.
   - The mark on Pieces that are older than their Core text.
 - **Checked by:** tests with a stand-in Model for every Format; one real Piece per Format in the running app.
-- **Lifted from the old tool:** the X length counting and the Markdown export.
+- **Lifted from the first Rudcon:** the X length counting and the Markdown export.
 
 ### Step 8. Archive
 
@@ -244,7 +244,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
 - **The Author gets:** the X page with its Connection, switched off. The button is greyed out until the credentials are in `.env`. Pressing it makes one test call and shows the estimated monthly cost (spec 7.2).
 - **Built:** the daily read of the Author's own timeline, counted against the monthly cap, and the button to turn it off again.
 - **Checked by:** tests against a stand-in for X. A real call only if the Author has credentials and wants one.
-- **Lifted from the old tool:** the X client.
+- **Lifted from the first Rudcon:** the X client.
 
 ### Step 11. The start page and Demo mode
 
@@ -277,7 +277,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
   - Web text and document text passed to the Model as untrusted material.
 - **Checked by:** tests against a stand-in, including a text that tries to give the Model instructions; real conversations in the running app.
 - **Proves an open risk:** the web search tool is beta (spec 15).
-- **Lifted from the old tool:** the saved-state setup for LangGraph.
+- **Lifted from the first Rudcon:** the saved-state setup for LangGraph.
 
 ### Step 14. The Council
 
@@ -317,7 +317,7 @@ The ChatGPT critique has not been run yet; its points are the rest of this phase
 ### Step 18. Tracing (optional)
 
 - **The Author gets:** traces of the chat, the Council and the Suggestion run in Langfuse, when its keys are in `.env`. Off by default.
-- **To verify here:** whether Langfuse still attaches to LangGraph as in the old tool (spec 15).
+- **To verify here:** whether Langfuse still attaches to LangGraph as in the first Rudcon (spec 15).
 
 ### Step 19. Documentation, the critique and the final check
 

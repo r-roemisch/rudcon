@@ -74,8 +74,3 @@ def thumbs(body: Thumb, db: Database) -> dict:
 @router.get("/models")
 def per_model(db: Database) -> dict:
     return feedback.by_model(db)
-
-
-@router.get("/counts")
-def counts(db: Database) -> dict:
-    return {"all": feedback.counts(db), "since_review": feedback.counts(db, unreviewed=True)}

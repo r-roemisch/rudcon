@@ -6,7 +6,8 @@ extra work, at the moment the Author acts: the edits to a draft when it is appro
 redraft note when it is sent, a decision on a Suggestion, a correction to a Verdict.
 Statistics of published Pieces are kept in piece_numbers by the Connections.
 
-Feedback changes nothing by itself. Step 17 reviews it into Lessons the Author switches on.
+Feedback changes nothing by itself. A review turns it into Lessons the Author switches on
+(rudcon.lessons).
 """
 
 from __future__ import annotations

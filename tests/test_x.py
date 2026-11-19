@@ -22,7 +22,7 @@ NOW = datetime.now(UTC)
 
 def _me(followers: int = 150) -> httpx.Response:
     metrics = {"followers_count": followers}
-    data = {"id": "42", "username": "rudolf", "public_metrics": metrics}
+    data = {"id": "42", "username": "the_author", "public_metrics": metrics}
     return httpx.Response(200, json={"data": data})
 
 
@@ -93,11 +93,11 @@ def test_turning_on_makes_one_test_call_then_reads_the_own_posts(client, platfor
     client.post(f"/api/pieces/{piece['id']}/draft", json={})
     client.post(f"/api/pieces/{piece['id']}/approve")
     client.post(f"/api/pieces/{piece['id']}/publish",
-                json={"url": "https://x.com/rudolf/status/1001"})  # fmt: skip
+                json={"url": "https://x.com/the_author/status/1001"})  # fmt: skip
 
     page = client.post("/api/connections/x/on").json()
     connection = page["connection"]
-    assert connection["on"] is True and connection["account"] == "@rudolf"
+    assert connection["on"] is True and connection["account"] == "@the_author"
     assert page["numbers"]["audience"] == 150
     # Impressions by the day the post went out; the 40-day-old post is outside the 28 days.
     assert page["numbers"]["reach"] == 600
@@ -166,8 +166,8 @@ def test_the_daily_read_stops_at_the_cap(client, platform):
 
 @pytest.mark.parametrize(
     ("url", "found"),
-    [("https://x.com/rudolf/status/1001", "1001"), ("https://twitter.com/a/status/9?s=20", "9"),
-     ("https://x.com/rudolf", None), ("https://x.com/i/web/status/abc", None)],
+    [("https://x.com/the_author/status/1001", "1001"), ("https://twitter.com/a/status/9?s=20", "9"),
+     ("https://x.com/the_author", None), ("https://x.com/i/web/status/abc", None)],
 )  # fmt: skip
 def test_a_post_is_found_from_its_address(url, found):
     assert x.post_id(url) == found

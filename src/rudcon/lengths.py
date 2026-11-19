@@ -144,18 +144,3 @@ def over_limits(fmt: Format, fields: dict) -> list[str]:
             labelled = []
         found += [p for p in (_too_long(part, v, label) for v, label in labelled) if p]
     return found
-
-
-def measure(fmt: Format, fields: dict) -> dict:
-    """The length of each part with a limit, for the screens: {part: [count, ...]}."""
-    measured: dict = {}
-    for part in fmt.parts:
-        if part.limit is None:
-            continue
-        value = fields.get(part.key)
-        if part.kind == "posts":
-            posts = value if isinstance(value, list) else []
-            measured[part.key] = [count(p, part.unit) for p in posts if isinstance(p, str)]
-        else:
-            measured[part.key] = [count(value if isinstance(value, str) else "", part.unit)]
-    return measured

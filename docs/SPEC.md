@@ -18,7 +18,7 @@ Rudcon is a command center for one person's content creation. It carries an Idea
   - **AI development:** how AI applications are built: Model APIs, agents, retrieval, evaluation, running them in production.
 - **Second purpose:** it is a Turing College course submission. It must meet the course's hard requirements (section 13) without letting the rubric shape the product.
 
-The first Rudcon (in `../content_creation`) was abandoned because its workflow was unclear. This version has one pipeline, and the sidebar reads as that pipeline from top to bottom.
+The first Rudcon, an earlier version that is not part of this submission, was abandoned because its workflow was unclear. This version has one pipeline, and the sidebar reads as that pipeline from top to bottom.
 
 ## 2. Rules that hold everywhere
 
@@ -298,7 +298,7 @@ The Author connects once through Google's sign-in, with read-only access. The Go
 - **Search:** the Knowledge base and the Archive are searched inside SQLite by words and by meaning together. Meaning search uses an embedding Model through OpenRouter. The Knowledge base Tool's search loop (search, read the passages, search again if needed) runs inside the LangGraph parts.
 - **Prompts** are kept in files in `src/rudcon/prompts`, except the chat's and the Suggestion run's, which are put together in their agents (`chat/agent.py`, `suggest/agent.py`) because they change with the Tools switched on.
 - **Secrets** live in `.env`. The app starts and is usable with no keys at all; features that need a key say which one is missing.
-- **Lifted from the old tool:** the X client, the OpenRouter client, the cost ledger, the LangGraph saved-state setup, the X length counting, the Markdown export, the combined word-and-meaning search, the PDF reader and the safe page fetcher. Everything else is written new.
+- **Lifted from the first Rudcon:** the X client, the OpenRouter client, the cost ledger, the LangGraph saved-state setup, the X length counting, the Markdown export, the combined word-and-meaning search, the PDF reader and the safe page fetcher. Everything else is written new.
 - **Look:** settled in the real screens as they are built. There is no throwaway prototype. It must be presentable for the review. The shell built in step 1 sets the direction: the sidebar is drawn as a route map of the pipeline, the typeface is Overpass, and light and dark are both supported.
 
 ## 9. Error handling
@@ -363,7 +363,7 @@ Use cases for the guide:
 
 ## 12. Tracing
 
-Optional and off by default. When its keys are present in `.env`, the three LangGraph parts send traces to Langfuse, which the old tool already had wired. Traces contain the Author's texts, so the Author decides whether to turn it on.
+Optional and off by default. When its keys are present in `.env`, the three LangGraph parts send traces to Langfuse, which the first Rudcon already had wired. Traces contain the Author's texts, so the Author decides whether to turn it on.
 
 ## 13. Course requirements
 
@@ -415,7 +415,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - The exact length limits per Format. Set in step 7 from the platforms' published limits (X post 280 as X counts, YouTube title 100 and description 5,000, LinkedIn post 3,000); not yet checked against live accounts.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics. Read in step 9 (YouTube's developer policies guide): data whose authorisation cannot be verified must be deleted within 30 days. Built that way; not yet seen against a live account.
 - Whether YouTube Analytics gives a channel's views split by `creatorContentType` (Shorts, Livestreams). The dimension is documented; the combination is checked at the first real refresh, and the rest of the numbers stand without it.
-- ~~Whether Langfuse still attaches to LangGraph the way the old tool did.~~ Checked in step 18 with Langfuse 5.2: its LangChain callback traces each graph run and its nodes, and Model calls are recorded beside it as generations, as the old tool did; tested into memory, not yet against a Langfuse project.
+- ~~Whether Langfuse still attaches to LangGraph the way the first Rudcon did.~~ Checked in step 18 with Langfuse 5.2: its LangChain callback traces each graph run and its nodes, and Model calls are recorded beside it as generations, as the first Rudcon did; tested into memory, not yet against a Langfuse project.
 - ~~Whether embeddings work through OpenRouter.~~ Confirmed in step 2 on 19 November 2026: they work, and OpenRouter reports what each call cost.
 
 ## 16. Filled in without discussion
@@ -531,7 +531,7 @@ These were decided without being discussed first: items 1 to 13 while designing,
 107. A Council seat whose Model is no longer in `models.toml` counts as empty, keeps its name and stance, and says why on the Models page; a round that already holds such a Model fails that member alone. (Fix A2)
 108. A Piece is drafted once at a time: a second request while a Model drafts it is refused, and the Piece says it is being drafted, so other screens show it and look again every three seconds. (Fix A3)
 109. A Council round that breaks for a reason other than a member's own failure is set to interrupted, to resume or discard, never left answering. A failed summary can be asked for again. Screens follow a round or Suggestion run still working after a reload. (Fix A3)
-110. Demo mode switches only when no work runs. Every request that may write counts as work while it runs, and so does the statistics refresh; while the switch runs, every request is refused with "try again in a moment". Recorded in memory: Rudcon runs as one process. (Fix A4)
+110. Demo mode switches only when no work runs. Every request that may write counts as work while it runs, and so does the statistics refresh; while the switch runs, every request is refused with "try again in a moment". This holds because Rudcon runs as one process. (Fix A4)
 111. When a Piece is withdrawn, an Idea deleted, or a chat answer, Council round or Suggestion run discarded, its Verdicts are deleted and its Feedback is kept, marked as about something removed (`feedback.target_gone`). Making record numbers never reused would have meant rebuilding six tables with their foreign keys; marking what pointed at the removed record gives the same result: a new record with the old number starts clean. (Fix A5)
 112. Insert never replaces text: it goes at the cursor, or after the selected passage. The selected passage goes with a chat message only when the Author ticks it; Tighten selection always sends it. (Fix A6)
 113. A failed reload keeps the data on screen with a notice; only a first load that fails replaces the screen. Forms that do not save as you type (an Idea, the Voice guide, adaptation rules, the Council's seats) ask before the Author leaves them with unsaved changes. Withdrawing, removing a Council round, deleting a Lesson, removing a Criterion and going back to the default rules ask first. (Fix A7)
@@ -552,3 +552,4 @@ These were decided without being discussed first: items 1 to 13 while designing,
 128. A closed Idea's Core text page says the Idea is closed and how to reopen it, instead of offering **Send to Channels**, which the server would refuse. (Review preparation)
 129. When Google no longer accepts Rudcon's access, the YouTube Connection offers **Connect again** while it is still on. In Demo mode, the Connection block of YouTube and X says the numbers are samples and nothing is read. (Review preparation)
 130. Demo mode ships one chat exchange on the first Idea: a question, and an answer that searched the sample Knowledge base, cites one passage and proposes a sentence to insert. (Review preparation)
+131. The addresses of OpenRouter and of the X API are fixed in the code, so no setting can send a key elsewhere. `RUDCON_HOST` is listed in `.env.example` with the rest. (Review preparation)
