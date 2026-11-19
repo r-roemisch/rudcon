@@ -97,6 +97,11 @@ async def retry(round_id: int, seat: int) -> dict:
     return _page(await flow.retry_seat(round_id, seat))
 
 
+@router.post("/council/{round_id}/summary/retry")
+async def retry_summary(round_id: int) -> dict:
+    return _page(await flow.retry_summary(round_id))
+
+
 @router.post("/council/{round_id}/resume")
 async def resume(round_id: int) -> dict:
     return _page(await flow.resume(round_id))

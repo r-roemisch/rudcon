@@ -253,6 +253,57 @@ def test_a_round_cut_off_by_a_restart_is_resumed(client, members):
     assert client.delete(f"/api/council/{round_['id']}").json()["rounds"] == []
 
 
+def test_a_round_that_breaks_waits_to_be_resumed_instead_of_answering_forever(
+    client, members, monkeypatch
+):
+    idea = _finished(client)
+    real = flow._opinion
+
+    async def broken(round_id, seat):
+        raise RuntimeError("the disk is full")
+
+    monkeypatch.setattr(flow, "_opinion", broken)
+    failed = _ask(client, idea)
+    assert failed.status_code == 500 and "Resume the round" in failed.json()["error"]["message"]
+    [round_] = client.get(f"/api/ideas/{idea}/council").json()["rounds"]
+    assert round_["status"] == "interrupted"
+    monkeypatch.setattr(flow, "_opinion", real)
+    [round_] = client.post(f"/api/council/{round_['id']}/resume").json()["rounds"]
+    assert round_["status"] == "ready" and len(round_["opinions"]) == 4
+
+
+def test_a_discussion_that_breaks_can_be_resumed(client, members, monkeypatch):
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    real = flow._reply
+
+    async def broken(round_id, seat):
+        raise RuntimeError("the disk is full")
+
+    monkeypatch.setattr(flow, "_reply", broken)
+    assert client.post(f"/api/council/{round_['id']}/discuss").status_code == 500
+    [round_] = client.get(f"/api/ideas/{idea}/council").json()["rounds"]
+    assert round_["status"] == "interrupted"
+    monkeypatch.setattr(flow, "_reply", real)
+    [round_] = client.post(f"/api/council/{round_['id']}/resume").json()["rounds"]
+    assert round_["status"] == "done" and len(round_["replies"]) == 4
+    assert round_["summary"]["status"] == "done"
+
+
+def test_a_failed_summary_can_be_asked_for_again(client, members):
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    members.failing.add("anthropic/claude-haiku-5.5")  # the chair's Model
+    [round_] = client.post(f"/api/council/{round_['id']}/discuss").json()["rounds"]
+    assert round_["status"] == "done" and round_["summary"]["status"] == "failed"
+    members.failing.clear()
+    [round_] = client.post(f"/api/council/{round_['id']}/summary/retry").json()["rounds"]
+    assert round_["summary"]["status"] == "done"
+    assert round_["summary"]["proposals"] == SUMMARY["proposals"]
+    # Only a failed summary is asked for again.
+    assert client.post(f"/api/council/{round_['id']}/summary/retry").status_code == 409
+
+
 def test_one_seat_can_be_addressed_in_the_chat(client, members):
     idea = _finished(client)
     page = client.get(f"/api/ideas/{idea}/chat").json()

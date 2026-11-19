@@ -11,12 +11,14 @@ import {
   readCouncil,
   resumeRound,
   retrySeat,
+  retrySummary,
   type Round,
   type Said,
   usd,
 } from "../council";
 import { Words } from "./ChatPanel";
 import { ErrorNotice } from "./ErrorNotice";
+import { usePoll } from "../usePoll";
 import { Thumbs } from "./Thumbs";
 
 // The Council in the Content Workshop (docs/SPEC.md, section 6.5): ask a question, see each
@@ -63,6 +65,13 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
     };
   }, [chosen, strong, ideaId, page]);
 
+  // A round still answering that this screen is not waiting for, such as after a reload,
+  // is looked at again until it is ready.
+  const answering = page?.rounds.some((r) => r.status === "opinions" || r.status === "discussing") ?? false;
+  usePoll(answering && busy === null, () => {
+    readCouncil(ideaId).then(setPage, () => undefined);
+  });
+
   const run = async (kind: string, work: () => Promise<CouncilPage>) => {
     setBusy(kind);
     setError(null);
@@ -73,6 +82,8 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
       }
     } catch (caught) {
       setError(asApiError(caught));
+      // Show where the rounds stand now: a round that broke waits to be resumed.
+      readCouncil(ideaId).then(setPage, () => undefined);
     } finally {
       setBusy(null);
     }
@@ -90,7 +101,7 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
     }
     setChosen(next);
   };
-  const working = busy !== null || page.rounds.some((r) => r.status === "opinions" || r.status === "discussing");
+  const working = busy !== null || answering;
 
   return (
     <section className="council" aria-labelledby="council-heading">
@@ -218,6 +229,11 @@ function RoundView({
       <p className="council-question">
         <span className="quiet">You asked{round.strong ? " the strong Models" : ""}:</span> {round.question}
       </p>
+      {round.status === "opinions" || round.status === "discussing" ? (
+        <p className="council-working" role="status">
+          {round.status === "opinions" ? "The members are answering…" : "They are discussing…"}
+        </p>
+      ) : null}
       {round.status === "interrupted" ? (
         <div className="notice notice-warn">
           <p>Rudcon stopped during this round. Resume it, or discard it.</p>
@@ -305,7 +321,19 @@ function RoundView({
           ))}
         </div>
       ) : summary.status === "failed" ? (
-        <p className="row-error">The chair could not write the summary: {summary.error}</p>
+        <div className="council-summary-failed">
+          <p className="row-error">The chair could not write the summary: {summary.error}</p>
+          {round.status === "done" ? (
+            <button
+              type="button"
+              className="button button-small button-quiet"
+              disabled={busy !== null}
+              onClick={() => onAct("summary", () => retrySummary(round.id))}
+            >
+              {busy === "summary" ? "The chair is writing…" : "Ask the chair again"}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {round.status === "done" || round.status === "ready" ? (
         <button type="button" className="link-button council-discard" disabled={busy !== null} onClick={() => onAct("discard", () => discardRound(round.id))}>

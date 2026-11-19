@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
@@ -34,6 +34,7 @@ import {
 import type { Screen } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
+import { usePoll } from "../usePoll";
 
 // A Channel's page (docs/SPEC.md, section 4.4): its Connection and numbers, its Pieces in
 // work, those waiting for Hand-off, and its Adaptation rules.
@@ -51,6 +52,8 @@ export function ChannelPage({ screen }: { screen: Screen }) {
   const location = useLocation();
   const ready = page.state.status === "ready";
   const [published, setPublished] = useState<Piece | null>(null);
+  // A draft asked for elsewhere, such as in the Content Workshop, shows up when it is ready.
+  usePoll(page.state.status === "ready" && page.state.data.in_work.some((piece) => piece.drafting), page.reload);
 
   // A link from the Content Workshop names one Piece: bring it into view once loaded.
   useEffect(() => {
@@ -255,16 +258,17 @@ function DraftCard({ piece, format, onChanged }: { piece: Piece; format: Format;
   };
 
   if (!piece.drafted) {
+    const busy = drafting || piece.drafting;
     return (
-      <article className="piece-card" id={`piece-${piece.id}`}>
+      <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy}>
         <CardHead piece={piece}>
-          <span>{drafting ? "A Model is drafting it…" : "Not drafted yet"}</span>
+          <span>{busy ? "A Model is drafting it…" : "Not drafted yet"}</span>
         </CardHead>
         <div className="form-actions">
-          <button type="button" className="button" disabled={drafting} onClick={() => void draft()}>
+          <button type="button" className="button" disabled={busy} onClick={() => void draft()}>
             Draft it
           </button>
-          <Withdraw piece={piece} disabled={drafting} onWithdrawn={onChanged} />
+          <Withdraw piece={piece} disabled={busy} onWithdrawn={onChanged} />
         </div>
         {error ? <ErrorNotice error={error} /> : null}
       </article>
@@ -336,9 +340,22 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
     }
   };
 
-  const locked = busy !== null;
+  // A redraft asked for on another screen: it replaces this draft when it arrives, unless
+  // there are edits here still to save, which then meet the usual question of which to keep.
+  const elsewhere = piece.drafting && busy !== "redrafting";
+  const shown = useRef(piece.revision);
+  useEffect(() => {
+    if (piece.revision !== shown.current && !piece.drafting && busy === null && editor.state.kind === "saved") {
+      editor.replace(piece.fields, piece.revision);
+    }
+    shown.current = piece.revision;
+    // Only a new revision from the server matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [piece.revision, piece.drafting]);
+
+  const locked = busy !== null || elsewhere;
   return (
-    <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy === "redrafting"}>
+    <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy === "redrafting" || elsewhere}>
       <CardHead piece={piece}>
         <span>Drafted by {piece.drafted_by_name}</span>
         <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
@@ -348,6 +365,12 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
         <SaveStatus state={editor.state} />
         <PlannedDay piece={piece} onChanged={onChanged} />
       </CardHead>
+
+      {elsewhere ? (
+        <p className="piece-older-note" role="status">
+          A Model is redrafting it, asked from another screen. The new draft appears here when it is ready.
+        </p>
+      ) : null}
 
       {piece.older_than_core_text ? (
         <p className="piece-older-note">

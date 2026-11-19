@@ -19,6 +19,7 @@ import {
   type Suggestion,
   type SuggestionsPage,
 } from "../suggest";
+import { usePoll } from "../usePoll";
 import { ErrorNotice } from "./ErrorNotice";
 import { KeepSource } from "./KeepSource";
 import { Thumbs } from "./Thumbs";
@@ -41,13 +42,19 @@ export function SuggestPanel({ subjects, onAccepted }: { subjects: Subject[]; on
       (loaded) => {
         setPage(loaded);
         setTools(new Set(loaded.tools.filter((t) => t.on).map((t) => t.key)));
-        if (loaded.suggestions.length || loaded.run?.status === "waiting") {
+        if (loaded.suggestions.length || loaded.run?.status === "waiting" || loaded.run?.status === "working") {
           setOpen(true);
         }
       },
       (caught: unknown) => setError(asApiError(caught)),
     );
   }, []);
+
+  // A run still looking that this screen is not waiting for, such as after a reload, is
+  // looked at again until it has finished or waits for a confirmation.
+  usePoll(page?.run?.status === "working" && !busy, () => {
+    readSuggestions().then(setPage, () => undefined);
+  });
 
   const run = async (work: () => Promise<SuggestionsPage>) => {
     setBusy(true);
@@ -56,6 +63,7 @@ export function SuggestPanel({ subjects, onAccepted }: { subjects: Subject[]; on
       setPage(await work());
     } catch (caught) {
       setError(asApiError(caught));
+      readSuggestions().then(setPage, () => undefined);
     } finally {
       setBusy(false);
     }
@@ -118,7 +126,7 @@ export function SuggestPanel({ subjects, onAccepted }: { subjects: Subject[]; on
               disabled={busy || state === "working" || state === "waiting"}
               onClick={() => void run(() => startRun(subject === "all" ? [] : [subject], [...tools]))}
             >
-              {busy && state !== "waiting" ? "Looking for Suggestions…" : "Find Suggestions"}
+              {(busy && state !== "waiting") || state === "working" ? "Looking for Suggestions…" : "Find Suggestions"}
             </button>
             <span className="hint">Web search, if ticked, waits for you before it searches. Judge gives each a Verdict.</span>
           </div>

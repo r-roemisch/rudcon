@@ -47,6 +47,8 @@ export interface Piece {
   format_name: string;
   status: PieceStatus;
   drafted: boolean;
+  // A Model is drafting or redrafting it right now, asked from this or another screen.
+  drafting: boolean;
   fields: Fields;
   problems: string[];
   revision: number;

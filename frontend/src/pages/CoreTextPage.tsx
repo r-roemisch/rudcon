@@ -13,6 +13,7 @@ import { draftPiece, PIECE_STATUS, type Piece, withdrawPiece } from "../pieces";
 import { WORKSHOP } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
+import { usePoll } from "../usePoll";
 import {
   CORE_STATUS_LABELS,
   type ChannelInfo,
@@ -405,7 +406,12 @@ function useDrafting(onDrafted: () => void) {
         await draftPiece(id);
         onDrafted();
       } catch (caught) {
-        setFailed({ id, error: asApiError(caught) });
+        const error = asApiError(caught);
+        if (error.code === "busy") {
+          onDrafted(); // asked for on another screen already: it shows up when ready
+          continue;
+        }
+        setFailed({ id, error });
         break;
       }
     }
@@ -418,7 +424,7 @@ function useDrafting(onDrafted: () => void) {
 type Drafting = ReturnType<typeof useDrafting>;
 
 function pieceState(piece: Piece, drafting: Drafting): string {
-  if (drafting.current === piece.id) {
+  if (drafting.current === piece.id || piece.drafting) {
     return "A Model is drafting it…";
   }
   if (drafting.queued.includes(piece.id)) {
@@ -441,6 +447,8 @@ function PiecesList({
 }) {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  // A draft asked for on a Channel page shows up here when it is ready.
+  usePoll(!drafting.busy && pieces.some((piece) => piece.drafting), onChanged);
   if (pieces.length === 0) {
     return null;
   }
@@ -464,7 +472,7 @@ function PiecesList({
       <ul className="piece-list">
         {pieces.map((piece) => {
           const waiting = piece.status === "draft" && !piece.drafted;
-          const inLine = drafting.current === piece.id || drafting.queued.includes(piece.id);
+          const inLine = drafting.current === piece.id || drafting.queued.includes(piece.id) || piece.drafting;
           return (
             <li key={piece.id} className="piece-row" data-channel={piece.channel}>
               <span className="channel-dot" aria-hidden="true" />

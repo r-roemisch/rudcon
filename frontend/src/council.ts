@@ -79,6 +79,9 @@ export const letThemDiscuss = (roundId: number) => api<CouncilPage>(`/api/counci
 export const retrySeat = (roundId: number, seat: number) =>
   api<CouncilPage>(`/api/council/${roundId}/seats/${seat}/retry`, { method: "POST" });
 
+export const retrySummary = (roundId: number) =>
+  api<CouncilPage>(`/api/council/${roundId}/summary/retry`, { method: "POST" });
+
 export const resumeRound = (roundId: number) => api<CouncilPage>(`/api/council/${roundId}/resume`, { method: "POST" });
 
 export const discardRound = (roundId: number) => api<CouncilPage>(`/api/council/${roundId}`, { method: "DELETE" });

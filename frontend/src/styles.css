@@ -3012,6 +3012,17 @@ code {
   font-weight: 750;
 }
 
+.council-working {
+  margin: 0;
+  color: var(--muted);
+}
+
+.council-summary-failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
 /* Opinions side by side: a column per member where the width allows. */
 .council-cards {
   display: grid;

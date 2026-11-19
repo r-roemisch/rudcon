@@ -8,7 +8,7 @@ import json
 import pytest
 from sqlalchemy import select
 
-from rudcon import lengths
+from rudcon import lengths, running
 from rudcon.db import session_scope
 from rudcon.tables import Piece
 from tests.fakes import DRAFTS, adapter, chat_answer
@@ -167,6 +167,20 @@ def test_a_repaired_draft_is_not_also_shortened(client, model):
     piece = _drafted(client, "x", "x_post")
     assert len(fake.bodies("/chat/completions")) == 2  # one extra request at most
     assert piece["fields"]["text"] == "x" * 300
+
+
+def test_a_piece_is_drafted_once_at_a_time(client, model):
+    fake = model()
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    # As if another screen asked for its draft a moment ago, and the Model is still writing.
+    with running.job("draft", piece["id"]):
+        assert client.get(f"/api/pieces/{piece['id']}").json()["drafting"] is True
+        refused = client.post(f"/api/pieces/{piece['id']}/draft", json={})
+        assert refused.status_code == 409
+        assert "drafting this Piece already" in refused.json()["error"]["message"]
+        assert fake.bodies("/chat/completions") == []
+    drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={}).json()
+    assert drafted["drafted"] is True and drafted["drafting"] is False
 
 
 def test_drafting_without_the_key_says_so(client):

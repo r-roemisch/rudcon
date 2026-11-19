@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import uuid
+from collections.abc import Awaitable
 from contextlib import asynccontextmanager
 from string import Template
 from typing import TypedDict
@@ -28,7 +29,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sqlalchemy import select
 
-from rudcon import feedback, settings_store, tracing
+from rudcon import feedback, running, settings_store, tracing
 from rudcon.chat.service import checkpoints_file
 from rudcon.chat.tools import Fence
 from rudcon.council import seats as seat_config
@@ -42,7 +43,10 @@ from rudcon.tables import ChatMessage, CoreText, CouncilRound, Idea, utcnow
 
 log = logging.getLogger("rudcon.council")
 
-INTERRUPTED = "Rudcon stopped during this round. Resume it, or discard it."
+STOPPED = (
+    "The Council stopped with an error; the details are in Rudcon's log. Resume the round, "
+    "or discard it."
+)
 CHAT_MESSAGES = 6
 
 
@@ -398,9 +402,32 @@ async def ask(idea_id: int, question: str, numbers: list[int], strong: bool) -> 
         db.add(found)
         db.flush()
         round_id, thread = found.id, found.thread
-    async with _graph() as graph:
-        await graph.ainvoke({"round_id": round_id}, _config(thread, idea_id))
+    await _run(round_id, {"round_id": round_id}, _config(thread, idea_id))
     return round_id
+
+
+async def _run(round_id: int, given, config: dict) -> None:
+    """Run the round's graph from where it stands."""
+
+    async def invoke() -> None:
+        async with _graph() as graph:
+            await graph.ainvoke(given, config)
+
+    await _guarded(round_id, invoke())
+
+
+async def _guarded[T](round_id: int, work: Awaitable[T]) -> T:
+    """A failure the members' own retries cannot catch, such as the saved state being
+    unreadable, leaves the round interrupted, to resume or discard; never stuck as
+    answering, which would refuse every new question about the Idea."""
+    try:
+        return await work
+    except Exception as failure:
+        log.exception("Council round %d failed", round_id)
+        _status(round_id, "interrupted")
+        if isinstance(failure, RudconError):
+            raise
+        raise RudconError(STOPPED, code="council_failed", status=500, retry=True) from failure
 
 
 async def let_them_discuss(round_id: int) -> int:
@@ -414,9 +441,10 @@ async def let_them_discuss(round_id: int) -> int:
             raise RudconError(
                 "No member has answered yet; retry a seat first.", code="no_opinions", status=409
             )
+        # At once, so that a second click finds the discussion already started.
+        found.status = "discussing"
         thread, idea_id = found.thread, found.idea_id
-    async with _graph() as graph:
-        await graph.ainvoke(Command(resume={"discuss": True}), _config(thread, idea_id))
+    await _run(round_id, Command(resume={"discuss": True}), _config(thread, idea_id))
     return idea_id
 
 
@@ -428,14 +456,31 @@ async def retry_seat(round_id: int, seat: int) -> int:
     member = next((s for s in _seats_of(round_id) if s["seat"] == seat), None)
     if member is None:
         raise NotFound("That seat did not take part in this round.")
-    if status == "ready":
-        await _opinion(round_id, member)
-    elif status == "done":
-        await _reply(round_id, member)
-    else:
+    if status not in ("ready", "done"):
         raise RudconError(
             "Wait until the Council has finished this stage.", code="busy", status=409
         )
+    with running.job("council seat", (round_id, seat),
+                     refuse=f"{member['name']} is being asked again already."):  # fmt: skip
+        if status == "ready":
+            await _opinion(round_id, member)
+        else:
+            await _reply(round_id, member)
+    return idea_id
+
+
+async def retry_summary(round_id: int) -> int:
+    """Ask the chair again for a summary that failed."""
+    with session_scope() as db:
+        found = _round(db, round_id)
+        summary = json.loads(found.summary or "{}")
+        if found.status != "done" or summary.get("status") != "failed":
+            raise RudconError("This round has no failed summary to ask for again.",
+                              code="not_failed", status=409)  # fmt: skip
+        idea_id = found.idea_id
+    with running.job("council summary", round_id,
+                     refuse="The chair is writing the summary already."):  # fmt: skip
+        await _summary(round_id)
     return idea_id
 
 
@@ -447,17 +492,24 @@ async def resume(round_id: int) -> int:
         found.status = "opinions" if not found.replies or found.replies == "[]" else "discussing"
         thread, idea_id, stage = found.thread, found.idea_id, found.status
     config = _config(thread, idea_id)
-    async with _graph() as graph:
-        saved = await graph.aget_state(config)
-        if stage == "discussing":
-            if saved.next == ("pause",):
-                await graph.ainvoke(Command(resume={"discuss": True}), config)
-            else:
-                await discuss({"round_id": round_id})
-        elif saved.values and saved.next:
-            await graph.ainvoke(None, config)
-        else:
-            await graph.ainvoke({"round_id": round_id}, config)
+
+    async def read_back():
+        async with _graph() as graph:
+            return await graph.aget_state(config)
+
+    saved = await _guarded(round_id, read_back())
+    if saved.next == ("pause",) and stage == "opinions":
+        # The opinions are in: the round waits for the Author's decision again.
+        _status(round_id, "ready")
+    elif saved.next == ("pause",):
+        await _run(round_id, Command(resume={"discuss": True}), config)
+    elif stage == "discussing":
+        # Cut off inside the discussion: its own steps skip what is already there.
+        await _guarded(round_id, discuss({"round_id": round_id}))
+    elif saved.values and saved.next:
+        await _run(round_id, None, config)
+    else:
+        await _run(round_id, {"round_id": round_id}, config)
     return idea_id
 
 

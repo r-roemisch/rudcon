@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rudcon import examples as examples_module
-from rudcon import feedback, lengths, settings_store
+from rudcon import feedback, lengths, running, settings_store
 from rudcon import lessons as lesson_rules
 from rudcon.channels import Channel, Format, Part, find_format
 from rudcon.db import session_scope
@@ -119,6 +119,8 @@ def view(db: Session, piece: Piece) -> dict:
         "format_name": fmt.name,
         "status": piece.status,
         "drafted": drafted,
+        # A Model is drafting or redrafting it right now, asked from this or another screen.
+        "drafting": running.is_running("draft", piece.id),
         "fields": fields,
         "problems": lengths.problems(fmt, fields) if drafted else [],
         "revision": piece.revision,
@@ -296,8 +298,17 @@ def messages(
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+DRAFTING = "A Model is drafting this Piece already. Its draft appears here when it is ready."
+
+
 async def draft(piece_id: int, note: str = "") -> None:
-    """Have the Adapting Model draft a Piece, or redraft it following the Author's note."""
+    """Have the Adapting Model draft a Piece, or redraft it following the Author's note.
+    One draft at a time per Piece: a second request while one runs is refused."""
+    with running.job("draft", piece_id, refuse=DRAFTING):
+        await _draft(piece_id, note)
+
+
+async def _draft(piece_id: int, note: str) -> None:
     with session_scope() as db:
         piece = piece_or_404(db, piece_id)
         _must_be(piece, DRAFT, "redrafted" if piece.drafted_at else "drafted")
