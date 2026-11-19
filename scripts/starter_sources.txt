@@ -1,0 +1,80 @@
+# The starter sources of Rudcon's three Knowledge bases (step 3 of docs/PLAN.md).
+#
+# Researched on 19 November 2026, read by Rudcon's own reader, and chosen by the Author.
+# Each line: Subject | address | title. All are added as someone else's text.
+# To fill a fresh installation, start Rudcon, then run:
+#   uv run python scripts/add_sources.py scripts/starter_sources.txt
+
+# ── AI implementation for non-technical people ──────────────────────────────────────────
+AI implementation for non-technical people | https://assets.publishing.service.gov.uk/media/6ae202189bca21f1c5036e99/artificial-intelligence-adoption-research-report-2026.pdf | Artificial intelligence adoption research 2026 (UK government)
+AI implementation for non-technical people | https://knowledge.wharton.upenn.edu/wp-content/uploads/2026/10/Wharton-GBK-AI-Adoption-Report-2026.pdf | The Adaptive Advantage: 2026 AI Adoption Report (Wharton and GBK)
+AI implementation for non-technical people | https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers | AI Literacy: Questions & Answers (European Commission)
+AI implementation for non-technical people | https://cdn.openai.com/business-guides-and-resources/identifying-and-scaling-ai-use-cases.pdf | Identifying and scaling AI use cases (OpenAI)
+AI implementation for non-technical people | https://www.oneusefulthing.org/p/making-ai-work-leadership-lab-and | Making AI Work: Leadership, Lab, and Crowd (Ethan Mollick)
+AI implementation for non-technical people | https://www.mbie.govt.nz/assets/responsible-ai-guidance-for-businesses.pdf | Responsible AI Guidance for Businesses (New Zealand government)
+AI implementation for non-technical people | https://digital-strategy.ec.europa.eu/en/faqs/navigating-ai-act | Navigating the AI Act (European Commission)
+AI implementation for non-technical people | https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization | 2026 Work Trend Index: Agents, human agency, and the opportunity for every organization (Microsoft)
+AI implementation for non-technical people | https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_4_economy.pdf | AI Index Report 2026, chapter 4: Economy (Stanford HAI)
+AI implementation for non-technical people | https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html | Artificial Intelligence Playbook for the UK Government
+AI implementation for non-technical people | https://assets.claude.com/beff77fbe08721ffde22a88bae3c58f488c941a1.pdf | The Enterprise AI Transformation Guide (Anthropic)
+AI implementation for non-technical people | https://reports.weforum.org/docs/WEF_Unlocking_AI_Value_at_Scale_2026.pdf | Unlocking AI Value at Scale: Workforce Adoption (World Economic Forum)
+AI implementation for non-technical people | https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/generative-ai/guide-use-generative-ai.html | Guide on the use of generative artificial intelligence (Government of Canada)
+AI implementation for non-technical people | https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Use_of_artificial_intelligence_in_enterprises | Use of artificial intelligence in enterprises (Eurostat)
+AI implementation for non-technical people | https://cdn.openai.com/pdf/7ef17d82-96bf-4dd1-9df2-228f7f377a29/the-state-of-enterprise-ai_2025-report.pdf | The state of enterprise AI: 2025 report (OpenAI)
+AI implementation for non-technical people | https://www.oneusefulthing.org/p/an-opinionated-guide-to-which-ai-b22 | An opinionated guide to which AI to use, Summer 2026 (Ethan Mollick)
+AI implementation for non-technical people | https://www.nber.org/system/files/working_papers/w33641/w33641.pdf | The Cybernetic Teammate: A Field Experiment on Generative AI Reshaping Teamwork and Expertise
+AI implementation for non-technical people | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf | Artificial Intelligence Risk Management Framework, AI RMF 1.0 (NIST)
+
+# ── AI security ─────────────────────────────────────────────────────────────────────────
+# The OWASP Top 10 for LLM Applications, 2026 edition, one file per risk, from OWASP's GitHub.
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM01_PromptInjection.md | OWASP LLM Top 10 2026: LLM01 Prompt Injection
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM02_SensitiveInformationDisclosure.md | OWASP LLM Top 10 2026: LLM02 Sensitive Information Disclosure
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM03_ExcessiveAgency.md | OWASP LLM Top 10 2026: LLM03 Excessive Agency
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM04_SupplyChain.md | OWASP LLM Top 10 2026: LLM04 Supply Chain
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM05_DataModelPoisoning.md | OWASP LLM Top 10 2026: LLM05 Data and Model Poisoning
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM06_UnboundedConsumption.md | OWASP LLM Top 10 2026: LLM06 Unbounded Consumption
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM07_Misinformation.md | OWASP LLM Top 10 2026: LLM07 Misinformation
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM08_HiddenContextExposure.md | OWASP LLM Top 10 2026: LLM08 Hidden Context Exposure
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM09_VectorAndEmbeddingWeaknesses.md | OWASP LLM Top 10 2026: LLM09 Vector and Embedding Weaknesses
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM10_ImproperOutputHandling.md | OWASP LLM Top 10 2026: LLM10 Improper Output Handling
+AI security | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Security-Corpus/main/corpus/agentic-top10/2026-final/OWASP-Top-10-for-Agentic-Applications-2026-v1.0.pdf | OWASP Top 10 for Agentic Applications 2026
+AI security | https://www.ncsc.govt.nz/assets/guidance/Documents/Careful-adoption-of-agentic-AI-services_FINAL.pdf | Careful adoption of agentic AI services (Five Eyes cyber agencies)
+AI security | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf | Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations (NIST AI 100-2 E2025)
+AI security | https://www.anthropic.com/research/how-we-contain-claude | How we contain Claude across products (Anthropic)
+AI security | https://arxiv.org/pdf/2506.08837 | Design Patterns for Securing LLM Agents against Prompt Injections
+AI security | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ | The lethal trifecta for AI agents (Simon Willison)
+AI security | https://arxiv.org/pdf/2510.09023 | The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections
+AI security | https://arxiv.org/pdf/2302.12173 | Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection
+AI security | https://www.etsi.org/deliver/etsi_en/304200_304299/304223/02.01.01_60/en_304223v020101p.pdf | ETSI EN 304 223: Baseline Cyber Security Requirements for AI Models and Systems
+AI security | https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices | MCP Security Best Practices (Model Context Protocol)
+AI security | https://arxiv.org/pdf/2505.14534 | Lessons from Defending Gemini Against Indirect Prompt Injections (Google DeepMind)
+AI security | https://arxiv.org/pdf/2501.07238 | Lessons From Red Teaming 100 Generative AI Products (Microsoft)
+AI security | https://arxiv.org/pdf/2507.20526 | Security Challenges in AI Agent Deployment: Insights from a Large Scale Public Competition
+AI security | https://cdn.openai.com/pdf/dd8e7875-e606-42b4-80a1-f824e4e11cf4/prevent-url-data-exfil.pdf | Preventing URL-Based Data Exfiltration in Language-Model Agents (OpenAI)
+AI security | https://www.microsoft.com/en-us/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks | How Microsoft defends against indirect prompt injection attacks
+AI security | https://ai.meta.com/blog/practical-ai-agent-security/ | Agents Rule of Two: A Practical Approach to AI Agent Security (Meta)
+AI security | https://embracethered.com/blog/posts/2025/the-normalization-of-deviance-in-ai/ | The Normalization of Deviance in AI (Embrace The Red)
+AI security | https://arxiv.org/pdf/2307.15043 | Universal and Transferable Adversarial Attacks on Aligned Language Models
+
+# ── AI development ──────────────────────────────────────────────────────────────────────
+AI development | https://www.anthropic.com/research/building-effective-agents | Building effective agents (Anthropic)
+AI development | https://hamel.dev/blog/posts/evals-faq/ | AI Evals: Everything You Need to Know (Hamel Husain and Shreya Shankar)
+AI development | https://www.anthropic.com/research/effective-context-engineering-for-ai-agents | Effective context engineering for AI agents (Anthropic)
+AI development | https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf | A practical guide to building agents (OpenAI)
+AI development | https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture | Architecture overview (Model Context Protocol)
+AI development | https://www.anthropic.com/research/demystifying-evals-for-ai-agents | Demystifying evals for AI agents (Anthropic)
+AI development | https://www.anthropic.com/research/contextual-retrieval | Introducing Contextual Retrieval (Anthropic)
+AI development | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval | Develop a RAG Solution: Information-Retrieval Phase (Microsoft)
+AI development | https://www.anthropic.com/research/writing-tools-for-agents | Writing effective tools for agents (Anthropic)
+AI development | https://hamel.dev/blog/posts/llm-judge/ | Using LLM-as-a-Judge For Evaluation: A Complete Guide (Hamel Husain)
+AI development | https://huyenchip.com/2025/01/07/agents.html | Agents (Chip Huyen)
+AI development | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices | Prompting best practices (Anthropic docs)
+AI development | https://developers.openai.com/api/docs/guides/prompt-caching | Prompt caching (OpenAI docs)
+AI development | https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus | Context Engineering for AI Agents: Lessons from Building Manus
+AI development | https://www.anthropic.com/research/multi-agent-research-system | How we built our multi-agent research system (Anthropic)
+AI development | https://jxnl.co/writing/2025/01/24/systematically-improving-rag-applications/ | Systematically Improving RAG Applications (Jason Liu)
+AI development | https://arxiv.org/pdf/2606.19544 | Reliability without Validity: A Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models
+AI development | https://developers.openai.com/api/docs/guides/prompt-engineering | Prompt engineering (OpenAI docs)
+# Reserves the Author added
+AI development | https://www.anthropic.com/research/components-of-agent-memory | The components of agent memory (Anthropic)
+AI development | https://www.trychroma.com/research/context-rot | Context Rot: How Increasing Input Tokens Impacts LLM Performance (Chroma)

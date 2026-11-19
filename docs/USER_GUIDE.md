@@ -163,3 +163,15 @@ The list shows every Model in the catalogue with its maker, what it does, and it
 | Your OpenRouter account has no credit left | Add credit at openrouter.ai/credits. |
 
 To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rudcon again. A mistake in that file stops Rudcon at start with a message that says where it is.
+
+### The starter sources
+
+Each Subject's Knowledge base starts with sources chosen for it: 65 in all, from governments, standards bodies, research papers, AI makers and respected practitioners. They are listed, with their addresses, in `scripts/starter_sources.txt`.
+
+To fill a fresh installation with them, start Rudcon, then run this in a second terminal in the `rudcon` folder:
+
+```
+uv run python scripts/add_sources.py scripts/starter_sources.txt
+```
+
+It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. A site can refuse Rudcon's requests; download that document in your browser and add it as a file instead.
