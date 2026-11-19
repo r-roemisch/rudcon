@@ -33,6 +33,8 @@ OUT_OF_STEPS = "I could not finish looking into this in the steps I have. Ask ag
 
 
 class TurnState(TypedDict, total=False):
+    # A Council seat the Author addressed, speaking from its stance, or None.
+    speaker: dict | None
     idea_id: int
     model: str
     tools: list[str]
@@ -77,6 +79,14 @@ def messages(state: TurnState) -> list[dict]:
         "Core text: the whole thought behind a piece of content, from which posts, videos and "
         "articles are made. You help them make it better: more ideas, different perspectives, "
         "nothing boring, and real value for the reader.",
+        *(
+            [
+                f"You speak as {state['speaker']['name']}, a seat of the author's Council: "
+                f"{state['speaker']['stance']}"
+            ]
+            if state.get("speaker")
+            else []
+        ),
         "",
         "How you work:",
         "- You never change the Core text. When you propose wording the author could use, put "

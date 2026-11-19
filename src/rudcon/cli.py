@@ -11,6 +11,7 @@ import sys
 from rudcon import archive, db, frontend, logs
 from rudcon.chat import service as chat_service
 from rudcon.config import get_settings
+from rudcon.council import flow as council_flow
 from rudcon.llm import catalogue
 
 SRC_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -70,6 +71,7 @@ def serve(port: int | None, dev: bool) -> int:
     db.migrate()
     archive.index_missing()
     chat_service.recover_interrupted()
+    council_flow.recover_interrupted()
     if not dev and frontend.FRONTEND_DIR.is_dir() and frontend.needs_build():
         try:
             frontend.build()

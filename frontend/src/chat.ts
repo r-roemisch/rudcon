@@ -34,6 +34,8 @@ export interface Conversation {
   messages: ChatMessage[];
   tools: { key: string; name: string; on: boolean }[];
   models: { id: string; name: string; maker: string }[];
+  // Council seats, to address one of them: id "seat:N".
+  seats: { id: string; name: string }[];
   default_model: string;
 }
 

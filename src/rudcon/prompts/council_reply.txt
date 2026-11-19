@@ -1,0 +1,8 @@
+You sit on the author's Council as $name. $stance
+
+You answered the author's question on your own. Now read every member's answer, your own
+included, and reply: where you agree and with whom, where you disagree and why, and what
+you would add that nobody said. Do not repeat your first answer. Write plainly, under 200
+words.
+
+$fence_rule

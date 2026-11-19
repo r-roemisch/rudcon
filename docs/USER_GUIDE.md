@@ -440,3 +440,28 @@ If Rudcon stops while an answer is being written, the answer says so: **Resume**
 
 An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In the step 13 check, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
 
+## The Council
+
+Under the Core text in the Content Workshop is **The Council**: several Models, each from a different maker and with a stance of its own, answer one question about your text. It is staged, so you pay for a discussion only when the opinions deserve one.
+
+1. Write your question, tick the seats that take part, and see what it will cost before anything runs.
+2. **Ask the Council**: each member answers on its own, without seeing the others. The answers appear side by side.
+3. **Let them discuss** (optional): each member reads all the answers and says where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text.
+4. A follow-up question starts another round; the members know the summary of the round before.
+
+A member that fails shows why, with **Ask … again**; the others stand. A round cut off by a restart offers **Resume** or **Discard**.
+
+The members use no Tools. They read the Idea, the Core text, your Voice guide, and what the chat already holds, including the passages it found.
+
+### The seats
+
+On the **Models** page, under **The Council's seats**: up to six seats, each a Model and a stance with its one sentence. One seat is the chair. Four come filled, one per maker: **The Reader** (Claude Haiku 5.5, the chair), **The Skeptic** (GPT-6 Luna), **The Spark** (Gemini 3.1 Flash Lite) and **The Editor** (DeepSeek V4.1 Flash). Two start empty. Change any of them and **Save the seats**.
+
+### Small or strong Models
+
+The seats use each maker's small Model: in the step 14 check, four opinions, a discussion and the summary cost under a cent together. **Strong Models for this question** uses each maker's strongest Model that passed the Model check on the Models page, for that question only; the estimate shows what it will cost.
+
+### One seat in the chat
+
+The chat's Model list also lists the seats. Pick one to talk with a single member, speaking from its stance.
+

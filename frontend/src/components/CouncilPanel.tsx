@@ -1,0 +1,299 @@
+import { useEffect, useState } from "react";
+
+import { type ApiError, asApiError } from "../api";
+import {
+  askCouncil,
+  type CouncilPage,
+  discardRound,
+  type Estimate,
+  estimateRound,
+  letThemDiscuss,
+  readCouncil,
+  resumeRound,
+  retrySeat,
+  type Round,
+  type Said,
+  usd,
+} from "../council";
+import { Words } from "./ChatPanel";
+import { ErrorNotice } from "./ErrorNotice";
+
+// The Council in the Content Workshop (docs/SPEC.md, section 6.5): ask a question, see each
+// member's opinion side by side, let them discuss if the opinions deserve it, and insert
+// the chair's proposals. A follow-up question starts another round.
+
+export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (text: string) => void }) {
+  const [page, setPage] = useState<CouncilPage | null>(null);
+  const [question, setQuestion] = useState("");
+  const [chosen, setChosen] = useState<Set<number>>(new Set());
+  const [strong, setStrong] = useState(false);
+  const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    readCouncil(ideaId).then(
+      (loaded) => {
+        if (current) {
+          setPage(loaded);
+          setChosen(new Set(loaded.seats.map((s) => s.seat)));
+          setEstimate(loaded.estimate);
+        }
+      },
+      (caught: unknown) => current && setError(asApiError(caught)),
+    );
+    return () => {
+      current = false;
+    };
+  }, [ideaId]);
+
+  useEffect(() => {
+    if (!page) {
+      return;
+    }
+    let current = true;
+    estimateRound(ideaId, [...chosen], strong).then(
+      (value) => current && setEstimate(value),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [chosen, strong, ideaId, page]);
+
+  const run = async (kind: string, work: () => Promise<CouncilPage>) => {
+    setBusy(kind);
+    setError(null);
+    try {
+      setPage(await work());
+      if (kind === "ask") {
+        setQuestion("");
+      }
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (!page) {
+    return error ? <ErrorNotice error={error} /> : null;
+  }
+  const toggle = (seat: number) => {
+    const next = new Set(chosen);
+    if (next.has(seat)) {
+      next.delete(seat);
+    } else {
+      next.add(seat);
+    }
+    setChosen(next);
+  };
+  const working = busy !== null || page.rounds.some((r) => r.status === "opinions" || r.status === "discussing");
+
+  return (
+    <section className="council" aria-labelledby="council-heading">
+      <h2 id="council-heading" className="section-title">
+        The Council
+      </h2>
+      <p className="section-lead">
+        Ask several Models at once, each from its own stance. They answer alone first; you decide whether they
+        discuss.
+      </p>
+
+      {page.rounds.map((round) => (
+        <RoundView
+          key={round.id}
+          round={round}
+          estimate={estimate}
+          busy={busy}
+          onInsert={onInsert}
+          onAct={(kind, work) => void run(kind, work)}
+        />
+      ))}
+
+      <div className="council-ask">
+        <label htmlFor={`council-${ideaId}`} className="part-name">
+          {page.rounds.length ? "A follow-up question" : "Your question"}
+        </label>
+        <textarea
+          id={`council-${ideaId}`}
+          rows={2}
+          maxLength={4000}
+          value={question}
+          placeholder="For example: Is this worth a reader's time, and what is missing?"
+          onChange={(event) => setQuestion(event.target.value)}
+        />
+        <fieldset className="chat-tools">
+          <legend className="visually-hidden">Seats that take part</legend>
+          {page.seats.map((seat) => (
+            <label key={seat.seat} className="chip" title={seat.stance}>
+              <input type="checkbox" checked={chosen.has(seat.seat)} onChange={() => toggle(seat.seat)} />
+              <span>
+                {seat.name} ({strong ? seat.strong_model_name : seat.model_name}
+                {seat.chair ? ", chair" : ""})
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <label className="council-strong">
+          <input type="checkbox" checked={strong} onChange={() => setStrong(!strong)} />
+          Strong Models for this question
+        </label>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button"
+            disabled={working || !question.trim() || chosen.size === 0}
+            onClick={() => void run("ask", () => askCouncil(ideaId, question, [...chosen], strong))}
+          >
+            {busy === "ask" ? "The Council is answering…" : "Ask the Council"}
+          </button>
+          {estimate ? (
+            <span className="hint">
+              Opinions cost {usd(estimate.opinions_usd)}; a discussion {usd(estimate.discussion_usd)} more.
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {error ? <ErrorNotice error={error} /> : null}
+    </section>
+  );
+}
+
+function SaidCard({ said, onRetry, busy }: { said: Said; onRetry?: () => void; busy: boolean }) {
+  return (
+    <div className="council-card" data-status={said.status}>
+      <p className="council-card-head">
+        <strong>{said.name}</strong> <span className="quiet">{said.model_name}</span>
+      </p>
+      {said.status === "done" ? (
+        <div className="council-card-text">
+          <Words text={said.text} />
+        </div>
+      ) : (
+        <>
+          <p className="row-error">{said.error}</p>
+          {onRetry ? (
+            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={onRetry}>
+              Ask {said.name} again
+            </button>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+function RoundView({
+  round,
+  estimate,
+  busy,
+  onInsert,
+  onAct,
+}: {
+  round: Round;
+  estimate: Estimate | null;
+  busy: string | null;
+  onInsert: (text: string) => void;
+  onAct: (kind: string, work: () => Promise<CouncilPage>) => void;
+}) {
+  const summary = round.summary;
+  return (
+    <article className="council-round">
+      <p className="council-question">
+        <span className="quiet">You asked{round.strong ? " the strong Models" : ""}:</span> {round.question}
+      </p>
+      {round.status === "interrupted" ? (
+        <div className="notice notice-warn">
+          <p>Rudcon stopped during this round. Resume it, or discard it.</p>
+          <div className="notice-actions">
+            <button type="button" className="button button-small" onClick={() => onAct("resume", () => resumeRound(round.id))}>
+              Resume
+            </button>
+            <button type="button" className="button button-small button-quiet" onClick={() => onAct("discard", () => discardRound(round.id))}>
+              Discard
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <h3 className="council-stage">Opinions</h3>
+      <div className="council-cards">
+        {round.opinions.map((said) => (
+          <SaidCard
+            key={said.seat}
+            said={said}
+            busy={busy !== null}
+            onRetry={round.status === "ready" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
+          />
+        ))}
+      </div>
+      {round.status === "ready" ? (
+        <div className="form-actions council-next">
+          <button type="button" className="button" disabled={busy !== null} onClick={() => onAct("discuss", () => letThemDiscuss(round.id))}>
+            {busy === "discuss" ? "They are discussing…" : "Let them discuss"}
+          </button>
+          {estimate ? <span className="hint">Costs {usd(estimate.discussion_usd)}.</span> : null}
+        </div>
+      ) : null}
+      {round.replies.length > 0 ? (
+        <>
+          <h3 className="council-stage">Discussion</h3>
+          <div className="council-cards">
+            {round.replies.map((said) => (
+              <SaidCard
+                key={said.seat}
+                said={said}
+                busy={busy !== null}
+                onRetry={round.status === "done" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
+      {summary.status === "done" ? (
+        <div className="council-summary">
+          <h3 className="council-stage">
+            The chair's summary <span className="quiet">{summary.name}</span>
+          </h3>
+          {summary.agreements?.length ? (
+            <>
+              <p className="part-name">They agree</p>
+              <ul>
+                {summary.agreements.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {summary.disagreements?.length ? (
+            <>
+              <p className="part-name">Still open</p>
+              <ul>
+                {summary.disagreements.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {summary.proposals?.map((proposal, i) => (
+            <div key={i} className="chat-insert">
+              <p className="chat-insert-label">{proposal.label}</p>
+              <div className="writing-block">{proposal.text}</div>
+              <button type="button" className="button button-small" onClick={() => onInsert(proposal.text)}>
+                Insert
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : summary.status === "failed" ? (
+        <p className="row-error">The chair could not write the summary: {summary.error}</p>
+      ) : null}
+      {round.status === "done" || round.status === "ready" ? (
+        <button type="button" className="link-button council-discard" disabled={busy !== null} onClick={() => onAct("discard", () => discardRound(round.id))}>
+          Remove this round
+        </button>
+      ) : null}
+    </article>
+  );
+}

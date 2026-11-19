@@ -1,0 +1,248 @@
+"""The Council, against stand-in Models: seats, the strong switch, the cost estimate, the
+staged round, a failing member, the chair's summary, follow-ups, resuming after a restart,
+and addressing one seat in the chat."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+import httpx2 as httpx
+import pytest
+
+from rudcon import settings_store
+from rudcon.council import flow
+from rudcon.council import seats as seat_config
+from rudcon.db import session_scope
+from rudcon.llm import check, openrouter
+from rudcon.tables import CouncilRound
+from tests.fakes import FakeOpenRouter, chat_answer
+from tests.test_pieces import CORE, _finished
+
+SUMMARY = {
+    "agreements": ["The rule of two is the strongest part."],
+    "disagreements": ["The Skeptic wants numbers; the Reader does not."],
+    "proposals": [{"label": "A sharper close", "text": "Take one away today."}],
+}
+
+
+class Members:
+    """Answers as the Model asked, at the stage asked; one Model can be made to fail."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.failing: set[str] = set()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.calls.append(body)
+        model, system = body["model"], body["messages"][0]["content"]
+        if model in self.failing:
+            return httpx.Response(400, json={"error": {"message": "This model is unavailable."}})
+        if "You chair" in system:
+            return chat_answer(json.dumps(SUMMARY))
+        if "writing partner" in system:
+            return chat_answer(json.dumps({"answer": f"{model} in the chat."}))
+        if "Now read every member's answer" in system:
+            return chat_answer(f"{model} agrees with some.")
+        return chat_answer(f"{model} thinks the opening drags.")
+
+    def stage(self, words: str) -> list[dict]:
+        return [c for c in self.calls if words in c["messages"][0]["content"]]
+
+
+@pytest.fixture
+def members(with_key, monkeypatch) -> Members:
+    fake = Members()
+    monkeypatch.setattr(
+        openrouter, "TRANSPORT", FakeOpenRouter({"/v1/chat/completions": [fake]}).transport
+    )
+    return fake
+
+
+def _ask(client, idea, question="Is this worth reading?", seats=(1, 2, 3, 4), strong=False):
+    return client.post(
+        f"/api/ideas/{idea}/council",
+        json={"question": question, "seats": list(seats), "strong": strong},
+    )
+
+
+# ── Seats ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_four_seats_come_filled_one_per_maker_and_two_empty(client):
+    page = client.get("/api/council/seats").json()
+    filled = [s for s in page["seats"] if s["model"]]
+    assert [s["name"] for s in filled] == ["The Reader", "The Skeptic", "The Spark", "The Editor"]
+    assert [s["maker"] for s in filled] == ["Anthropic", "OpenAI", "Google", "DeepSeek"]
+    assert [s["chair"] for s in filled] == [True, False, False, False]
+    assert len(page["seats"]) == 6 and not page["seats"][4]["model"]
+
+
+def test_seats_can_be_changed_and_are_checked(client):
+    seats = client.get("/api/council/seats").json()["seats"]
+    seats[0]["chair"] = False
+    seats[4] = {
+        **seats[4],
+        "name": "The Lawyer",
+        "stance": "What could get the author sued?",
+        "model": "mistralai/mistral-large-4-0",
+        "chair": True,
+    }
+    saved = client.put("/api/council/seats", json={"seats": seats}).json()["seats"]
+    assert saved[4]["model_name"] == "Mistral Large 4"
+    assert [s["chair"] for s in saved] == [False, False, False, False, True, False]
+    seats[5] = {**seats[5], "model": "typesafe/jev-1.14", "name": "X", "stance": "Y"}
+    assert client.put("/api/council/seats", json={"seats": seats}).status_code == 422
+    seats[5] = {**seats[5], "model": "openai/gpt-6-luna", "name": "", "stance": ""}
+    assert client.put("/api/council/seats", json={"seats": seats}).status_code == 422
+
+
+def test_the_strong_switch_skips_models_that_failed_the_check(client):
+    with session_scope() as db:
+        settings_store.put(
+            db,
+            check.RESULTS_KEY,
+            {
+                "anthropic/claude-opus-5.5": {"ok": False},
+                "anthropic/claude-fable-5.2": {"ok": False},
+                "openai/gpt-6.2-sol": {"ok": True},
+            },
+        )
+    assert seat_config.strong_model("anthropic/claude-haiku-5.5") == "anthropic/claude-sonnet-5.5"
+    assert seat_config.strong_model("openai/gpt-6-luna") == "openai/gpt-6.2-sol"
+    assert seat_config.strong_model("deepseek/deepseek-v4.1-flash") == "deepseek/deepseek-v4-pro"
+
+
+def test_the_estimate_is_shown_before_asking(client):
+    idea = _finished(client)
+    page = client.get(f"/api/ideas/{idea}/council").json()
+    small, strong = page["estimate"], page["estimate_strong"]
+    assert 0 < small["opinions_usd"] < small["discussion_usd"] + small["opinions_usd"]
+    assert strong["opinions_usd"] > small["opinions_usd"]
+    two = client.post(f"/api/ideas/{idea}/council/estimate", json={"seats": [1, 2]}).json()
+    assert two["opinions_usd"] < small["opinions_usd"]
+
+
+# ── A round ───────────────────────────────────────────────────────────────────────────
+
+
+def test_each_member_answers_alone_and_the_round_waits(client, members):
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    assert round_["status"] == "ready"
+    assert [o["model"] for o in round_["opinions"]] == [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "google/gemini-3.1-flash-lite",
+        "deepseek/deepseek-v4.1-flash",
+    ]
+    assert all(o["status"] == "done" for o in round_["opinions"])
+    asked = members.stage("Your seat:")
+    assert len(asked) == 4
+    skeptic = next(c for c in asked if c["model"] == "openai/gpt-6-luna")
+    assert "Your seat: The Skeptic. What is weak or wrong?" in skeptic["messages"][0]["content"]
+    assert CORE in skeptic["messages"][1]["content"]
+    # Alone: nobody sees another member's answer at this stage.
+    assert "thinks the opening drags" not in skeptic["messages"][1]["content"]
+    assert members.stage("You chair") == []
+
+
+def test_a_failing_member_leaves_the_others_and_can_be_asked_again(client, members):
+    members.failing.add("google/gemini-3.1-flash-lite")
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    spark = next(o for o in round_["opinions"] if o["seat"] == 3)
+    assert spark["status"] == "failed" and "unavailable" in spark["error"]
+    assert sum(o["status"] == "done" for o in round_["opinions"]) == 3
+    members.failing.clear()
+    [round_] = client.post(f"/api/council/{round_['id']}/seats/3/retry").json()["rounds"]
+    assert next(o for o in round_["opinions"] if o["seat"] == 3)["status"] == "done"
+
+
+def test_letting_them_discuss_brings_replies_and_the_chairs_summary(client, members):
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    [round_] = client.post(f"/api/council/{round_['id']}/discuss").json()["rounds"]
+    assert round_["status"] == "done"
+    assert len(round_["replies"]) == 4 and all(r["status"] == "done" for r in round_["replies"])
+    replies = members.stage("Now read every member's answer")
+    assert all("thinks the opening drags" in r["messages"][1]["content"] for r in replies)
+    summary = round_["summary"]
+    assert summary["status"] == "done" and summary["name"] == "The Reader"
+    assert summary["proposals"] == SUMMARY["proposals"]
+    [chair] = members.stage("You chair")
+    assert chair["model"] == "anthropic/claude-haiku-5.5"
+    assert "agrees with some" in chair["messages"][1]["content"]
+
+
+def test_a_follow_up_question_knows_the_earlier_round(client, members):
+    idea = _finished(client)
+    [first] = _ask(client, idea).json()["rounds"]
+    client.post(f"/api/council/{first['id']}/discuss")
+    rounds = _ask(client, idea, "And the title?", seats=(2,)).json()["rounds"]
+    assert len(rounds) == 2
+    follow_up = members.stage("Your seat:")[-1]
+    assert "The rule of two is the strongest part." in follow_up["messages"][1]["content"]
+    assert [s["name"] for s in rounds[1]["seats"]] == ["The Skeptic"]
+    assert rounds[1]["seats"][0]["chair"] is True  # the chair did not take part
+
+
+def test_the_strong_switch_asks_the_strong_models(client, members):
+    _ask(client, _finished(client), seats=(4,), strong=True)
+    assert members.stage("Your seat:")[0]["model"] == "deepseek/deepseek-v4-pro"
+
+
+def test_a_round_cut_off_by_a_restart_is_resumed(client, members):
+    idea = _finished(client)
+    with session_scope() as db:
+        seats = flow.chosen_seats(db, [1, 2], False)
+        db.add(
+            CouncilRound(
+                idea_id=idea,
+                question="Worth it?",
+                seats=json.dumps(seats),
+                status="opinions",
+                thread="council-cut-off",
+            )
+        )
+    assert flow.recover_interrupted() == 1
+    [round_] = client.get(f"/api/ideas/{idea}/council").json()["rounds"]
+    assert round_["status"] == "interrupted"
+    [round_] = client.post(f"/api/council/{round_['id']}/resume").json()["rounds"]
+    assert round_["status"] == "ready" and len(round_["opinions"]) == 2
+    assert client.delete(f"/api/council/{round_['id']}").json()["rounds"] == []
+
+
+def test_one_seat_can_be_addressed_in_the_chat(client, members):
+    idea = _finished(client)
+    page = client.get(f"/api/ideas/{idea}/chat").json()
+    assert {"id": "seat:2", "name": "The Skeptic (GPT-6 Luna)"} in page["seats"]
+    answer = client.post(
+        f"/api/ideas/{idea}/chat",
+        json={"text": "Be hard on my opening.", "model": "seat:2", "tools": []},
+    ).json()["messages"][1]
+    assert answer["model_name"] == "The Skeptic (GPT-6 Luna)"
+    [asked] = members.stage("writing partner")
+    assert asked["model"] == "openai/gpt-6-luna"
+    assert (
+        "You speak as The Skeptic, a seat of the author's Council"
+        in asked["messages"][0]["content"]
+    )
+
+
+def test_rounds_run_their_calls_at_the_same_time(client, members, monkeypatch):
+    started, finished = [], []
+    real = flow._ask
+
+    async def watched(seat, system, user, purpose, max_tokens):
+        started.append(seat["seat"])
+        await asyncio.sleep(0.05)
+        result = await real(seat, system, user, purpose, max_tokens)
+        finished.append(seat["seat"])
+        return result
+
+    monkeypatch.setattr(flow, "_ask", watched)
+    _ask(client, _finished(client))
+    assert len(started) == 4 and started == sorted(started)
+    assert finished != started or len(set(finished)) == 4

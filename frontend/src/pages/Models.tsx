@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { CouncilSeats } from "../components/CouncilSeats";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
@@ -33,6 +34,7 @@ export function ModelsPage() {
       {page.state.status === "failed" ? <ErrorNotice error={page.state.error} onRetry={page.reload} /> : null}
       {page.state.status === "loading" ? <p className="quiet">Loading…</p> : null}
       {page.state.status === "ready" ? <ModelsBody data={page.state.data} reload={page.reload} /> : null}
+      <CouncilSeats />
       <PlannedSteps steps={MODELS.steps} />
     </article>
   );
@@ -86,6 +88,8 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
 const OTHER_TASKS: Record<string, string> = {
   check: "Model checks",
   x: "Reading X (the X Connection)",
+  council: "The Council",
+  web_search: "Web searches",
 };
 
 function callsLabel(calls: number): string {

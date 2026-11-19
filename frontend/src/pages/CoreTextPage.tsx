@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ChatPanel } from "../components/ChatPanel";
+import { CouncilPanel } from "../components/CouncilPanel";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
@@ -251,6 +252,10 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
           <JudgePanel ideaId={idea.id} which="text" judgeNow={justFinished} />
         </div>
       ) : null}
+
+      <div className="section">
+        <CouncilPanel ideaId={idea.id} onInsert={insert} />
+      </div>
 
       <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
       </div>

@@ -353,3 +353,31 @@ class ChatMessage(Base):
     error: Mapped[str] = mapped_column(String(500), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ── The Council (docs/SPEC.md, section 6.5) ───────────────────────────────────────────
+
+
+class CouncilRound(Base):
+    """One question put to the Council about an Idea's Core text: each member's opinion,
+    and, if the Author asks for it, their discussion and the chair's summary."""
+
+    __tablename__ = "council_round"
+    __table_args__ = (Index("ix_council_round_idea", "idea_id", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idea_id: Mapped[int] = mapped_column(ForeignKey("idea.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(Text)
+    # The seats that took part, as they were: number, name, stance, Model, chair.
+    seats: Mapped[str] = mapped_column(Text, default="[]")
+    strong: Mapped[bool] = mapped_column(Boolean, default=False)
+    # opinions, ready (waiting for the Author), discussing, done, interrupted
+    status: Mapped[str] = mapped_column(String(20), default="opinions")
+    thread: Mapped[str] = mapped_column(String(60), default="")
+    # As JSON, one entry per seat: {seat, model, text, status, error}.
+    opinions: Mapped[str] = mapped_column(Text, default="[]")
+    replies: Mapped[str] = mapped_column(Text, default="[]")
+    # The chair's summary: agreements, disagreements and proposals to insert.
+    summary: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

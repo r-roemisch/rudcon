@@ -36,6 +36,7 @@ from rudcon.tables import (
     PUBLISHED,
     SOMEONE_ELSE,
     CoreText,
+    CouncilRound,
     Document,
     Idea,
     IdeaLink,
@@ -47,7 +48,7 @@ from rudcon.tables import (
 
 log = logging.getLogger("rudcon.demo")
 
-SAMPLE_VERSION = 3
+SAMPLE_VERSION = 4
 VERSION_KEY = "demo_sample_version"
 
 
@@ -310,6 +311,7 @@ def build() -> None:
 
         _statistics(session, now, numbers)
         _verdicts(session, now, ideas)
+        _council(session, now, ideas[0])
         settings_store.put(session, VERSION_KEY, SAMPLE_VERSION)
     log.info("built the Demo mode samples")
 
@@ -422,3 +424,125 @@ def _verdicts(session, now: datetime, ideas: list[Idea]) -> None:
             {"ai_written": {"type": "noul", "noul": probability}},
             [crit.AI_WRITTEN],
         )
+
+
+def _council(session, now: datetime, idea: Idea) -> None:
+    """One sample Council round on the first Idea, discussed and summarised."""
+    seats = [
+        (
+            1,
+            "The Reader",
+            "anthropic/claude-haiku-5.5",
+            "Claude Haiku 5.5",
+            True,
+            "I would keep reading: the three ingredients are easy to hold in mind. But the "
+            "opening spends two sentences on the spreadsheet worry before the point arrives. "
+            "Start with the leak itself.",
+            "I agree with the Editor on the opening. The Skeptic's call for an incident is fair, "
+            "but one sentence is enough; more turns it into a security report.",
+        ),
+        (
+            2,
+            "The Skeptic",
+            "openai/gpt-6-luna",
+            "GPT-6 Luna",
+            False,
+            '"Any two of these are fine" is too strong. An agent with private data and outbound '
+            'access can still leak through a bug or a careless user. Say "much safer", and name '
+            "one real incident so managers believe the third ingredient matters.",
+            "The Spark's checklist helps, but it should keep my caveat: removing one ingredient "
+            "lowers the risk sharply, it does not end it.",
+        ),
+        (
+            3,
+            "The Spark",
+            "google/gemini-3.1-flash-lite",
+            "Gemini 3.1 Flash Lite",
+            False,
+            "Missing angle: the question is also a buying question. Managers choose agents from "
+            "vendors, so turn the one question into three questions to ask a vendor. That makes "
+            "the text something they can use in a meeting tomorrow.",
+            "Building on the Reader: open with the invoice example, then the three ingredients, "
+            "then the vendor questions as the close.",
+        ),
+        (
+            4,
+            "The Editor",
+            "deepseek/deepseek-v4.1-flash",
+            "DeepSeek V4.1 Flash",
+            False,
+            'The middle paragraph repeats the rule twice. Cut "An agent that reads your inbox '
+            'and writes emails..." to one example. The close is strong; keep it.',
+            "Agree with all on the opening. Disagree with the Spark on length: the vendor "
+            "questions belong in a follow-up, not this text.",
+        ),
+    ]
+    used = [
+        {"seat": n, "name": name, "stance": "", "chair": chair, "model": model}
+        for n, name, model, _mn, chair, _o, _r in seats
+    ]
+    opinions = [
+        {
+            "seat": n,
+            "name": name,
+            "model": model,
+            "model_name": mn,
+            "text": o,
+            "status": "done",
+            "error": "",
+        }
+        for n, name, model, mn, _c, o, _r in seats
+    ]
+    replies = [
+        {
+            "seat": n,
+            "name": name,
+            "model": model,
+            "model_name": mn,
+            "text": r,
+            "status": "done",
+            "error": "",
+        }
+        for n, name, model, mn, _c, _o, r in seats
+    ]
+    summary = {
+        "seat": 1,
+        "name": "The Reader",
+        "model": "anthropic/claude-haiku-5.5",
+        "model_name": "Claude Haiku 5.5",
+        "status": "done",
+        "error": "",
+        "agreements": [
+            "Open with the leak itself, not with the spreadsheet worry.",
+            "The middle paragraph says the rule twice; one example is enough.",
+        ],
+        "disagreements": [
+            "The Spark wants vendor questions in this text; the Editor wants them in a follow-up."
+        ],
+        "proposals": [
+            {
+                "label": "A new opening",
+                "text": "Your AI agent can hand your private data to a "
+                "stranger, and nobody has to hack anything.",
+            },
+            {
+                "label": "A safer claim",
+                "text": "Any two of these are much safer. All three together are the problem.",
+            },
+        ],
+    }
+    session.add(
+        CouncilRound(
+            idea_id=idea.id,
+            question="Is this worth a manager's time, and what is missing?",
+            seats=json.dumps(used),
+            strong=False,
+            status="done",
+            thread="",
+            opinions=json.dumps(opinions),
+            replies=json.dumps(replies),
+            summary=json.dumps(summary),
+            created_at=now - timedelta(days=1),
+            updated_at=now - timedelta(days=1),
+        )
+    )

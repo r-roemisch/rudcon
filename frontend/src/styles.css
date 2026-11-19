@@ -2982,6 +2982,172 @@ code {
   padding-left: 1.5rem;
 }
 
+/* ── The Council ─────────────────────────────────────────────────────────────────── */
+
+.council {
+  display: grid;
+  gap: 1rem;
+}
+
+.council .section-title,
+.council .section-lead {
+  margin-bottom: 0;
+}
+
+.council-round {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 0 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.council-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+.council-stage {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+/* Opinions side by side: a column per member where the width allows. */
+.council-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.council-card {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--paper);
+}
+
+.council-card[data-status="failed"] {
+  border-style: dashed;
+}
+
+.council-card-head {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.council-card-text {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.council-card-text p,
+.council-card-text ul {
+  margin: 0 0 0.5rem;
+}
+
+.council-card-text ul {
+  padding-left: 1.2rem;
+}
+
+.council-next {
+  align-items: center;
+}
+
+.council-summary {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--well);
+}
+
+.council-summary ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.council-discard {
+  justify-self: start;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.council-ask {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 48rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+}
+
+.council-ask textarea {
+  field-sizing: content;
+  min-height: 3.5rem;
+}
+
+.council-strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+}
+
+.council-strong input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.council-ask .form-actions {
+  align-items: center;
+}
+
+.seats {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 64rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.seat {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(9rem, 12rem) minmax(0, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+}
+
+.seat[data-empty] {
+  border-style: dashed;
+}
+
+.seat select {
+  width: 100%;
+}
+
+.seat-chair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+}
+
+@media (max-width: 52rem) {
+  .seat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

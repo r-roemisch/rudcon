@@ -22,6 +22,7 @@ from sqlalchemy import select
 from rudcon import settings_store
 from rudcon.chat import agent, tools
 from rudcon.config import get_settings
+from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
@@ -70,12 +71,16 @@ def set_tool_defaults(db, chosen: dict[str, bool]) -> dict[str, bool]:
 
 def _view(message: ChatMessage) -> dict:
     spec = load().models.get(message.model) if message.model else None
+    name = spec.name if spec else message.model
+    speaker = (
+        json.loads(message.request or "{}").get("speaker") if message.role == "model" else None
+    )
     return {
         "id": message.id,
         "role": message.role,
         "text": message.text,
         "model": message.model,
-        "model_name": spec.name if spec else message.model,
+        "model_name": f"{speaker['name']} ({name})" if speaker else name,
         "status": message.status,
         "trail": json.loads(message.trail or "[]"),
         "sources": json.loads(message.sources or "[]"),
@@ -104,6 +109,11 @@ def conversation(db, idea_id: int) -> dict:
         "models": [
             {"id": spec.id, "name": spec.name, "maker": spec.maker}
             for spec in load().of_kind("language")
+        ],
+        "seats": [
+            {"id": f"seat:{s.seat}", "name": f"{s.name} ({load().models[s.model].name})"}
+            for s in seat_config.read(db)
+            if s.model
         ],
         "default_model": chat_default,
     }
@@ -148,7 +158,9 @@ def _initial(db, answer: ChatMessage) -> dict:
     ).first()
     request = json.loads(asked.request or "{}") if asked else {}
     idea = db.get(Idea, answer.idea_id)
+    speaker = json.loads(answer.request or "{}").get("speaker")
     return {
+        "speaker": speaker,
         "idea_id": answer.idea_id,
         "model": answer.model,
         "tools": request.get("tools", []),
@@ -179,6 +191,15 @@ async def send(idea_id: int, text: str, model: str, chosen: list[str], selection
         if busy is not None:
             raise RudconError("The last answer is not finished yet. Wait for it, or discard "
                               "it first.", code="busy", status=409)  # fmt: skip
+        speaker = None
+        if model.startswith("seat:"):
+            # One Council seat, addressed in the chat: its Model, speaking from its stance.
+            seat = next(
+                (s for s in seat_config.read(db) if f"seat:{s.seat}" == model and s.model), None
+            )
+            if seat is None:
+                raise RudconError("That Council seat is empty.", code="invalid_input", status=422)
+            speaker, model = {"name": seat.name, "stance": seat.stance}, seat.model
         spec = load().models.get(model)
         if spec is None or spec.kind != "language":
             model = tasks.setting(db, "chat").model.id
@@ -186,8 +207,16 @@ async def send(idea_id: int, text: str, model: str, chosen: list[str], selection
                    "selection": selection.strip()[:MESSAGE_CHARS]}  # fmt: skip
         db.add(ChatMessage(idea_id=idea_id, role="author", text=text, model="", status="done",
                            request=json.dumps(request, ensure_ascii=False)))  # fmt: skip
-        answer = ChatMessage(idea_id=idea_id, role="model", text="", model=model,
-                             status="working", thread=f"chat-{uuid.uuid4()}")  # fmt: skip
+        answer = ChatMessage(
+            idea_id=idea_id,
+            role="model",
+            text="",
+            model=model,
+            status="working",
+            thread=f"chat-{uuid.uuid4()}",
+            request=json.dumps({"speaker": speaker} if speaker else {}, ensure_ascii=False),
+        )
+        # fmt: skip
         db.add(answer)
         db.flush()
         answer_id, state = answer.id, _initial(db, answer)

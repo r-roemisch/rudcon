@@ -126,11 +126,22 @@ export function ChatPanel({
         <label className="chat-model">
           <span className="visually-hidden">Model for the next message</span>
           <select value={model} onChange={(event) => setModel(event.target.value)}>
-            {data.models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+            <optgroup label="Models">
+              {data.models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </optgroup>
+            {data.seats.length ? (
+              <optgroup label="A Council seat">
+                {data.seats.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
         </label>
       </div>
@@ -209,7 +220,7 @@ export function ChatPanel({
 }
 
 // A safe rendering of the Model's words: paragraphs, "- " lists and **bold**, nothing else.
-function Words({ text }: { text: string }) {
+export function Words({ text }: { text: string }) {
   const bold = (line: string): ReactNode[] =>
     line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
       part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
