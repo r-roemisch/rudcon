@@ -28,6 +28,7 @@ from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import catalogue, language
 from rudcon.llm.openrouter import ModelError
+from rudcon.stats import store as stats_store
 from rudcon.tables import APPROVED, DRAFT, PUBLISHED, CoreText, Idea, Piece, Subject, utcnow
 
 log = logging.getLogger("rudcon.pieces")
@@ -118,6 +119,11 @@ def view(db: Session, piece: Piece) -> dict:
         "planned_for": piece.planned_for.isoformat() if piece.planned_for else None,
         "url": piece.url,
         "exported_to": piece.exported_to,
+        "numbers": (
+            stats_store.latest_numbers(db, [piece.id]).get(piece.id)
+            if piece.status == PUBLISHED
+            else None
+        ),
         "created_at": _iso(piece.created_at),
         "drafted_at": _iso(piece.drafted_at),
         "approved_at": _iso(piece.approved_at),

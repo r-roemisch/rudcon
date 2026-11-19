@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     upload_max_bytes: int = 25_000_000
     document_max_chars: int = 2_000_000
 
+    # The YouTube Connection: a Google sign-in client of the kind "Desktop app"
+    # (docs/USER_GUIDE.md, "Connecting YouTube").
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    # Refresh the Connections' numbers once a day while Rudcon runs.
+    auto_refresh: bool = True
+
     # The built screens. Empty means frontend/dist in the repository.
     frontend_dist: Path | None = None
 
@@ -59,6 +66,17 @@ class Settings(BaseSettings):
     def documents_dir(self) -> Path:
         """Where the original files of Knowledge base documents are kept."""
         return self.data_dir / "documents"
+
+    @property
+    def connections_dir(self) -> Path:
+        """Where sign-ins to the platforms are kept, readable by the Author only."""
+        return self.data_dir / "connections"
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(
+            self.google_client_id.strip() and self.google_client_secret.get_secret_value().strip()
+        )
 
     @property
     def openrouter_key(self) -> str:

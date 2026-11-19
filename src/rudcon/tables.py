@@ -234,3 +234,66 @@ class Passage(Base):
     heading: Mapped[str] = mapped_column(String(300), default="")
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedded: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# ── Statistics (docs/SPEC.md, section 7) ──────────────────────────────────────────────
+
+
+class Connection(Base):
+    """A Channel's link to its platform's numbers: whether it is on, whose account it
+    reads, and how the last refresh went. The credentials themselves are never here: the
+    keys sit in .env, and YouTube's sign-in is kept in a file only the Author can read."""
+
+    __tablename__ = "connection"
+
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)
+    on: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The account read, as the platform names it: a YouTube channel's title, an X handle.
+    account: Mapped[str] = mapped_column(String(200), default="")
+    connected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_refresh_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # The last refresh that worked: the platform still accepted Rudcon's access then.
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Why the last refresh failed, in plain words, or "".
+    last_error: Mapped[str] = mapped_column(String(500), default="")
+
+
+class ChannelSnapshot(Base):
+    """A Channel's numbers as read at one refresh."""
+
+    __tablename__ = "channel_snapshot"
+    __table_args__ = (Index("ix_channel_snapshot_taken", "channel", "taken_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    channel: Mapped[str] = mapped_column(String(20))
+    taken_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Audience size: subscribers on YouTube, followers on X.
+    audience: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Anything else read with it, as JSON: total views, the split into Shorts and
+    # Livestreams, and so on.
+    details: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class ChannelDay(Base):
+    """One day of a Channel's Reach, and how its audience changed that day. Filled in from
+    the platform where it gives past days (YouTube), from snapshots otherwise."""
+
+    __tablename__ = "channel_day"
+
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    reach: Mapped[int] = mapped_column(Integer, default=0)
+    audience_change: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class PieceNumbers(Base):
+    """A published Piece's numbers as read at one refresh, matched through its URL."""
+
+    __tablename__ = "piece_numbers"
+    __table_args__ = (Index("ix_piece_numbers_piece", "piece_id", "taken_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    piece_id: Mapped[int] = mapped_column(ForeignKey("piece.id", ondelete="CASCADE"))
+    taken_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # As JSON: views, likes, comments on YouTube; impressions, likes, reposts on X.
+    numbers: Mapped[str] = mapped_column(Text, default="{}")

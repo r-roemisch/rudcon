@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useState
 import { Link, useLocation } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
+import { ChannelStats } from "../components/ChannelStats";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
@@ -31,8 +32,8 @@ import type { Screen } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
 
-// A Channel's page (docs/SPEC.md, section 4.4): its Pieces in work, those waiting for
-// Hand-off, and its Adaptation rules. Connection and statistics arrive in later steps.
+// A Channel's page (docs/SPEC.md, section 4.4): its Connection and numbers, its Pieces in
+// work, those waiting for Hand-off, and its Adaptation rules.
 
 const PUBLISHED_HINT: Record<string, string> = {
   website: "https://your-site.example/blog/…",
@@ -65,6 +66,8 @@ export function ChannelPage({ screen }: { screen: Screen }) {
     const formats = new Map(data.formats.map((format) => [format.key, format]));
     body = (
       <>
+        <ChannelStats channel={key} />
+
         {data.voice_guide_set ? null : (
           <p className="quiet-note">
             You have no Voice guide yet, so drafts are simply written plainly.{" "}

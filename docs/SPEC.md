@@ -409,7 +409,8 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
 - Whether X bills a daily read of the Author's own profile at the cheaper rate.
 - The exact length limits per Format. Set in step 7 from the platforms' published limits (X post 280 as X counts, YouTube title 100 and description 5,000, LinkedIn post 3,000); not yet checked against live accounts.
-- YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics.
+- YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics. Read in step 9 (YouTube's developer policies guide): data whose authorisation cannot be verified must be deleted within 30 days. Built that way; not yet seen against a live account.
+- Whether YouTube Analytics gives a channel's views split by `creatorContentType` (Shorts, Livestreams). The dimension is documented; the combination is checked at the first real refresh, and the rest of the numbers stand without it.
 - Whether Langfuse still attaches to LangGraph the way the old tool did.
 - ~~Whether embeddings work through OpenRouter.~~ Confirmed in step 2 on 19 November 2026: they work, and OpenRouter reports what each call cost.
 
@@ -466,13 +467,9 @@ The Author has not confirmed these. Strike any that are wrong.
 47. A published Piece's address can be corrected in the Archive, with the same check against its Channel. Nothing else of a published Piece can be changed. (Step 8)
 48. The Archive lists Ideas newest first, by the last Piece published, whatever the Idea's own status. (Step 8)
 49. A fresh draft over a limit gets one request to shorten it. It counts as the one repair attempt, so a draft that was already repaired is not also shortened. A draft still over is kept for the Author to trim. (Step 8, found while checking the route with the real Model)
-
-## 17. Confirmed on 19 November 2026
-
-1. **Demo mode.** The throwaway prototype is dropped. Demo mode stays as a switch that is off in normal use and makes the start page look full at the review.
-2. **Starter documents.** The Knowledge bases start filled (section 6.7): about 15 documents per Subject, in English, from durable and trustworthy sources. The Author sees each list and strikes from it before anything is added.
-3. **The implementation plan.** [`PLAN.md`](PLAN.md), 19 steps, agreed in this order.
-4. **Version control.** One commit per finished step. Nothing is pushed anywhere.
-5. **The go.** A go covers only the step it names. After that step is built and shown, building stops until the next go.
-
-The details in section 16 were not confirmed one by one. They stand until the Author strikes them.
+50. Google's sign-in comes back to Rudcon itself, on 127.0.0.1, so the sign-in client is of the type "Desktop app". The refresh token is kept in `data/connections/youtube.json`, readable only by the Author's user account. (Step 9)
+51. Connected Channels are refreshed once a day while Rudcon runs, and on **Refresh now**. Nothing is read while Rudcon is not running. (Step 9)
+52. Reach and its trend compare the last 28 days with the 28 days before, both ending on the last day the platform has numbers for. The change in subscribers is the daily gains minus losses over the last 28 days. (Step 9)
+53. Disconnecting withdraws the access at Google and keeps the numbers already read. Numbers not re-checked for 30 days are deleted, whether connected or not. (Step 9)
+54. A Piece's numbers on YouTube are the video's current views, likes and comments. (Step 9)
+55. A Channel page now shows its blocks in the spec's order: Connection, Statistics, Pieces in work, Waiting for Hand-off, Adaptation rules. Item 39 no longer applies. (Step 9)

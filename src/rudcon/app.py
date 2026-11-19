@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 
 from rudcon import __version__, errors, frontend, logs
-from rudcon.api import archive, ideas, knowledge, models, pieces, subjects, system, workshop
+from rudcon.api import (
+    archive,
+    ideas,
+    knowledge,
+    models,
+    pieces,
+    stats,
+    subjects,
+    system,
+    workshop,
+)  # fmt: skip
 from rudcon.api import settings as settings_routes
 from rudcon.config import Settings, get_settings
 from rudcon.security import LocalOnly, allowed_origins
+from rudcon.stats import service as stats_service
 
 _API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
@@ -18,10 +32,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     logs.setup(settings)
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # The Connections' numbers are refreshed once a day while Rudcon runs.
+        task = asyncio.create_task(stats_service.daily_loop()) if settings.auto_refresh else None
+        yield
+        if task is not None:
+            task.cancel()
+
     # No interactive API pages: Rudcon's screens are its interface.
     app = FastAPI(
-        title="Rudcon", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
-    )
+        title="Rudcon", version=__version__, docs_url=None, redoc_url=None, openapi_url=None,
+        lifespan=lifespan,
+    )  # fmt: skip
     errors.install(app, log_file=str(settings.log_path.resolve()))
     app.include_router(system.router)
     app.include_router(subjects.router)
@@ -32,6 +55,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pieces.router)
     app.include_router(archive.router)
     app.include_router(settings_routes.router)
+    app.include_router(stats.router)
+    app.include_router(stats.pages)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)
     def no_such_api(rest: str) -> None:

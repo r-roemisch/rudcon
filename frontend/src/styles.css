@@ -2067,6 +2067,213 @@ code {
   color: var(--muted);
 }
 
+/* ── Statistics ──────────────────────────────────────────────────────────────────── */
+
+.connection-block > p {
+  max-width: 44rem;
+  margin: 0 0 1rem;
+}
+
+.connection-on {
+  color: var(--done);
+  font-weight: 700;
+}
+
+.connection-block .notice-warn {
+  margin: 0 0 1rem;
+}
+
+.connection-block .hint {
+  max-width: 44rem;
+  margin-top: 0.9rem;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  max-width: 56rem;
+}
+
+/* A number reads first, its name and trend around it. */
+.stat {
+  padding: 1rem 1.15rem 1.05rem;
+  border-top: 3px solid var(--channel);
+  background: var(--well);
+  border-radius: 0 0 0.6rem 0.6rem;
+}
+
+.stat p {
+  margin: 0;
+}
+
+.stat-name {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.stat-value {
+  margin: 0.15rem 0 0.1rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-note {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.stat-split {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.35rem 0 0;
+}
+
+.stat-split div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.stat-split dt {
+  color: var(--muted);
+}
+
+.stat-split dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-title {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.daily-chart {
+  max-width: 56rem;
+  margin: 0;
+}
+
+.daily-chart-plot {
+  position: relative;
+}
+
+.daily-chart svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+  overflow: visible;
+}
+
+.daily-chart-base {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-bar {
+  fill: var(--channel);
+}
+
+.daily-bar-before {
+  fill: color-mix(in srgb, var(--channel) 38%, var(--paper));
+}
+
+.daily-bar[data-active] {
+  fill: var(--ink);
+}
+
+.daily-chart-tip {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  transform: translateX(-50%);
+  display: grid;
+  padding: 0.35rem 0.6rem 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.daily-chart-tip strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-chart-tip > span:last-child {
+  color: var(--muted);
+}
+
+.daily-chart-axis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.daily-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.key-before,
+.key-recent {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.15rem;
+  background: var(--channel);
+}
+
+.key-before {
+  background: color-mix(in srgb, var(--channel) 38%, var(--paper));
+}
+
+.key-recent {
+  margin-left: 0.75rem;
+}
+
+.daily-chart-table {
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+}
+
+.daily-chart-table summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.daily-chart-table table {
+  max-width: 20rem;
+  margin-top: 0.5rem;
+}
+
+.piece-numbers {
+  max-width: 56rem;
+}
+
+.piece-numbers-link {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.archive-numbers {
+  margin: 0;
+  padding-left: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

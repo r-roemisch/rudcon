@@ -9,6 +9,7 @@ import { ScreenTitle } from "../components/ScreenTitle";
 import { safeHref } from "../knowledge";
 import { correctAddress } from "../pieces";
 import { ARCHIVE, CHANNELS, type ChannelKey } from "../screens";
+import { numbersLine } from "../stats";
 import { useLoad } from "../useLoad";
 
 // The Archive (docs/SPEC.md, section 4.6): published Pieces grouped by Idea, newest first,
@@ -248,6 +249,12 @@ function ArchivedRow({ piece, onChanged }: { piece: ArchivedPiece; onChanged: ()
           </button>
         </p>
       )}
+      {piece.numbers ? (
+        <p className="archive-numbers">
+          {numbersLine(piece.numbers)}
+          <span className="quiet"> as of {day(piece.numbers.taken_at)}</span>
+        </p>
+      ) : null}
       {piece.shown_text ? (
         <details className="archive-text">
           <summary>{piece.format === "blog_post" ? "Its title and summary" : "Its text"}</summary>

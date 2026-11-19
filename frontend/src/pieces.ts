@@ -5,6 +5,7 @@
 
 import { api } from "./api";
 import type { ChannelKey } from "./screens";
+import type { PieceNumbers } from "./stats";
 
 export type PieceStatus = "draft" | "approved" | "published";
 export type PartKind = "line" | "text" | "posts" | "datetime";
@@ -54,6 +55,8 @@ export interface Piece {
   planned_for: string | null;
   url: string | null;
   exported_to: string | null;
+  // A published Piece's latest numbers, once a Connection has read them.
+  numbers: PieceNumbers | null;
   created_at: string;
   drafted_at: string | null;
   approved_at: string | null;

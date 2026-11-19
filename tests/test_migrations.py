@@ -11,7 +11,7 @@ from rudcon.tables import Base, Subject
 
 TABLES = {
     "setting", "model_call", "subject", "document", "passage", "passage_fts", "idea", "idea_link",
-    "core_text", "piece",
+    "core_text", "piece", "connection", "channel_snapshot", "channel_day", "piece_numbers",
 }  # fmt: skip
 
 

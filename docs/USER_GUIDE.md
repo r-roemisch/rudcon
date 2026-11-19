@@ -233,7 +233,7 @@ A finished Core text gets **Send to Channels**: tick each Format to make a Piece
 
 ## The Channel pages
 
-Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. A page has three parts now; the Channel's Connection and statistics come in later steps.
+Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. A page starts with the Channel's **Connection** and its **Statistics**, where it has them (see *Connecting YouTube* below), then the three parts below.
 
 ### Pieces in work
 
@@ -284,4 +284,39 @@ Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.
 Published texts are searchable from the moment they are published: the Piece's text and its Core text go into the search, by words at once and by meaning straight after. The Core text is taken in again whenever another Piece is published from it, so search follows the version you last published from. If search by meaning could not reach them, for example without a key, the Archive says how many passages are found by words only, and why, with a button to try again.
 
 Pieces published before the Archive existed are taken into the search when Rudcon starts.
+
+## Connecting YouTube
+
+The YouTube page shows your channel's numbers once it is connected: subscribers, views over the last 28 days against the 28 days before, how those views split into Shorts, Livestreams and other videos, views per day, and each published Short and Livestream's views, likes and comments. Rudcon only reads; it never changes anything on YouTube.
+
+### Setting it up, once
+
+Connecting needs a Google sign-in client of your own. It takes about fifteen minutes in the Google Cloud console, and it is free.
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com) with the Google account that owns your YouTube channel, and create a project, for example "Rudcon".
+2. Under **APIs & Services → Library**, enable **YouTube Data API v3** and **YouTube Analytics API**.
+3. Under **Google Auth Platform** (called **OAuth consent screen** in older consoles), set the app up: name "Rudcon", your email as the support and contact address, audience **External**. Then set its publishing status to **In production**. In "Testing", Google ends the sign-in every 7 days. Rudcon does not need Google's verification for your own use.
+4. Under **Clients** (or **Credentials → Create credentials → OAuth client ID**), create a client of the type **Desktop app**, named "Rudcon". Copy its **Client ID** and **Client secret**.
+5. Put both into `.env` and start Rudcon again:
+
+   ```
+   RUDCON_GOOGLE_CLIENT_ID=…apps.googleusercontent.com
+   RUDCON_GOOGLE_CLIENT_SECRET=…
+   ```
+
+6. On the **YouTube** page, press **Connect with Google**, sign in with the account that owns the channel, and allow both read-only permissions. Because the app is not verified, Google first warns that it "hasn't verified this app"; choose **Advanced**, then go on to Rudcon. You land back on the YouTube page, which reads the numbers at once.
+
+### Day to day
+
+- Rudcon reads the numbers again once a day while it runs. **Refresh now** reads them at once.
+- If a refresh fails, the last numbers stay on the page with their date, and the reason is shown above them.
+- If Google no longer accepts Rudcon's access, the page says so; press **Connect again**.
+- **Disconnect** withdraws Rudcon's access at Google. You can also withdraw it at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- YouTube's rules allow keeping its numbers only while Rudcon can re-check its access. Numbers that could not be re-checked for 30 days are deleted.
+- YouTube's numbers per day arrive two to three days late, so the 28 days end a few days back. Subscribers and the numbers per video are current.
+- Each published Short and Livestream gets its numbers through the address you recorded when marking it published. They also show beside it in the Archive.
+
+The sign-in is kept in `data/connections/youtube.json`, readable only by your user account. It never goes into the database, the browser or the log.
+
+Website and LinkedIn have no Connection: the Website gets one once it is live, and LinkedIn gives no statistics to a personal account.
 
