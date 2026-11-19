@@ -18,5 +18,6 @@ $existing
 
 $fence_rule
 
-Answer with one JSON object and nothing else:
-{"lessons": [{"place": "<one of the places>", "text": "<the rule>", "rests_on": [<ids>]}]}
+Answer with one JSON object and nothing else, in this shape, where "rests_on" lists the
+numbers of the feedback items the Lesson rests on, each once:
+{"lessons": [{"place": "<one of the places>", "text": "<the rule>", "rests_on": [12, 15, 31]}]}

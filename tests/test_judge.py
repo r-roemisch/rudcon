@@ -228,6 +228,19 @@ def test_a_second_opinion_gives_a_level_and_a_reason(client, model):
     assert material.endswith(f"</{tag}>")
 
 
+def test_a_second_opinion_may_say_the_material_is_not_enough_to_judge(client, model):
+    fake = model()
+    verdict = client.post(f"/api/ideas/{_idea(client)}/judge", json={"criteria": ["fit"]}).json()
+    missing = "Nothing in the material says who the readers are."
+    unsure = {"level": None, "reason": missing}
+    fake.answers["/v1/chat/completions"] = [chat_answer(json.dumps(unsure))]
+    answer = client.post(f"/api/verdicts/{verdict['id']}/second-opinion",
+                         json={"criterion": "fit"}).json()  # fmt: skip
+    opinion = answer["results"][0]["second_opinion"]
+    assert opinion["level"] is None and opinion["reason"] == missing
+    assert "answer null" in fake.bodies("/chat/completions")[-1]["messages"][0]["content"]
+
+
 def test_an_unusable_second_opinion_is_repaired_once_then_reported(client, model):
     fake = model()
     verdict = client.post(f"/api/ideas/{_idea(client)}/judge", json={"criteria": ["fit"]}).json()

@@ -28,6 +28,7 @@ from rudcon.pieces import json_object
 
 MAX_STEPS = 8
 MAX_SUGGESTIONS = 5
+USE_FORM = '{"use": "<tool>", "input": {}}, where "input" holds what the Tool takes, as said above'
 USES = {"knowledge_base": 3, "archive": 1, "statistics": 1, "ideas": 1, "web_search": 1}
 
 
@@ -102,7 +103,7 @@ def messages(state: RunState) -> list[dict]:
     rules += [
         "",
         "Answer with one JSON object and nothing else, in one of these forms:",
-        *(['{"use": "<tool>", "input": {...}}'] if available else []),
+        *([USE_FORM] if available else []),
         '{"suggestions": [{"title": "...", "note": "...", "reason": "...", '
         '"rests_on": ["W1", "Idea 12"], "subject": "<Subject name>"}]}',
     ]
@@ -116,9 +117,7 @@ def messages(state: RunState) -> list[dict]:
         )
     ]
     for outcome in state.get("outcomes", []):
-        asked = ", ".join(str(v) for v in outcome["input"].values())
-        label = f"{outcome['tool']}: {asked}" if asked else outcome["tool"]
-        parts.append(fence.wrap(label, outcome["text"]))
+        parts.append(fence.wrap(tools.label(outcome), outcome["text"]))
     parts.append(
         "Find Suggestions for the author."
         if not available or not state.get("outcomes")
@@ -145,14 +144,7 @@ async def decide(state: RunState) -> dict:
     try:
         action = json_object(text)
     except ValueError as problem:
-        again = asked + [
-            {"role": "assistant", "content": text},
-            {
-                "role": "user",
-                "content": f"That could not be read: {problem}. Answer again "
-                "with only the JSON object.",
-            },
-        ]
+        again = tools.repair_request(asked, _fence(state), str(problem), text)
         action = json_object(await _call(state, again))  # a second failure fails the run
     return {"action": action, "steps": state.get("steps", 0) + 1}
 
@@ -211,6 +203,7 @@ async def act(state: RunState) -> dict:
             )
             searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
             if (decision or {}).get("skip") or not searches:
+                searches = []
                 found = tools.Outcome(
                     "The author chose not to search the web. Write the "
                     "Suggestions with what you have.",
@@ -218,6 +211,7 @@ async def act(state: RunState) -> dict:
                 )
             else:
                 found = await tools.web_search(searches, state["model"], numbered)
+            given = tools.searched_as(searches)
     except RudconError as failure:
         found = tools.Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
     outcomes.append(

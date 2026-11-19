@@ -22,12 +22,19 @@ export interface CriteriaPage {
 }
 
 export interface SecondOpinion {
-  level?: number;
-  percent?: number;
+  // null: the Model found the material not enough to judge; its reason says what is missing.
+  level?: number | null;
+  percent?: number | null;
   reason: string;
   model: string;
   at: string;
 }
+
+export const opinionValue = (opinion: SecondOpinion, percent: boolean): string => {
+  const value = percent ? opinion.percent : opinion.level;
+  if (value === null || value === undefined) return "not enough to judge";
+  return percent ? `${value}%` : `level ${value}`;
+};
 
 export interface CriterionResult {
   key: string;

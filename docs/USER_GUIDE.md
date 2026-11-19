@@ -490,7 +490,7 @@ Every Piece draft is read for whether it sounds AI-written, given as a percentag
 
 - Each Criterion gets a level from 1 to 5, with the written level beside it, or a percentage. The five small steps show how strongly the Judge believed in each level.
 - **sure** or **unsure** comes from the decision Model's own confidence. Treat an unsure level as a question, not an answer.
-- **Second opinion** asks a language Model (GPT-6.1 Terra unless you change it on the Models page) for its own level and a written reason. The decision Models give no reasons; this is where reasons come from. It reads the same material the Judge read.
+- **Second opinion** asks a language Model (GPT-6.1 Terra unless you change it on the Models page) for its own level and a written reason. The decision Models give no reasons; this is where reasons come from. It reads the same material the Judge read. When that material is not enough, it says **not enough to judge** and what is missing, rather than guessing; a web address alone, for instance, does not show that an Idea is timely.
 - **Your level** records the level you think is right. Your corrections are kept for later learning.
 
 ### Criteria

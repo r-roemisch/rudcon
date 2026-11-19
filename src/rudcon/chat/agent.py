@@ -119,8 +119,10 @@ def messages(state: TurnState) -> list[dict]:
     rules += [
         "",
         "Answer with one JSON object and nothing else, in one of these forms:",
-        '{"use": "<tool>", "input": {...}}' if available else "",
-        '{"answer": "<your answer to the author>", "used": ["P1", ...], '
+        '{"use": "<tool>", "input": {}}, where "input" holds what the Tool takes, as said above'
+        if available
+        else "",
+        '{"answer": "<your answer to the author>", "used": ["P1"], '
         '"insert": [{"label": "<what it is>", "text": "<the passage>"}]}',
     ]
     context = state["context"]
@@ -141,9 +143,7 @@ def messages(state: TurnState) -> list[dict]:
         # Earlier answers may repeat what a web page or document said: material, like them.
         parts.append(fence.wrap("the conversation so far", "\n\n".join(lines)))
     for outcome in state.get("outcomes", []):
-        asked = ", ".join(str(v) for v in outcome["input"].values())
-        parts.append(fence.wrap(f"{outcome['tool']}: {asked}" if asked else outcome["tool"],
-                                outcome["text"]))  # fmt: skip
+        parts.append(fence.wrap(tools.label(outcome), outcome["text"]))
     parts.append(f"The author's message:\n{state['request']}")
     if not available and state.get("outcomes"):
         parts.append("Answer now with what you have.")
@@ -188,12 +188,7 @@ async def decide(state: TurnState) -> dict:
         action = _action(text)
     except ValueError as problem:
         # One repair attempt (section 9, rule 5); then plain words are taken as the answer.
-        again = asked + [
-            {"role": "assistant", "content": text},
-            {"role": "user", "content": f"That could not be used: {problem}. Answer again "
-                                        "with only the JSON object, in one of the two forms."},
-        ]  # fmt: skip
-        retry = await _call(state, again)
+        retry = await _call(state, tools.repair_request(asked, _fence(state), str(problem), text))
         try:
             action = _action(retry)
         except ValueError:
@@ -239,10 +234,12 @@ async def act(state: TurnState) -> dict:
             })  # fmt: skip
             searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
             if (decision or {}).get("skip") or not searches:
+                searches = []
                 found = tools.Outcome("The author chose not to search the web. Answer with what "
                                       "you have.", "Skipped the web search")  # fmt: skip
             else:
                 found = await tools.web_search(searches, state["model"], numbered)
+            given = tools.searched_as(searches)
     except RudconError as failure:
         found = tools.Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
     outcomes.append({"tool": key, "input": given, "text": found.text, "trail": found.trail,

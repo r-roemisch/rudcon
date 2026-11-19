@@ -352,12 +352,18 @@ def correct(db: Session, verdict_id: int, key: str, value: int | None) -> dict:
 
 def _second_opinion_messages(verdict: Verdict, result: dict) -> list[dict]:
     if result["kind"] == crit.PERCENT:
-        scale = "Answer with the percentage chance, from 0 to 100, that the answer is yes."
-        shape = '{"percent": <0 to 100>, "reason": "<your reason>"}'
+        scale = (
+            'Answer with the percentage chance that the answer is yes: "percent" is a whole '
+            "number from 0 to 100, or null."
+        )
+        shape = '{"percent": 40, "reason": "<your reason>"}'
     else:
         ladder = "\n".join(f"{n}. {text}" for n, text in enumerate(result["levels"], start=1))
-        scale = f"Answer with one level of this ladder:\n{ladder}"
-        shape = '{"level": <1 to 5>, "reason": "<your reason>"}'
+        scale = (
+            f'Answer with one level of this ladder: "level" is its number, from 1 to 5, or '
+            f"null.\n{ladder}"
+        )
+        shape = '{"level": 3, "reason": "<your reason>"}'
     fence = Fence()
     system = Template((PROMPTS / "second_opinion.txt").read_text(encoding="utf-8")).substitute(
         question=result["question"], scale=scale, shape=shape, material_rule=fence.rule
@@ -374,12 +380,17 @@ def _parse_opinion(kind: str, text: str) -> dict:
     reason = answer.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         raise ValueError('"reason" is missing')
+    # null: the material is not enough to judge, and the reason says what is missing.
     if kind == crit.PERCENT:
         value = answer.get("percent")
+        if value is None:
+            return {"percent": None, "reason": reason.strip()}
         if not isinstance(value, int | float) or not 0 <= value <= 100:
             raise ValueError('"percent" is not a number from 0 to 100')
         return {"percent": round(value), "reason": reason.strip()}
     value = answer.get("level")
+    if value is None:
+        return {"level": None, "reason": reason.strip()}
     if not isinstance(value, int | float) or not 1 <= value <= 5:
         raise ValueError('"level" is not a level from 1 to 5')
     return {"level": round(value), "reason": reason.strip()}

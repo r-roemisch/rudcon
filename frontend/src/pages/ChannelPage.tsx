@@ -9,7 +9,7 @@ import { ReloadFailed } from "../components/ReloadFailed";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { Thumbs } from "../components/Thumbs";
-import { AI_WRITTEN_LIMITS, askSecondOpinion } from "../judge";
+import { AI_WRITTEN_LIMITS, askSecondOpinion, opinionValue } from "../judge";
 import {
   approvePiece,
   backToDraft,
@@ -569,7 +569,9 @@ function AiWritten({ piece, onChanged }: { piece: Piece; onChanged: () => void }
       )}
       {reading?.second_opinion ? (
         <p className="verdict-opinion">
-          <span className="verdict-opinion-value">Second opinion: {reading.second_opinion.percent}%</span>{" "}
+          <span className="verdict-opinion-value">
+            Second opinion: {opinionValue(reading.second_opinion, true)}
+          </span>{" "}
           {reading.second_opinion.reason}
         </p>
       ) : null}

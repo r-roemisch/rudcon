@@ -25,6 +25,33 @@ from rudcon.tables import PUBLISHED, CoreText, Idea, Passage, Piece, Subject
 PASSAGE_CHARS = 1200
 WEB_CHARS = 1500
 MAX_SEARCHES = 3
+REPAIR_CHARS = 4000
+
+
+def repair_request(asked: list[dict], fence: Fence, problem: str, answer: str) -> list[dict]:
+    """The request once more, asking again for an answer that could not be used. The failed
+    answer is shown as material, not as the Model's own turn: it may repeat what a web page
+    or a document said."""
+    note = (
+        f"Your last answer could not be used: {problem}. It is shown below as material.\n"
+        f"{fence.wrap('your last answer', answer[:REPAIR_CHARS])}\n"
+        "Answer again with only the JSON object, in one of the forms given."
+    )
+    return [*asked[:-1], {**asked[-1], "content": f"{asked[-1]['content']}\n\n{note}"}]
+
+
+def label(outcome: dict) -> str:
+    """How a Tool's result is introduced to the Model: the Tool and what it was asked."""
+    asked = []
+    for value in outcome["input"].values():
+        asked += [str(v) for v in value] if isinstance(value, list) else [str(value)]
+    return f"{outcome['tool']}: {', '.join(asked)}" if asked else outcome["tool"]
+
+
+def searched_as(searches: list[str]) -> dict:
+    """What a web search is labelled with from then on: the searches the Author confirmed,
+    or nothing once skipped, never the Model's plan the Author changed."""
+    return {"searches": searches} if searches else {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +72,8 @@ TOOLS: dict[str, Tool] = {
              'for>"}. Search again with a better query if the passages do not help.', True, 3),
         Tool("archive", "Archive",
              'Lists what the author has published, or reads the Core text of one published '
-             'Idea. Input: {} to list, or {"read": <idea id>}.', True, 2),
+             'Idea. Input: {} to list, or {"read": 12} with the Idea\'s number from the list.',
+             True, 2),
         Tool("statistics", "Channel statistics",
              "Reads the stored numbers: each Channel's audience and reach, and the "
              "best-performing Pieces. Input: {}.", True, 1),
@@ -54,7 +82,8 @@ TOOLS: dict[str, Tool] = {
              True, 1),
         Tool("web_search", "Web search",
              'Searches the live web. The author sees the planned searches and their cost and '
-             'confirms them first. Input: {"searches": ["<search>", ...]}, at most 3.',
+             'confirms them first. Input: {"searches": ["<a search>", "<another>"]}, at most '
+             "3.",
              False, 1),
     )
 }  # fmt: skip

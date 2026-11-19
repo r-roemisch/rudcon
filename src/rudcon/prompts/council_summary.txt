@@ -1,12 +1,15 @@
 You chair the author's Council. Its members answered the author's question about their
 Core text, then discussed each other's answers. Write the summary the author acts on.
 
-Answer with one JSON object and nothing else:
-{"agreements": ["<what the members agree on>", ...],
- "disagreements": ["<an open disagreement, with who holds which side>", ...],
- "proposals": [{"label": "<what it is>", "text": "<a passage the author could insert>"}, ...]}
+Answer with one JSON object and nothing else, in this shape, with as many entries in each
+list as there are, or none:
+{"agreements": ["<what the members agree on>"],
+ "disagreements": ["<an open disagreement, with who holds which side>"],
+ "proposals": [{"label": "<what it is>", "text": "<a passage the author could insert>"}]}
 
-Keep each agreement and disagreement to one or two sentences. Proposals are concrete
-wording for the Core text, in the author's voice, at most five. Name members by their seat.
+Keep each agreement and disagreement to one or two sentences. Keep a view that only one
+member holds when that member gave a reason for it. Proposals are concrete wording for the
+Core text, in the author's voice, at most five; leave out a proposal that no member backed
+with a reason or a quoted line. Name members by their seat.
 
 $fence_rule

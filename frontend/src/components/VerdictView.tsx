@@ -1,7 +1,14 @@
 import { useState } from "react";
 
 import { type ApiError, asApiError } from "../api";
-import { askSecondOpinion, correctVerdict, type CriterionResult, MODEL_NAMES, type Verdict } from "../judge";
+import {
+  askSecondOpinion,
+  correctVerdict,
+  type CriterionResult,
+  MODEL_NAMES,
+  opinionValue,
+  type Verdict,
+} from "../judge";
 import { ErrorNotice } from "./ErrorNotice";
 
 // A Verdict: per Criterion, its level on the written ladder (or a percentage), whether the
@@ -101,7 +108,7 @@ function ResultRow({
       {opinion ? (
         <p className="verdict-opinion">
           <span className="verdict-opinion-value">
-            Second opinion: {percent ? `${opinion.percent}%` : `level ${opinion.level}`}
+            Second opinion: {opinionValue(opinion, percent)}
           </span>{" "}
           {opinion.reason}
         </p>

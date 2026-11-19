@@ -209,7 +209,15 @@ def test_an_answer_in_neither_form_is_asked_for_once_more(client, scripted):
     answer = _send(client, _finished(client), "Thoughts?").json()["messages"][1]
     assert answer["text"] == "Here it is."
     assert len(script.chat) == 2
-    assert "could not be used" in script.chat[1]["messages"][-1]["content"]
+    retry = script.chat[1]["messages"]
+    assert "could not be used" in retry[-1]["content"]
+    # The failed answer comes back as material, not as the Model's own turn.
+    assert [m["role"] for m in retry] == ["system", "user"]
+    tag = _fence_tag(script.chat[1])
+    assert (
+        f'<{tag} source="your last answer">\n{{"thoughts": "Let me think."}}\n</{tag}>'
+        in (retry[-1]["content"])
+    )
 
 
 def test_an_answer_twice_in_neither_form_says_so_instead_of_running_out_of_steps(client, scripted):
@@ -247,10 +255,14 @@ def test_a_web_search_waits_for_confirmation_and_runs_the_confirmed_searches(cli
     assert done["status"] == "done"
     assert done["sources"][0]["url"] == "https://example.com/report"
     assert done["trail"] == ["Searched the web for “agent data leaks 2026 report”"]
+    # The next step is told what was searched, not the plan the Author changed.
+    after = script.chat[1]["messages"][1]["content"]
+    assert 'source="web_search: agent data leaks 2026 report"' in after
+    assert "rule of two" not in after
 
 
 def test_skipping_the_web_search_answers_without_it(client, scripted):
-    script = scripted({"use": "web_search", "input": {"searches": ["x"]}},
+    script = scripted({"use": "web_search", "input": {"searches": ["a planned search"]}},
                       {"answer": "Without the web: here is what I know."})  # fmt: skip
     waiting = _send(client, _finished(client), "Anything new?", tools=["web_search"]).json()[
         "messages"][1]  # fmt: skip
@@ -259,6 +271,8 @@ def test_skipping_the_web_search_answers_without_it(client, scripted):
     assert script.web == []
     assert done["text"] == "Without the web: here is what I know."
     assert done["trail"] == ["Skipped the web search"]
+    # The skipped plan does not come back in the next step.
+    assert "a planned search" not in script.chat[1]["messages"][1]["content"]
 
 
 # ── Interrupted, failed ───────────────────────────────────────────────────────────────
