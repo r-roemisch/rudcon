@@ -52,6 +52,30 @@ async def complete(
     )
 
 
+async def call_as(
+    task: str,
+    spec: ModelSpec,
+    messages: list[Message],
+    *,
+    purpose: str,
+    json_mode: bool = False,
+) -> Completion:
+    """Run a task on a Model chosen for this call (the chat's per-message choice, the Model
+    a Suggestion run started with), keeping the task's temperature and length limit from
+    the Models page."""
+    with session_scope() as db:
+        current = tasks.setting(db, task)
+    return await call(
+        spec,
+        messages,
+        task=task,
+        purpose=purpose,
+        temperature=current.temperature,
+        max_tokens=current.max_tokens,
+        json_mode=json_mode,
+    )
+
+
 async def call(
     spec: ModelSpec,
     messages: list[Message],

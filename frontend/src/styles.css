@@ -3131,6 +3131,17 @@ code {
   border-style: dashed;
 }
 
+.seat-gone {
+  grid-column: 2 / -1;
+  align-self: center;
+}
+
+@media (max-width: 52rem) {
+  .seat-gone {
+    grid-column: auto;
+  }
+}
+
 .seat select {
   width: 100%;
 }

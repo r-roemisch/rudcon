@@ -12,6 +12,8 @@ export interface Seat {
   chair: boolean;
   model_name: string;
   maker: string;
+  // The Model the seat had, when the catalogue no longer lists it.
+  gone?: string;
   strong_model?: string;
   strong_model_name?: string;
 }

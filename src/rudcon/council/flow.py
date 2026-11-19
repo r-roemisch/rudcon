@@ -114,8 +114,16 @@ def _store(round_id: int, column: str, seat: int, entry: dict) -> None:
         found.updated_at = utcnow()
 
 
+def _gone(model: str) -> str:
+    return f"{model} is no longer in the Model catalogue. Choose another on the Models page."
+
+
 async def _ask(seat: dict, system: str, user: str, purpose: str, max_tokens: int) -> dict:
-    spec = load().models[seat["model"]]
+    spec = load().models.get(seat["model"])
+    if spec is None:
+        return {"seat": seat["seat"], "name": seat["name"], "model": seat["model"],
+                "model_name": seat["model"], "text": "", "status": "failed",
+                "error": _gone(seat["model"])}  # fmt: skip
     entry = {"seat": seat["seat"], "name": seat["name"], "model": spec.id, "model_name": spec.name}
     try:
         answer = await language.call(
@@ -178,15 +186,17 @@ async def _summary(round_id: int) -> None:
     )
     system = _prompt("council_summary", fence_rule=fence.rule)
     user = f"{material}\n\nThe author's question:\n{question}\n\nWhat the members said:\n{heard}"
-    spec = load().models[chair["model"]]
+    spec = load().models.get(chair["model"])
     asked = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     summary: dict = {
         "seat": chair["seat"],
         "name": chair["name"],
-        "model": spec.id,
-        "model_name": spec.name,
+        "model": chair["model"],
+        "model_name": spec.name if spec else chair["model"],
     }
     try:
+        if spec is None:
+            raise RudconError(_gone(chair["model"]), code="not_in_catalogue")
         answer = await language.call(
             spec, asked, task="council", purpose="council summary", max_tokens=1500, json_mode=True
         )

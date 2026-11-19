@@ -198,10 +198,12 @@ async def send(idea_id: int, text: str, model: str, chosen: list[str], selection
         speaker = None
         if model.startswith("seat:"):
             # One Council seat, addressed in the chat: its Model, speaking from its stance.
-            seat = next(
-                (s for s in seat_config.read(db) if f"seat:{s.seat}" == model and s.model), None
-            )
-            if seat is None:
+            seat = next((s for s in seat_config.read(db) if f"seat:{s.seat}" == model), None)
+            if seat is not None and seat.gone:
+                raise RudconError(f"That Council seat's Model, {seat.gone}, is no longer in the "
+                                  "Model catalogue. Choose another on the Models page.",
+                                  code="invalid_input", status=422)  # fmt: skip
+            if seat is None or not seat.model:
                 raise RudconError("That Council seat is empty.", code="invalid_input", status=422)
             speaker, model = {"name": seat.name, "stance": seat.stance}, seat.model
         spec = load().models.get(model)

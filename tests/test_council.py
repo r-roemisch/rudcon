@@ -98,6 +98,45 @@ def test_seats_can_be_changed_and_are_checked(client):
     assert client.put("/api/council/seats", json={"seats": seats}).status_code == 422
 
 
+def _remove_from_catalogue(seat: int, model: str = "someone/retired-model") -> None:
+    """As if models.toml no longer lists the seat's Model."""
+    with session_scope() as db:
+        stored = [
+            {"seat": s.seat, "name": s.name, "stance": s.stance, "model": s.model,
+             "chair": s.chair}
+            for s in seat_config.read(db)
+        ]  # fmt: skip
+        stored[seat - 1]["model"] = model
+        settings_store.put(db, seat_config.SEATS_KEY, stored)
+
+
+def test_a_seat_whose_model_left_the_catalogue_is_empty_and_says_why(client, members):
+    _remove_from_catalogue(1)  # the chair
+    seats = client.get("/api/council/seats").json()["seats"]
+    assert seats[0]["model"] == "" and seats[0]["gone"] == "someone/retired-model"
+    assert seats[0]["name"] == "The Reader"  # its stance is kept for a new Model
+    idea = _finished(client)
+    council = client.get(f"/api/ideas/{idea}/council").json()
+    assert [s["seat"] for s in council["seats"]] == [2, 3, 4]
+    chat = client.get(f"/api/ideas/{idea}/chat").json()
+    assert "seat:1" not in [s["id"] for s in chat["seats"]]
+    [round_] = _ask(client, idea, seats=(1, 2)).json()["rounds"]
+    assert [s["seat"] for s in round_["seats"]] == [2] and round_["seats"][0]["chair"]
+
+
+def test_a_member_whose_model_left_the_catalogue_fails_alone(client, members):
+    idea = _finished(client)
+    [round_] = _ask(client, idea, seats=(1, 2)).json()["rounds"]
+    with session_scope() as db:
+        found = db.get(CouncilRound, round_["id"])
+        seats = json.loads(found.seats)
+        seats[1]["model"] = "someone/retired-model"
+        found.seats = json.dumps(seats)
+    [round_] = client.post(f"/api/council/{round_['id']}/seats/2/retry").json()["rounds"]
+    skeptic = next(o for o in round_["opinions"] if o["seat"] == 2)
+    assert skeptic["status"] == "failed" and "no longer in the Model catalogue" in skeptic["error"]
+
+
 def test_the_strong_switch_skips_models_that_failed_the_check(client):
     with session_scope() as db:
         settings_store.put(

@@ -73,6 +73,13 @@ def test_a_run_uses_the_tools_and_says_what_each_suggestion_rests_on(client, run
     assert "AI development" not in script.chat[0]["messages"][1]["content"]
 
 
+def test_a_run_keeps_the_length_limit_set_on_the_models_page(client, run):
+    client.patch("/api/models/tasks/suggest", json={"max_tokens": 2345})
+    script = run({"suggestions": [SUGGESTION]})
+    assert _start(client).json()["run"]["status"] == "done"
+    assert {body["max_tokens"] for body in script.chat} == {2345}
+
+
 def test_a_web_search_waits_then_an_accepted_suggestion_keeps_its_sources(client, run):
     script = run(
         {"use": "web_search", "input": {"searches": ["agent security 2026"]}},

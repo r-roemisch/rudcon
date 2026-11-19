@@ -30,6 +30,9 @@ class Seat:
     stance: str  # its one sentence
     model: str  # a language Model's id, or "" for an empty seat
     chair: bool = False
+    # The Model the seat had, when the catalogue no longer lists it: the seat is then empty
+    # until the Author picks another, and keeps its name and stance for it.
+    gone: str = ""
 
 
 DEFAULTS = [
@@ -66,8 +69,15 @@ DEFAULTS = [
 def read(db: Session) -> list[Seat]:
     stored = settings_store.get(db, SEATS_KEY)
     if not isinstance(stored, list) or len(stored) != MAX_SEATS:
-        return [Seat(**asdict(s)) for s in DEFAULTS]
-    return [Seat(**item) for item in stored]
+        seats = [Seat(**asdict(s)) for s in DEFAULTS]
+    else:
+        seats = [Seat(**item) for item in stored]
+    catalogue = load()
+    for seat in seats:
+        spec = catalogue.models.get(seat.model)
+        if seat.model and (spec is None or spec.kind != "language"):
+            seat.gone, seat.model, seat.chair = seat.model, "", False
+    return seats
 
 
 def save(db: Session, seats: list[dict]) -> list[Seat]:
@@ -90,7 +100,8 @@ def save(db: Session, seats: list[dict]) -> list[Seat]:
                 code="invalid_input",
                 status=422,
             )
-        cleaned.append(Seat(number, name, stance, model, bool(given.get("chair")) and bool(model)))
+        chair = bool(given.get("chair")) and bool(model)
+        cleaned.append(Seat(number, name, stance, model, chair))
     filled = [s for s in cleaned if s.model]
     if not filled:
         raise RudconError("Fill at least one seat.", code="invalid_input", status=422)

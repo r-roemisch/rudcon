@@ -134,9 +134,8 @@ async def _call(state: RunState, asked: list[dict]) -> str:
     spec = load().models.get(state["model"])
     if spec is None or spec.kind != "language":
         raise ModelError("Suggestions need a language Model.", code="wrong_kind")
-    answer = await language.call(
-        spec, asked, task="suggest", purpose="suggestion run", json_mode=True, max_tokens=4000
-    )
+    answer = await language.call_as("suggest", spec, asked, purpose="suggestion run",
+                                    json_mode=True)  # fmt: skip
     return answer.text
 
 

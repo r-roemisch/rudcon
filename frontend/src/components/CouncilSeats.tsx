@@ -76,6 +76,12 @@ function SeatsForm({ page, onSaved }: { page: SeatsPage; onSaved: () => void }) 
                 ))}
               </select>
             </div>
+            {seat.gone && !seat.model ? (
+              <p className="row-error seat-gone" role="alert">
+                Its Model, {seat.gone}, is no longer in the Model catalogue. Choose another to fill {seat.name || "the seat"}{" "}
+                again.
+              </p>
+            ) : null}
             {seat.model ? (
               <>
                 <div className="field">

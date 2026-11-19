@@ -149,8 +149,7 @@ async def _call(state: TurnState, asked: list[dict]) -> str:
     spec = load().models.get(state["model"])
     if spec is None or spec.kind != "language":
         raise ModelError("The chat needs a language Model.", code="wrong_kind")
-    answer = await language.call(spec, asked, task="chat", purpose="chat", json_mode=True,
-                                 max_tokens=3000)  # fmt: skip
+    answer = await language.call_as("chat", spec, asked, purpose="chat", json_mode=True)
     return answer.text
 
 

@@ -109,6 +109,15 @@ def test_the_author_picks_the_model_for_each_message(client, scripted):
     assert "Author: First.\n\nYou: Fine." in script.chat[1]["messages"][1]["content"]
 
 
+def test_the_chat_keeps_the_length_limit_set_on_the_models_page(client, scripted):
+    script = scripted({"answer": "Fine."})
+    client.patch("/api/models/tasks/chat", json={"max_tokens": 1234})
+    idea = _finished(client)
+    _send(client, idea, "First.", model="openai/gpt-6.1-terra")  # even with another Model
+    _send(client, idea, "Second.")
+    assert [b["max_tokens"] for b in script.chat] == [1234, 1234]
+
+
 def test_a_tool_finds_passages_and_the_answer_cites_them(client, scripted):
     subject = client.get("/api/subjects").json()[1]["id"]
     added = client.post(
