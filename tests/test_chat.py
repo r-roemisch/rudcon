@@ -106,7 +106,10 @@ def test_the_author_picks_the_model_for_each_message(client, scripted):
         "anthropic/claude-sonnet-5.5",
     ]
     # The second turn sees the first.
-    assert "Author: First.\n\nYou: Fine." in script.chat[1]["messages"][1]["content"]
+    # Earlier answers are material: they may repeat what a web page said.
+    tag = _fence_tag(script.chat[1])
+    history = f'<{tag} source="the conversation so far">\nAuthor: First.\n\nYou: Fine.\n</{tag}>'
+    assert history in script.chat[1]["messages"][1]["content"]
 
 
 def test_the_chat_keeps_the_length_limit_set_on_the_models_page(client, scripted):

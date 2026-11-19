@@ -1,5 +1,5 @@
-The Idea this Core text was written for: $title
+The Idea this Core text was written for:
+$title
 
-<core_text>
+The Core text to adapt:
 $core
-</core_text>

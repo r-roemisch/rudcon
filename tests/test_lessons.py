@@ -130,7 +130,8 @@ def test_drafts_follow_similar_approved_pieces_favouring_the_best(client, model)
     client.post(f"/api/pieces/{unrelated['id']}/approve")
     _drafted(client)  # the Core text of the tests: about agents leaking data
     user = fake.bodies("/chat/completions")[-1]["messages"][1]["content"]
-    assert "<example_1>" in user and "<example_2>" not in user
+    assert 'source="example 1: a Piece the author approved"' in user
+    assert 'source="example 2:' not in user
     assert "never copy their content" in _system(fake)
 
 

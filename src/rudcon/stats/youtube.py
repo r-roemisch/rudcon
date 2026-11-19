@@ -188,6 +188,18 @@ async def _post_token(form: dict) -> dict:
     )
 
 
+def started_here(state: str) -> bool:
+    """Whether this Rudcon started the sign-in that `state` names, even one that ran out
+    of time. Anyone can open the callback address; only a sign-in started here may change
+    what the YouTube Connection says."""
+    return bool(state) and state in _PENDING
+
+
+def drop_sign_in(state: str) -> None:
+    """A sign-in that came back cancelled is over."""
+    _PENDING.pop(state, None)
+
+
 async def finish_sign_in(state: str, code: str) -> None:
     """Take the code Google sent back, and keep the refresh token."""
     pending = _PENDING.pop(state, None)

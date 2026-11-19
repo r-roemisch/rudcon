@@ -115,20 +115,47 @@ def test_the_sign_in_asks_google_for_read_only_access_with_pkce(client, google):
     assert expected.decode().rstrip("=") == query["code_challenge"]
 
 
-def test_a_callback_without_a_known_state_is_refused(client, google):
-    response = client.get("/connect/youtube/callback?state=forged&code=abc", follow_redirects=False)
-    assert response.headers["location"] == "/channels/youtube?connection=failed"
+def _state(client) -> str:
+    """Start a sign-in; the one-time state Rudcon sends to Google with it."""
+    address = client.post("/api/connections/youtube/sign-in").json()["url"]
+    return parse_qs(urlsplit(address).query)["state"][0]
+
+
+@pytest.mark.parametrize("query", [
+    "state=forged&code=abc", "code=abc", "state=forged&error=access_denied",
+    "error=access_denied", "error=server_error",
+])  # fmt: skip
+def test_a_callback_this_rudcon_did_not_start_changes_nothing(client, google, query):
+    _state(client)  # a real sign-in is under way meanwhile
+    response = client.get(f"/connect/youtube/callback?{query}", follow_redirects=False)
+    assert response.headers["location"] == "/channels/youtube"
     connection = client.get("/api/statistics/youtube").json()["connection"]
-    assert connection["on"] is False
-    assert "started too long ago, or not by this Rudcon" in connection["last_error"]
+    assert connection["on"] is False and connection["last_error"] == ""
     assert youtube.read_token() is None
+    assert not [r for r in google.requests if r.url.path == "/token"]
 
 
 def test_a_cancelled_sign_in_says_so(client, google):
-    client.post("/api/connections/youtube/sign-in")
-    response = client.get("/connect/youtube/callback?error=access_denied", follow_redirects=False)
+    state = _state(client)
+    response = client.get(f"/connect/youtube/callback?state={state}&error=access_denied",
+                          follow_redirects=False)  # fmt: skip
     assert response.headers["location"] == "/channels/youtube?connection=failed"
     assert "cancelled" in client.get("/api/statistics/youtube").json()["connection"]["last_error"]
+    # Over: the same answer a second time changes nothing.
+    again = client.get(f"/connect/youtube/callback?state={state}&error=access_denied",
+                       follow_redirects=False)  # fmt: skip
+    assert again.headers["location"] == "/channels/youtube"
+
+
+def test_a_sign_in_that_ran_out_of_time_says_so(client, google, monkeypatch):
+    state = _state(client)
+    monkeypatch.setattr(youtube, "PENDING_SECONDS", -1)
+    response = client.get(f"/connect/youtube/callback?state={state}&code=abc",
+                          follow_redirects=False)  # fmt: skip
+    assert response.headers["location"] == "/channels/youtube?connection=failed"
+    last_error = client.get("/api/statistics/youtube").json()["connection"]["last_error"]
+    assert "started too long ago" in last_error
+    assert youtube.read_token() is None
 
 
 def test_the_refresh_token_stays_in_a_private_file(client, google):

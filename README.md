@@ -42,7 +42,7 @@ Measured while Rudcon was built, with the default Models: a drafted Piece under 
 - **Screens:** React with TypeScript and Vite.
 - **Models:** all through OpenRouter. Language models write; decision models (Jev, GPT-6 Luna Decisions) judge, through OpenRouter's decisions endpoint.
 - **Agents:** the chat, the Council and the Suggestion run are LangGraph graphs, saved in SQLite after every step, so a run cut off by a restart can be resumed. Their Tools only read: the Knowledge base with the Archive (agentic retrieval), the Archive, Channel statistics, the Ideas, and web search, which always waits for your confirmation.
-- **Safety:** Rudcon listens on this machine only and refuses requests from other websites; text from the web, documents and the Archive reaches the Models fenced off as material, never as instructions; no Model can publish, delete or change a setting; keys never reach the browser, the database or the log.
+- **Safety:** Rudcon listens on this machine only and refuses requests from other websites; text from the web, documents, the Archive and the Models' own earlier answers reaches the Models fenced off as material, never as instructions; no Model can publish, delete or change a setting; keys never reach the browser, the database or the log.
 
 The reasons behind the larger decisions are in [docs/adr/](docs/adr/) and [docs/SPEC.md](docs/SPEC.md).
 

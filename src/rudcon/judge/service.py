@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from rudcon import feedback, settings_store, start
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
+from rudcon.fence import Fence
 from rudcon.judge import criteria as crit
 from rudcon.knowledge import index
 from rudcon.knowledge.service import NotFound, meaning_unavailable
@@ -357,13 +358,14 @@ def _second_opinion_messages(verdict: Verdict, result: dict) -> list[dict]:
         ladder = "\n".join(f"{n}. {text}" for n, text in enumerate(result["levels"], start=1))
         scale = f"Answer with one level of this ladder:\n{ladder}"
         shape = '{"level": <1 to 5>, "reason": "<your reason>"}'
+    fence = Fence()
     system = Template((PROMPTS / "second_opinion.txt").read_text(encoding="utf-8")).substitute(
-        question=result["question"], scale=scale, shape=shape
+        question=result["question"], scale=scale, shape=shape, material_rule=fence.rule
     )
     shown = json.loads(verdict.shown or "{}")
     # The same material the Judge read; older Verdicts kept only the judged text.
     material = shown.get("material") or {"judged": verdict.judged}
-    content = f"<material>\n{json.dumps(material, ensure_ascii=False, indent=1)}\n</material>"
+    content = fence.wrap("what the Judge read", json.dumps(material, ensure_ascii=False, indent=1))
     return [{"role": "system", "content": system}, {"role": "user", "content": content}]
 
 

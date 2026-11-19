@@ -6,6 +6,8 @@ The Core text is the author's own writing. Keep its meaning, its facts and its v
 add claims, numbers, quotes, names or sources that are not in the Core text. Leave out what
 does not fit the Format rather than squeezing it in. Write in the language of the Core text.
 
+$material_rule
+
 How the author's writing should sound (their Voice guide):
 <voice_guide>
 $voice

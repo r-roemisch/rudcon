@@ -4,6 +4,7 @@ texts and Pieces, what it is shown, sure and unsure, Second opinions and correct
 from __future__ import annotations
 
 import json
+import re
 
 import httpx2 as httpx
 
@@ -220,6 +221,11 @@ def test_a_second_opinion_gives_a_level_and_a_reason(client, model):
     assert asked["model"] == "openai/gpt-6.1-terra"
     assert "5. Exactly what this author's audience" in asked["messages"][0]["content"]
     assert "Explain prompt injection to managers" in asked["messages"][1]["content"]
+    # What the Judge read is material, in a fence a text inside it cannot close.
+    system, material = (m["content"] for m in asked["messages"])
+    tag = re.search(r"<(material-[0-9a-f]{8})>", system).group(1)
+    assert material.startswith(f'<{tag} source="what the Judge read">')
+    assert material.endswith(f"</{tag}>")
 
 
 def test_an_unusable_second_opinion_is_repaired_once_then_reported(client, model):

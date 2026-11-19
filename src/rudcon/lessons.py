@@ -17,9 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rudcon.channels import BY_KEY
-from rudcon.chat.tools import Fence
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
+from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import language
 from rudcon.llm.openrouter import ModelError

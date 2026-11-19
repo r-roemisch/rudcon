@@ -31,10 +31,10 @@ from sqlalchemy import select
 
 from rudcon import feedback, running, settings_store, tracing
 from rudcon.chat.service import checkpoints_file
-from rudcon.chat.tools import Fence
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
+from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import language
 from rudcon.llm.catalogue import load

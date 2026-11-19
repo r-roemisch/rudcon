@@ -116,8 +116,13 @@ async def disconnect() -> dict:
 @pages.get("/connect/youtube/callback", include_in_schema=False)
 async def callback(state: str = "", code: str = "", error: str = "") -> RedirectResponse:
     back = "/channels/youtube?connection="
+    if not youtube.started_here(state):
+        # Not a sign-in this Rudcon started, or one from before a restart: any website can
+        # send the browser here, so it changes nothing and says nothing.
+        return RedirectResponse("/channels/youtube", status_code=303)
     try:
         if error or not code:
+            youtube.drop_sign_in(state)
             raise youtube.YouTubeError(
                 "The Google sign-in was cancelled, so YouTube is not connected."
                 if error == "access_denied"

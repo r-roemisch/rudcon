@@ -27,6 +27,7 @@ from rudcon import lessons as lesson_rules
 from rudcon.channels import Channel, Format, Part, find_format
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
+from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import catalogue, language
 from rudcon.llm.openrouter import ModelError
@@ -274,9 +275,12 @@ def messages(
     lessons: list[str] | None = None,
     examples: list[str] | None = None,
 ) -> list[dict]:
+    # The title may come from a Suggestion, and the Examples and an earlier draft are a
+    # Model's words: all of it is material, as is the Core text it adapts.
+    fence = Fence()
     system = prompt("adapt_system").substitute(
         format=fmt.name, channel=channel.name, voice=voice.strip() or NO_VOICE,
-        rules=rules.strip(), parts=_parts_spec(fmt),
+        rules=rules.strip(), parts=_parts_spec(fmt), material_rule=fence.rule,
     )  # fmt: skip
     if lessons:
         system += "\n\n" + lesson_rules.as_rules(lessons)
@@ -285,16 +289,22 @@ def messages(
             "\n\nEarlier Pieces in this Format that the author approved are given below as "
             "examples. Follow their tone and shape where it fits; never copy their content."
         )
-    user = prompt("adapt_core").substitute(title=idea_title, core=core_text.strip())
+    user = prompt("adapt_core").substitute(
+        title=fence.wrap("the Idea's title", idea_title),
+        core=fence.wrap("the Core text", core_text.strip()),
+    )
     if examples:
         user += "\n" + "\n".join(
-            f"<example_{n}>\n{text}\n</example_{n}>" for n, text in enumerate(examples, start=1)
+            fence.wrap(f"example {n}: a Piece the author approved", text)
+            for n, text in enumerate(examples, start=1)
         )
     if note:
         shown = {key: value for key, value in (previous or {}).items() if key in _model_keys(fmt)}
         user += "\n" + prompt("adapt_redraft").substitute(
-            previous=json.dumps(shown, ensure_ascii=False, indent=2), note=note.strip()
-        )
+            previous=fence.wrap("your previous draft", json.dumps(shown, ensure_ascii=False,
+                                                                  indent=2)),
+            note=note.strip(),
+        )  # fmt: skip
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 

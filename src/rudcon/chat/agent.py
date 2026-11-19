@@ -131,7 +131,8 @@ def messages(state: TurnState) -> list[dict]:
             f"{'Author' if m['role'] == 'author' else 'You'}: {m['text'][:HISTORY_CHARS]}"
             for m in history
         ]
-        parts.append("The conversation so far:\n" + "\n\n".join(lines))
+        # Earlier answers may repeat what a web page or document said: material, like them.
+        parts.append(fence.wrap("the conversation so far", "\n\n".join(lines)))
     for outcome in state.get("outcomes", []):
         asked = ", ".join(str(v) for v in outcome["input"].values())
         parts.append(fence.wrap(f"{outcome['tool']}: {asked}" if asked else outcome["tool"],
