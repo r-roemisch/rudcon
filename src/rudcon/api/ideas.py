@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from rudcon import feedback
 from rudcon.db import Database
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound, subject_or_404
@@ -22,9 +23,12 @@ from rudcon.tables import (
     DISCARDED,
     IDEA_STATUSES,
     OPEN,
+    ChatMessage,
     CoreText,
+    CouncilRound,
     Idea,
     IdeaLink,
+    Piece,
     utcnow,
 )
 
@@ -213,5 +217,11 @@ def delete(idea_id: int, db: Database) -> Response:
             code="wrong_status",
             status=409,
         )
+    feedback.removed(db, "idea", [idea.id])
+    feedback.removed(db, "core_text", [idea.id])
+    for target, table in (("piece", Piece), ("chat_message", ChatMessage),
+                          ("council_round", CouncilRound)):  # fmt: skip
+        ids = db.scalars(select(table.id).where(table.idea_id == idea.id)).all()
+        feedback.removed(db, target, list(ids))
     db.delete(idea)
     return Response(status_code=204)

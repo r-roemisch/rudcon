@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon import channels
+from rudcon import channels, feedback
 from rudcon import pieces as pieces_service
 from rudcon.api.ideas import idea_or_404
 from rudcon.api.ideas import view as idea_view
@@ -222,5 +222,6 @@ def withdraw(piece_id: int, db: Database) -> Response:
         raise RudconError(
             f"An {piece.status} Piece cannot be withdrawn.", code="wrong_status", status=409
         )
+    feedback.removed(db, "piece", [piece.id])
     db.delete(piece)
     return Response(status_code=204)

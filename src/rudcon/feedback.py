@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from rudcon.errors import RudconError
 from rudcon.llm.catalogue import load
-from rudcon.tables import Feedback, PieceNumbers, utcnow
+from rudcon.tables import Feedback, PieceNumbers, Verdict, utcnow
 
 THUMB = "thumb"
 EDIT = "edit"
@@ -44,6 +44,7 @@ def _find(db: Session, kind: str, target: str, target_id: int, sub: str) -> Feed
             Feedback.target == target,
             Feedback.target_id == target_id,
             Feedback.sub == sub,
+            Feedback.target_gone.is_(False),
         )
     )
 
@@ -77,6 +78,28 @@ def forget(db: Session, kind: str, target: str, target_id: int, sub: str = "") -
     found = _find(db, kind, target, target_id, sub)
     if found is not None:
         db.delete(found)
+
+
+def removed(db: Session, target: str, ids: list[int]) -> None:
+    """Records were removed: a withdrawn Piece, a deleted Idea, a discarded chat answer,
+    Council round or Suggestion run. Their Verdicts go with them. Their Feedback stays as
+    learning material, marked as about something removed, and so does the Feedback on
+    their Verdicts (the corrections calibration rests on): SQLite gives a new record the
+    number of a removed one, and the new one must start clean."""
+    if not ids:
+        return
+    verdicts = db.scalars(
+        select(Verdict.id).where(Verdict.target == target, Verdict.target_id.in_(ids))
+    ).all()
+    for kind, gone in ((target, ids), ("verdict", list(verdicts))):
+        if gone:
+            db.execute(
+                update(Feedback)
+                .where(Feedback.target == kind, Feedback.target_id.in_(gone))
+                .values(target_gone=True)
+            )
+    if verdicts:
+        db.execute(delete(Verdict).where(Verdict.id.in_(verdicts)))
 
 
 # ── Thumbs ────────────────────────────────────────────────────────────────────────────

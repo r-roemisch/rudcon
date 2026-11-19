@@ -518,6 +518,7 @@ def discard(db, round_id: int) -> int:
     if found.status in ("opinions", "discussing"):
         raise RudconError("The Council is still answering.", code="busy", status=409)
     idea_id = found.idea_id
+    feedback.removed(db, "council_round", [found.id])
     db.delete(found)
     return idea_id
 

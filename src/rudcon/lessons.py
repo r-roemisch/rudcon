@@ -90,7 +90,9 @@ def _what(db: Session, item: Feedback) -> str:
     place = PLACES.get(item.place, item.place)
     if item.kind == "thumb":
         about = ""
-        if item.target == "piece":
+        if item.target_gone:
+            about = "(something since removed)"
+        elif item.target == "piece":
             piece = db.get(Piece, item.target_id)
             about = piece.text[:400] if piece else ""
         elif item.target == "chat_message":

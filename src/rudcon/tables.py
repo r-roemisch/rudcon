@@ -9,7 +9,18 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    false,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -468,6 +479,9 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     # When a Feedback review (step 17) last looked at it.
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # What it was about was removed. It stays as learning material, but a new record that
+    # gets the same number (SQLite reuses the highest one) must not inherit it.
+    target_gone: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class Lesson(Base):

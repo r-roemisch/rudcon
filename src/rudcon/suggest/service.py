@@ -265,6 +265,8 @@ def discard(db, run_id: int) -> None:
     run = _run_or_404(db, run_id)
     if run.status == "working":
         raise RudconError("This run is still working.", code="busy", status=409)
+    ids = db.scalars(select(Suggestion.id).where(Suggestion.run_id == run.id)).all()
+    feedback.removed(db, "suggestion", list(ids))
     db.delete(run)
 
 

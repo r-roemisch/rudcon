@@ -9,7 +9,7 @@ import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
-import { draftPiece, PIECE_STATUS, type Piece, withdrawPiece } from "../pieces";
+import { draftPiece, PIECE_STATUS, type Piece, pieceBackupKey, withdrawPiece } from "../pieces";
 import { WORKSHOP } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
@@ -457,6 +457,7 @@ function PiecesList({
     setError(null);
     try {
       await withdrawPiece(id);
+      clearBackup(pieceBackupKey(id));
       onChanged();
     } catch (caught) {
       setError(asApiError(caught));

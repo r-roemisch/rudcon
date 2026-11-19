@@ -28,6 +28,7 @@ import {
   readChannel,
   readPiece,
   resetRules,
+  pieceBackupKey,
   savePiece,
   withdrawPiece,
 } from "../pieces";
@@ -238,7 +239,6 @@ function Counter({ part, value, id }: { part: Part; value: string; id: string })
 
 // ── A draft: edited here, redrafted, approved ────────────────────────────────────────
 
-const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;
 
 function DraftCard({ piece, format, onChanged }: { piece: Piece; format: Format; onChanged: () => void }) {
   const [drafting, setDrafting] = useState(false);

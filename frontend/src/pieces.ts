@@ -93,6 +93,9 @@ export const resetRules = (channel: string, format: string) =>
 export const readPiece = (id: number) => api<Piece>(`/api/pieces/${id}`);
 
 // Waits for the Model: a draft takes some seconds.
+// Where this browser keeps a Piece's edits until the server has them (useAutosave).
+export const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;
+
 export const draftPiece = (id: number, note = "") =>
   api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note } });
 

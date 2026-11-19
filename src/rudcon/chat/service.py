@@ -321,6 +321,7 @@ def discard(db, message_id: int) -> int:
     if answer.status in ("working",):
         raise RudconError("This answer is still being written.", code="busy", status=409)
     idea_id = answer.idea_id
+    feedback.removed(db, "chat_message", [answer.id])
     db.delete(answer)
     return idea_id
 

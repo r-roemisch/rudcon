@@ -8,7 +8,7 @@ import json
 from sqlalchemy import select
 
 from rudcon.db import session_scope
-from rudcon.tables import Feedback
+from rudcon.tables import ChatMessage, Feedback, Verdict
 from tests.fakes import DRAFTS, chat_answer
 from tests.test_judge import _idea
 from tests.test_pieces import _finished, _sent
@@ -157,3 +157,59 @@ def test_feedback_is_counted_since_the_last_review(client, model):
     counts = client.get("/api/feedback/counts").json()
     assert counts["since_review"]["thumb"] == 1 and counts["since_review"]["redraft_note"] == 1
     assert counts["all"]["edit"] == 0
+
+
+# ── What was removed ──────────────────────────────────────────────────────────────────
+
+
+def test_a_new_piece_with_a_withdrawn_ones_number_starts_clean(client, model):
+    model()
+    idea = _finished(client)
+    old = _sent(client, idea, ("x", "x_post"))[-1]
+    drafted = client.post(f"/api/pieces/{old['id']}/draft", json={}).json()
+    assert drafted["ai_written"] is not None  # every draft is read for it
+    _thumb(client, "piece", old["id"], False, reason="Too salesy.")
+    client.post(f"/api/pieces/{old['id']}/draft", json={"note": "Calmer."})
+    with session_scope() as db:
+        [verdict] = db.scalars(select(Verdict.id).where(Verdict.target == "piece")).all()[-1:]
+    client.put(f"/api/verdicts/{verdict}/correction",
+               json={"criterion": "ai_written", "value": 20})  # fmt: skip
+    assert client.delete(f"/api/pieces/{old['id']}").status_code == 204
+
+    new = _sent(client, idea, ("x", "x_post"))[-1]
+    assert new["id"] == old["id"]  # SQLite gave it the withdrawn one's number
+    assert new["thumb"] is None and new["ai_written"] is None
+    with session_scope() as db:
+        assert db.scalars(select(Verdict).where(Verdict.target == "piece")).all() == []
+        kept = db.scalars(select(Feedback).order_by(Feedback.id)).all()
+        # Kept as learning material, marked as about something removed.
+        assert {f.kind for f in kept} == {"thumb", "redraft_note", "correction"}
+        assert all(f.target_gone for f in kept)
+    # A thumb on the new Piece's draft is its own, not the old one changed.
+    client.post(f"/api/pieces/{new['id']}/draft", json={})
+    _thumb(client, "piece", new["id"], True)
+    assert client.get(f"/api/pieces/{new['id']}").json()["thumb"]["up"] is True
+    assert len(_all("thumb")) == 2
+
+
+def test_discarding_a_chat_answer_or_council_round_marks_its_feedback(client, model):
+    fake = model()
+    idea = _finished(client)
+    fake.answers["/v1/chat/completions"] = [chat_answer(json.dumps({"answer": "Shorter."}))]
+    answer = client.post(f"/api/ideas/{idea}/chat", json={"text": "Help", "tools": []}).json()
+    message = answer["messages"][1]["id"]
+    _thumb(client, "chat_message", message, True)
+    with session_scope() as db:
+        # Only an unfinished answer can be discarded; as if this one had been cut off.
+        db.get(ChatMessage, message).status = "interrupted"
+    assert client.delete(f"/api/chat/{message}").status_code == 200
+    with session_scope() as db:
+        [thumb] = db.scalars(select(Feedback)).all()
+        assert thumb.target_gone is True
+    asked = {"question": "Worth it?", "seats": [1]}
+    [round_] = client.post(f"/api/ideas/{idea}/council", json=asked).json()["rounds"]
+    _thumb(client, "council_round", round_["id"], True, sub="1")
+    client.delete(f"/api/council/{round_['id']}")
+    with session_scope() as db:
+        assert all(f.target_gone for f in db.scalars(select(Feedback)).all())
+        assert len(db.scalars(select(Feedback)).all()) == 2
