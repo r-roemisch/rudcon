@@ -13,6 +13,7 @@ import { AI_WRITTEN_LIMITS, askSecondOpinion } from "../judge";
 import {
   approvePiece,
   backToDraft,
+  bringBackOtherVersion,
   changeRules,
   count,
   draftPiece,
@@ -293,7 +294,7 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
     const found = readBackup<Fields>(backupKey);
     return found && JSON.stringify(found.value) !== JSON.stringify(piece.fields) ? found : null;
   });
-  const [busy, setBusy] = useState<"redrafting" | "approving" | null>(null);
+  const [busy, setBusy] = useState<"redrafting" | "approving" | "bringing back" | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
@@ -311,6 +312,23 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
         editor.replace(redrafted.fields, redrafted.revision);
         setNote("");
         setNoteOpen(false);
+        onChanged();
+      }
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // The version a redraft replaced is kept; this swaps it back in, and the redraft is kept.
+  const bringBack = async () => {
+    setBusy("bringing back");
+    setError(null);
+    try {
+      if (await editor.save()) {
+        const swapped = await bringBackOtherVersion(piece.id);
+        editor.replace(swapped.fields, swapped.revision);
         onChanged();
       }
     } catch (caught) {
@@ -469,7 +487,9 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
               Cancel
             </button>
           </div>
-          <p className="hint">The redraft replaces this draft, including your edits; the note is kept.</p>
+          <p className="hint">
+            The redraft replaces this draft. Your version, with your edits, is kept, and you can bring it back.
+          </p>
         </form>
       ) : null}
 
@@ -487,6 +507,13 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
             Redraft with a note
           </button>
         )}
+        {piece.other_version ? (
+          <button type="button" className="button button-quiet" disabled={locked} onClick={() => void bringBack()}>
+            {piece.other_version === "before_redraft"
+              ? "Bring back your version from before the redraft"
+              : "Bring back the redraft"}
+          </button>
+        ) : null}
         <span className="piece-actions-end">
           <Withdraw piece={piece} disabled={locked} onWithdrawn={onChanged} />
         </span>

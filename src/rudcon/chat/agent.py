@@ -14,6 +14,7 @@ insert, and the Author decides.
 from __future__ import annotations
 
 import json
+import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -31,6 +32,12 @@ MAX_STEPS = 6
 HISTORY = 10
 HISTORY_CHARS = 2500
 OUT_OF_STEPS = "I could not finish looking into this in the steps I have. Ask again, more narrowly."
+UNUSABLE = (
+    "The Model answered twice in a form Rudcon could not use. Ask again, or choose another "
+    "Model for this message."
+)
+# A citation as the chat writes it: [P2], or several at once, [P1, W3].
+CITATION = re.compile(r"(\s?)\[([PW]\d+(?:\s*,\s*[PW]\d+)*)\]")
 
 
 class TurnState(TypedDict, total=False):
@@ -154,23 +161,43 @@ async def _call(state: TurnState, asked: list[dict]) -> str:
     return answer.text
 
 
+def _action(text: str) -> dict:
+    """The Model's JSON object, in one of its two forms. Raises ValueError saying what is
+    wrong."""
+    action = json_object(text)
+    answer, use = action.get("answer"), action.get("use")
+    if (isinstance(answer, str) and answer.strip()) or (isinstance(use, str) and use.strip()):
+        return action
+    raise ValueError('it has neither an "answer" nor a Tool to "use"')
+
+
+def _words(text: str) -> str:
+    """An answer given in plain words, kept as the answer; a JSON object in neither form
+    is not one."""
+    try:
+        json_object(text)
+    except ValueError:
+        return text.strip()
+    return ""
+
+
 async def decide(state: TurnState) -> dict:
     asked = messages(state)
     text = await _call(state, asked)
     try:
-        action = json_object(text)
+        action = _action(text)
     except ValueError as problem:
-        # One repair attempt (section 9, rule 5); then the words are taken as the answer.
+        # One repair attempt (section 9, rule 5); then plain words are taken as the answer.
         again = asked + [
             {"role": "assistant", "content": text},
-            {"role": "user", "content": f"That could not be read: {problem}. Answer again "
-                                        "with only the JSON object."},
+            {"role": "user", "content": f"That could not be used: {problem}. Answer again "
+                                        "with only the JSON object, in one of the two forms."},
         ]  # fmt: skip
         retry = await _call(state, again)
         try:
-            action = json_object(retry)
+            action = _action(retry)
         except ValueError:
-            action = {"answer": retry.strip() or text.strip()}
+            action = {"answer": _words(retry) or _words(text) or UNUSABLE}
     return {"action": action, "steps": state.get("steps", 0) + 1}
 
 
@@ -223,19 +250,40 @@ async def act(state: TurnState) -> dict:
     return {"outcomes": outcomes}
 
 
+def _only_received(text: str, received: set[str]) -> str:
+    """The text with citations of passages this turn never received taken out, so an
+    answer cannot show a source that does not exist."""
+
+    def keep(match: re.Match) -> str:
+        cited = [i.strip() for i in match.group(2).split(",")]
+        kept = [i for i in cited if i in received]
+        return f"{match.group(1)}[{', '.join(kept)}]" if kept else ""
+
+    return CITATION.sub(keep, text)
+
+
+def _cited(text: str) -> set[str]:
+    return {i.strip() for m in CITATION.finditer(text) for i in m.group(2).split(",")}
+
+
 def finish(state: TurnState) -> dict:
     action = state.get("action") or {}
     reply = action.get("answer")
     if not isinstance(reply, str) or not reply.strip():
         reply = OUT_OF_STEPS
-    used = {str(u) for u in action.get("used") or [] if isinstance(u, str | int)}
     passages = [p for o in state.get("outcomes", []) for p in o["passages"]]
-    sources = [p for p in passages if p["id"] in used]
+    received = {p["id"] for p in passages}
+    reply = _only_received(reply, received)
     inserts = [
-        {"label": str(item.get("label") or "A passage")[:120], "text": item["text"].strip()}
+        {"label": str(item.get("label") or "A passage")[:120],
+         "text": _only_received(item["text"], received).strip()}
         for item in action.get("insert") or []
         if isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip()
-    ][:5]
+    ][:5]  # fmt: skip
+    # The sources are the passages the answer relied on: listed in "used", or cited.
+    used = {str(u) for u in action.get("used") or [] if isinstance(u, str | int)}
+    used |= _cited(reply) | {i for item in inserts for i in _cited(item["text"])}
+    sources = [p for p in passages if p["id"] in used]
     return {"reply": reply.strip(), "sources": sources, "inserts": inserts}
 
 

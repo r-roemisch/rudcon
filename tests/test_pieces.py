@@ -133,6 +133,39 @@ def test_a_redraft_follows_the_note_and_keeps_the_first_draft(client, model):
     assert _stored(piece["id"]).first_draft == first
 
 
+def test_a_redraft_keeps_the_authors_version_so_it_can_be_brought_back(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    assert piece["other_version"] is None
+    assert _save(client, piece, text="My own, better version.").status_code == 200
+    redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Shorter."}).json()
+    assert redrafted["fields"]["text"] == DRAFTS["X post"]["text"]
+    assert redrafted["other_version"] == "before_redraft"
+
+    back = client.post(f"/api/pieces/{piece['id']}/other-version")
+    assert back.status_code == 200, back.text
+    assert back.json()["fields"]["text"] == "My own, better version."
+    assert back.json()["other_version"] == "redraft"
+    assert back.json()["revision"] > redrafted["revision"]
+    assert _stored(piece["id"]).text == "My own, better version."
+
+    # And the other way again: nothing is lost either way.
+    again = client.post(f"/api/pieces/{piece['id']}/other-version").json()
+    assert again["fields"]["text"] == DRAFTS["X post"]["text"]
+    assert again["other_version"] == "before_redraft"
+
+
+def test_there_is_no_other_version_to_bring_back_before_a_redraft_or_once_approved(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    assert client.post(f"/api/pieces/{piece['id']}/other-version").status_code == 409
+    client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Again."})
+    client.post(f"/api/pieces/{piece['id']}/approve")
+    refused = client.post(f"/api/pieces/{piece['id']}/other-version")
+    assert refused.status_code == 409
+    assert "Move it back to draft first" in refused.json()["error"]["message"]
+
+
 def test_an_unusable_answer_is_repaired_once(client, model):
     fake = model(chat_answer("Sure! Here is a great post for you."), adapter)
     piece = _drafted(client, "x", "x_post")

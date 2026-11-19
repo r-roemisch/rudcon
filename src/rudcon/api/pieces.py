@@ -148,6 +148,14 @@ def approve(piece_id: int, db: Database) -> dict:
     return pieces.view(db, piece)
 
 
+@router.post("/pieces/{piece_id}/other-version")
+def other_version(piece_id: int, db: Database) -> dict:
+    """Bring back the version a redraft replaced, or the redraft again."""
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.bring_back_other_version(piece)
+    return pieces.view(db, piece)
+
+
 @router.post("/pieces/{piece_id}/back-to-draft")
 def back_to_draft(piece_id: int, db: Database) -> dict:
     piece = pieces.piece_or_404(db, piece_id)

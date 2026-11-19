@@ -204,6 +204,10 @@ class Piece(Base):
     first_draft: Mapped[str] = mapped_column(Text, default="")
     # The Author's notes asking for a redraft, oldest first, as a JSON list.
     redraft_notes: Mapped[str] = mapped_column(Text, default="[]")
+    # The version a redraft replaced, with the Author's edits, so it can be brought back;
+    # once it is, the redraft is kept here instead. JSON: {"fields": ..., "is":
+    # "before_redraft" or "redraft"}. Empty before the first redraft.
+    other_version: Mapped[str] = mapped_column(Text, default="", server_default="")
     # Goes up with every saved change, so a save from another window cannot overwrite it.
     revision: Mapped[int] = mapped_column(Integer, default=0)
     # The Core text's revision it was last drafted from.

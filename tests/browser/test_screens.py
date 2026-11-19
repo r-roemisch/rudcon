@@ -266,6 +266,20 @@ def test_a_draft_asked_for_elsewhere_shows_on_the_channel_page_and_arrives(page,
     expect(_button(page, "Approve", card)).to_be_visible()  # the page looks again by itself
 
 
+def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
+    page.goto("/channels/linkedin")
+    card = page.locator(".piece-card", has_text=CHEAPEST)
+    post = card.get_by_label("Post", exact=True)
+    post.fill("My own version, edited by hand.")
+    _button(page, "Redraft with a note", card).click()
+    card.get_by_label("What should the redraft change?").fill("Shorter.")
+    _button(page, "Redraft", card).click()
+    expect(post).not_to_have_value("My own version, edited by hand.")
+    _button(page, "Bring back your version from before the redraft", card).click()
+    expect(post).to_have_value("My own version, edited by hand.")
+    expect(_button(page, "Bring back the redraft", card)).to_be_visible()
+
+
 def test_a_council_round_still_answering_is_followed_after_a_reload(page, rudcon):
     idea = rudcon.idea(LEAKS)
     gate = rudcon.models.hold("opinion")

@@ -330,7 +330,7 @@ Every draft for this Channel, with the Idea it came from and the Model that draf
 
 The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
-- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
+- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, but your version, with your edits, is kept: **Bring back your version from before the redraft** swaps it back in, and **Bring back the redraft** swaps again. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
 - **Planned for:** the day you mean to post it. Pieces with a day come first.
 - **Withdraw:** deletes the draft, after asking.
 

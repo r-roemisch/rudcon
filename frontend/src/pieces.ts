@@ -57,6 +57,8 @@ export interface Piece {
   drafted_by: string | null;
   drafted_by_name: string;
   redraft_notes: { note: string; at: string }[];
+  // The version that can be brought back: the one before the last redraft, or the redraft.
+  other_version: "before_redraft" | "redraft" | null;
   planned_for: string | null;
   url: string | null;
   exported_to: string | null;
@@ -99,6 +101,9 @@ export const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;
 
 export const draftPiece = (id: number, note = "") =>
   api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note } });
+
+export const bringBackOtherVersion = (id: number) =>
+  api<Piece>(`/api/pieces/${id}/other-version`, { method: "POST" });
 
 export const judgePiece = (id: number) => api<Piece>(`/api/pieces/${id}/judge`, { method: "POST" });
 

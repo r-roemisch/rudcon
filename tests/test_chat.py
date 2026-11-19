@@ -169,6 +169,57 @@ def test_an_answer_that_is_not_json_is_kept_as_words(client, scripted):
     assert answer["status"] == "done" and answer["text"] == "Here is my view, in plain words."
 
 
+def _injection_note(client) -> int:
+    subject = client.get("/api/subjects").json()[1]["id"]
+    client.post(f"/api/subjects/{subject}/documents/note", json={
+        "title": "Injection notes", "origin": "someone_else",
+        "text": "Prompt injection hides instructions in web pages.",
+    })  # fmt: skip
+    idea = _finished(client)
+    client.patch(f"/api/ideas/{idea}", json={"subject_id": subject})
+    return idea
+
+
+def test_a_citation_of_a_passage_the_chat_never_received_is_left_out(client, scripted):
+    scripted(
+        {"use": "knowledge_base", "input": {"query": "prompt injection"}},
+        {"answer": "Pages carry instructions [P1], and so do PDFs [P2]. See [P1, W3].",
+         "used": ["P1", "P2"],
+         "insert": [{"label": "A line", "text": "PDFs hide instructions too [P2]."}]},
+    )  # fmt: skip
+    answer = _send(client, _injection_note(client), "Where does injection hide?").json()[
+        "messages"][1]  # fmt: skip
+    assert answer["text"] == "Pages carry instructions [P1], and so do PDFs. See [P1]."
+    assert answer["inserts"] == [{"label": "A line", "text": "PDFs hide instructions too."}]
+    assert [s["id"] for s in answer["sources"]] == ["P1"]
+
+
+def test_a_passage_cited_in_the_answer_is_listed_even_when_used_leaves_it_out(client, scripted):
+    scripted(
+        {"use": "knowledge_base", "input": {"query": "prompt injection"}},
+        {"answer": "Pages carry instructions [P1].", "used": []},
+    )
+    answer = _send(client, _injection_note(client), "Where does injection hide?").json()[
+        "messages"][1]  # fmt: skip
+    assert [s["id"] for s in answer["sources"]] == ["P1"]
+
+
+def test_an_answer_in_neither_form_is_asked_for_once_more(client, scripted):
+    script = scripted({"thoughts": "Let me think."}, {"answer": "Here it is."})
+    answer = _send(client, _finished(client), "Thoughts?").json()["messages"][1]
+    assert answer["text"] == "Here it is."
+    assert len(script.chat) == 2
+    assert "could not be used" in script.chat[1]["messages"][-1]["content"]
+
+
+def test_an_answer_twice_in_neither_form_says_so_instead_of_running_out_of_steps(client, scripted):
+    scripted({"thoughts": "Let me think."})
+    answer = _send(client, _finished(client), "Thoughts?").json()["messages"][1]
+    assert answer["status"] == "done"
+    assert answer["text"] == agent.UNUSABLE
+    assert answer["text"] != agent.OUT_OF_STEPS
+
+
 # ── Web search waits for the Author ───────────────────────────────────────────────────
 
 

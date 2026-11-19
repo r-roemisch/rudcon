@@ -131,6 +131,8 @@ def view(db: Session, piece: Piece) -> dict:
         "drafted_by": piece.drafted_by,
         "drafted_by_name": _model_name(piece.drafted_by),
         "redraft_notes": json.loads(piece.redraft_notes or "[]"),
+        # Which version can be brought back: the one before the last redraft, or the redraft.
+        "other_version": _other_version(piece).get("is"),
         "planned_for": piece.planned_for.isoformat() if piece.planned_for else None,
         "url": piece.url,
         "exported_to": piece.exported_to,
@@ -389,6 +391,11 @@ async def _draft(piece_id: int, note: str) -> None:
                 "The Piece was withdrawn or approved while it was being drafted.", status=409
             )
         existing = fields_of(piece)
+        if piece.drafted_at:
+            # A redraft replaces the draft, the Author's edits included: keep that version.
+            piece.other_version = json.dumps(
+                {"fields": existing, "is": BEFORE_REDRAFT}, ensure_ascii=False
+            )
         for part in fmt.parts:
             if not part.by_model:
                 if part.key == "body":
@@ -455,6 +462,40 @@ def save(db: Session, piece: Piece, fields: dict, base_revision: int) -> None:
         piece.text = render(fmt, cleaned)
         piece.revision += 1
         piece.updated_at = utcnow()
+
+
+BEFORE_REDRAFT, REDRAFT = "before_redraft", "redraft"
+
+
+def _other_version(piece: Piece) -> dict:
+    try:
+        value = json.loads(piece.other_version or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) and isinstance(value.get("fields"), dict) else {}
+
+
+def bring_back_other_version(piece: Piece) -> None:
+    """Swap the draft with the version kept beside it: the one a redraft replaced, or the
+    redraft itself once that version was brought back. Nothing is lost either way."""
+    _must_be(piece, DRAFT, "changed")
+    if running.is_running("draft", piece.id):
+        raise RudconError(DRAFTING, code="busy", status=409)
+    other = _other_version(piece)
+    if not other:
+        raise RudconError(
+            "There is no other version to bring back: this Piece has not been redrafted.",
+            code="no_other_version",
+            status=409,
+        )
+    _channel, fmt = channel_format(piece)
+    now_shown = fields_of(piece)
+    piece.fields = json.dumps(other["fields"], ensure_ascii=False)
+    piece.text = render(fmt, other["fields"])
+    kept = REDRAFT if other.get("is") == BEFORE_REDRAFT else BEFORE_REDRAFT
+    piece.other_version = json.dumps({"fields": now_shown, "is": kept}, ensure_ascii=False)
+    piece.revision += 1
+    piece.updated_at = utcnow()
 
 
 def approve(piece: Piece) -> None:
