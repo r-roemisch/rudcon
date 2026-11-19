@@ -1,0 +1,543 @@
+/* Rudcon's look.
+ *
+ * One idea carries it: the sidebar is a route map of the pipeline. A line runs from Ideas
+ * through the Content Workshop to the Archive, and the four Channels branch off it, each in
+ * its own colour. Screen titles carry the same marks, so a screen says where it sits.
+ * Everything else stays quiet. The face is Overpass, a signage typeface.
+ *
+ * Colours are tokens below. light-dark() picks the light or dark value from the colour
+ * scheme: the system's, or the one chosen in the sidebar (data-theme on <html>).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --paper: light-dark(#fcfcfd, #141a21);
+  --panel: light-dark(#eef1f4, #1a222b);
+  --ink: light-dark(#18212b, #e4e9ee);
+  --muted: light-dark(#56626f, #9aa6b2);
+  --rule: light-dark(#cfd6dd, #34414e);
+  --line: light-dark(#18212b, #c9d2db);
+  --hover: light-dark(#e1e6eb, #24303b);
+  --current: light-dark(#d5dce3, #2e3c49);
+
+  --website: light-dark(#0b7a62, #45c4a4);
+  --x: light-dark(#9a6200, #e3a740);
+  --youtube: light-dark(#8a3fc2, #b98af0);
+  --linkedin: light-dark(#2361c6, #7aa9f4);
+
+  --alert: light-dark(#b42318, #ff8a7a);
+  --alert-bg: light-dark(#fdeeec, #3a1f1d);
+
+  --font: "Overpass Variable", "Overpass", system-ui, sans-serif;
+  --rail: 2rem;
+  --rail-x: 1rem;
+  --sidebar-width: 16.5rem;
+  --topbar-height: 3.625rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-kerning: normal;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 30;
+  padding: 0.5rem 0.875rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0.375rem;
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ── The frame ─────────────────────────────────────────────────────────────────────── */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.topbar,
+.scrim {
+  display: none;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.75rem 0.75rem 1.25rem;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+}
+
+.sidebar > .wordmark {
+  padding: 0 0 0.75rem calc(var(--rail) + 0.55rem);
+}
+
+.screen {
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 5vw, 4.5rem) 4rem;
+  outline: none;
+}
+
+/* ── Sidebar entries ───────────────────────────────────────────────────────────────── */
+
+.nav-list,
+.route,
+.branches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-left: var(--rail);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.nav-link .label {
+  padding: 0.3rem 0.55rem 0.2rem;
+  border-radius: 0.4rem;
+  line-height: 1.25;
+}
+
+.nav-link:hover .label {
+  background: var(--hover);
+}
+
+.nav-link[aria-current="page"] .label {
+  background: var(--current);
+  font-weight: 700;
+}
+
+.nav-link:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The route: one line through the stops, drawn piece by piece so it stays unbroken
+   whatever the height of each entry. */
+
+.route > li {
+  position: relative;
+}
+
+.route > li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--rail-x) - 1.5px);
+  width: 3px;
+  background: var(--line);
+}
+
+.route > li:first-child::before {
+  top: 50%;
+}
+
+.route > li:last-child::before {
+  bottom: 50%;
+}
+
+.mark {
+  position: absolute;
+  left: calc(var(--rail-x) - 0.5rem);
+  top: 50%;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.nav-link[aria-current="page"] .mark {
+  background: var(--line);
+}
+
+.junction-label {
+  display: block;
+  padding: 0.6rem 0 0.15rem calc(var(--rail) + 0.55rem);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.branch {
+  --channel: var(--ink);
+}
+
+.branch .nav-link {
+  min-height: 2.25rem;
+  padding-left: calc(var(--rail) + 1.1rem);
+}
+
+.spur {
+  position: absolute;
+  left: var(--rail-x);
+  top: 50%;
+  width: 1.2rem;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--channel);
+}
+
+.spur::after {
+  content: "";
+  position: absolute;
+  right: -0.3rem;
+  top: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: -0.3125rem;
+  border-radius: 50%;
+  background: var(--channel);
+}
+
+.nav-link[aria-current="page"] .spur::after {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--channel);
+}
+
+[data-channel="website"] {
+  --channel: var(--website);
+}
+
+[data-channel="x"] {
+  --channel: var(--x);
+}
+
+[data-channel="youtube"] {
+  --channel: var(--youtube);
+}
+
+[data-channel="linkedin"] {
+  --channel: var(--linkedin);
+}
+
+.tools {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* ── Colours switch ────────────────────────────────────────────────────────────────── */
+
+.theme-switch {
+  display: flex;
+  gap: 0.125rem;
+  margin: auto 0 0 calc(var(--rail) + 0.25rem);
+  padding: 0.2rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  width: fit-content;
+}
+
+.theme-switch label {
+  position: relative;
+}
+
+.theme-switch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.theme-switch span {
+  display: block;
+  padding: 0.25rem 0.55rem 0.15rem;
+  border-radius: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.theme-switch input:checked + span {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.theme-switch input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* ── Screens ───────────────────────────────────────────────────────────────────────── */
+
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0;
+  font-size: clamp(2.25rem, 3vw + 1.25rem, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.title-mark {
+  flex: none;
+  position: relative;
+  /* Overpass sits its capitals slightly high; this centres the mark on them. */
+  top: -0.06em;
+}
+
+.title-mark-stop {
+  width: 0.5em;
+  height: 0.5em;
+  border: 0.12em solid var(--line);
+  border-radius: 50%;
+}
+
+.title-mark-channel {
+  width: 0.55em;
+  height: 0.12em;
+  margin-right: 0.12em;
+  background: var(--channel);
+}
+
+.title-mark-channel::after {
+  content: "";
+  position: absolute;
+  right: -0.14em;
+  top: 50%;
+  width: 0.3em;
+  height: 0.3em;
+  margin-top: -0.15em;
+  border-radius: 50%;
+  background: var(--channel);
+}
+
+.purpose {
+  max-width: 34em;
+  margin: 0.9rem 0 0;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.not-built {
+  max-width: 40rem;
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem 1.4rem;
+  border: 2px dashed var(--rule);
+  border-radius: 0.75rem;
+}
+
+.not-built h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.planned-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planned-steps li {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+
+.step-number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+}
+
+/* ── Buttons and notices ───────────────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem 0.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.button:hover {
+  filter: brightness(1.15);
+}
+
+.button-quiet:hover {
+  background: var(--hover);
+  filter: none;
+}
+
+.notice {
+  max-width: 40rem;
+  margin: 0 0 2rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.5rem;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice-error {
+  border-left: 4px solid var(--alert);
+  background: var(--alert-bg);
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+/* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
+
+@media (max-width: 52rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    /* The bar keeps its own height; the screen below takes the rest. */
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /* The bar stays on top, so "Close menu" is always in reach; the menu opens below it. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--topbar-height);
+    padding: 0 1rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .sidebar > .wordmark {
+    display: none;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: var(--topbar-height) auto 0 0;
+    z-index: 25;
+    height: auto;
+    width: min(18rem, 85vw);
+    padding-top: 1rem;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .shell[data-menu="open"] .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+
+  .shell[data-menu="open"] .scrim {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-height) 0 0 0;
+    z-index: 20;
+    background: rgb(0 0 0 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .shell[data-menu="open"] .sidebar {
+    transition: none;
+  }
+}

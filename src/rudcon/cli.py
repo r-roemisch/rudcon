@@ -1,0 +1,114 @@
+"""The `rudcon` command."""
+
+from __future__ import annotations
+
+import argparse
+import ipaddress
+import os
+import socket
+import sys
+
+from rudcon import db, frontend, logs
+from rudcon.config import get_settings
+
+SRC_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def port_free(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET) as probe:
+        try:
+            probe.bind((host, port))
+        except OSError:
+            return False
+    return True
+
+
+def serve(port: int | None, dev: bool) -> int:
+    if port is not None:
+        os.environ["RUDCON_PORT"] = str(port)
+    if dev:
+        os.environ["RUDCON_DEV"] = "1"
+    get_settings.cache_clear()
+    settings = get_settings()
+
+    if not is_loopback(settings.host):
+        print(
+            f"Rudcon will not listen on {settings.host}. It has no login, so it only listens "
+            "on this machine. Remove RUDCON_HOST from .env.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 2
+    if not port_free(settings.host, settings.port):
+        print(
+            f"Port {settings.port} is already in use. Rudcon may already be running: try "
+            f"http://127.0.0.1:{settings.port}. To start a second one, use "
+            f"`uv run rudcon serve --port {settings.port + 1}`.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
+
+    log_path = logs.setup(settings)
+    db.migrate()
+    if not dev and frontend.FRONTEND_DIR.is_dir() and frontend.needs_build():
+        try:
+            frontend.build()
+        except frontend.BuildFailed as exc:
+            print(str(exc), file=sys.stderr, flush=True)
+            return 1
+
+    import uvicorn
+
+    address = f"http://127.0.0.1:{settings.port}"
+    print(f"\nRudcon is running at {address}", flush=True)
+    if dev:
+        print(
+            "Dev mode: screens at http://127.0.0.1:5173 after `npm run dev` in frontend/",
+            flush=True,
+        )
+    print(f"Your data is kept in {settings.data_dir.resolve()}", flush=True)
+    print(f"Its log is {log_path.resolve()}", flush=True)
+    print("Stop it with Ctrl+C.\n", flush=True)
+    uvicorn.run(
+        "rudcon.app:create_app",
+        factory=True,
+        host=settings.host,
+        port=settings.port,
+        reload=dev,
+        reload_dirs=[SRC_DIR] if dev else None,
+        log_level="warning",
+        access_log=False,
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="rudcon", description="Rudcon: your command center for content creation."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser("serve", help="Start Rudcon on this machine.")
+    start.add_argument("--port", type=int, help="The port to listen on (default 8000).")
+    start.add_argument(
+        "--dev",
+        action="store_true",
+        help="For working on Rudcon itself: reload on code changes, accept the Vite dev server.",
+    )
+    args = parser.parse_args(argv)
+    if args.command == "serve":
+        return serve(args.port, args.dev)
+    return 2
+
+
+def run() -> None:
+    sys.exit(main())

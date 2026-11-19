@@ -1,6 +1,6 @@
 # Rudcon implementation plan
 
-Status: agreed by the Author on 19 November 2026. Nothing is built. No step has been given a go yet.
+Status: agreed by the Author on 19 November 2026. Progress is recorded below the overview.
 
 This plan turns [`SPEC.md`](SPEC.md) into 19 steps. Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md). Section references such as "spec 6.7" point into the spec.
 
@@ -45,6 +45,12 @@ A step counts as done when:
 | | 19 | Documentation, the ChatGPT critique and the final check | Medium |
 
 After phase B the whole route from Idea to Archive works by hand and with adapting. Phases C to E add to a tool that is already usable.
+
+## Progress
+
+| Step | State | Checked |
+|---|---|---|
+| 1 | Built and committed on 19 November 2026. | 65 backend tests; type check and build of the screens; the start command run with no `.env`; 14 requests against the running app; the menu, colours switch, keyboard focus, server-unreachable notice and unknown address driven in headless Chromium, with no browser errors |
 
 ## What the Author needs to have ready
 

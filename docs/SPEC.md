@@ -51,7 +51,7 @@ Statuses:
 
 ## 4. Screens
 
-The sidebar has eight entries, in this order.
+The sidebar has eight entries. The pipeline comes first and reads from top to bottom: Start page, Ideas, Content Workshop, Channels, Archive. Below it come Models, Knowledge base and Settings. The sections below keep their numbers; the sidebar order is the one given here.
 
 ### 4.1 Start page
 
@@ -296,7 +296,7 @@ The Author connects once through Google's sign-in, with read-only access. The Go
 - **Prompts** are kept in files, not scattered through the code.
 - **Secrets** live in `.env`. The app starts and is usable with no keys at all; features that need a key say which one is missing.
 - **Lifted from the old tool:** the X client, the OpenRouter client, the cost ledger, the LangGraph saved-state setup, the X length counting, the Markdown export, the combined word-and-meaning search, the PDF reader and the safe page fetcher. Everything else is written new.
-- **Look:** settled in the real screens as they are built. There is no throwaway prototype. It must be presentable for the review.
+- **Look:** settled in the real screens as they are built. There is no throwaway prototype. It must be presentable for the review. The shell built in step 1 sets the direction: the sidebar is drawn as a route map of the pipeline, the typeface is Overpass, and light and dark are both supported.
 
 ## 9. Error handling
 
@@ -427,6 +427,10 @@ The Author has not confirmed these. Strike any that are wrong.
 11. The Models page shows thumbs per Model and per Council seat.
 12. A change to the Judge's sure/unsure line is proposed to the Author, never applied by itself.
 13. Redraft notes feed Lessons like any other Feedback, instead of turning into Adaptation rules directly.
+14. The sidebar puts Archive directly after the Channels, so the pipeline reads from top to bottom, with Models, Knowledge base and Settings below it. The first version of section 4 listed Models before Archive. (Step 1)
+15. The sidebar has a colours switch with System, Light and Dark, remembered in the browser. (Step 1)
+16. Each Channel has its own colour, used in the sidebar and screen titles now and in statistics later: Website green, X amber, YouTube violet, LinkedIn blue. They deliberately do not copy the platforms' brand colours, and red is kept for errors. (Step 1)
+17. Rudcon refuses to start on any address other than this machine, rather than only warning. (Step 1)
 
 ## 17. Confirmed on 19 November 2026
 
