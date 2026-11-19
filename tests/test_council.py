@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Callable
 
 import httpx2 as httpx
 import pytest
@@ -233,25 +234,71 @@ def test_the_strong_switch_asks_the_strong_models(client, members):
     assert members.stage("Your seat:")[0]["model"] == "deepseek/deepseek-v4-pro"
 
 
-def test_a_round_cut_off_by_a_restart_is_resumed(client, members):
-    idea = _finished(client)
+def _stop_after(monkeypatch, name: str, answered: int, stopping_seat: int) -> Callable[[], None]:
+    """Rudcon stops while the members answer (`_opinion` or `_reply`): `answered` of them
+    have, and the seat `stopping_seat` is cut off, as if the process ended there. Returns
+    what starts Rudcon again with its own code."""
+    real = getattr(flow, name)
+    done: list[int] = []
+
+    async def cut_off(round_id, seat):
+        if seat["seat"] != stopping_seat:
+            await real(round_id, seat)
+            done.append(seat["seat"])
+            return
+        while len(done) < answered:
+            await asyncio.sleep(0.01)
+        raise RuntimeError("Rudcon stopped here")
+
+    monkeypatch.setattr(flow, name, cut_off)
+    return lambda: monkeypatch.setattr(flow, name, real)
+
+
+def _restarted(round_id: int, status: str) -> None:
+    """What a Rudcon that stopped mid-round leaves behind, found again at the next start."""
     with session_scope() as db:
-        seats = flow.chosen_seats(db, [1, 2], False)
-        db.add(
-            CouncilRound(
-                idea_id=idea,
-                question="Worth it?",
-                seats=json.dumps(seats),
-                status="opinions",
-                thread="council-cut-off",
-            )
-        )
+        db.get(CouncilRound, round_id).status = status
     assert flow.recover_interrupted() == 1
+
+
+def test_a_round_cut_off_by_a_restart_asks_only_the_members_still_owed(
+    client, members, monkeypatch
+):
+    idea = _finished(client)
+    start_again = _stop_after(monkeypatch, "_opinion", answered=3, stopping_seat=3)
+    assert _ask(client, idea).status_code == 500
+    [round_] = client.get(f"/api/ideas/{idea}/council").json()["rounds"]
+    _restarted(round_["id"], "opinions")
     [round_] = client.get(f"/api/ideas/{idea}/council").json()["rounds"]
     assert round_["status"] == "interrupted"
+    assert len(members.stage("Your seat:")) == 3
+
+    start_again()
     [round_] = client.post(f"/api/council/{round_['id']}/resume").json()["rounds"]
-    assert round_["status"] == "ready" and len(round_["opinions"]) == 2
+    assert round_["status"] == "ready"
+    assert [o["status"] for o in round_["opinions"]] == ["done"] * 4
+    asked = members.stage("Your seat:")
+    assert len(asked) == 4 and asked[-1]["model"] == "google/gemini-3.1-flash-lite"
     assert client.delete(f"/api/council/{round_['id']}").json()["rounds"] == []
+
+
+def test_a_discussion_cut_off_by_a_restart_finishes_with_the_replies_still_owed(
+    client, members, monkeypatch
+):
+    idea = _finished(client)
+    [round_] = _ask(client, idea).json()["rounds"]
+    start_again = _stop_after(monkeypatch, "_reply", answered=3, stopping_seat=3)
+    assert client.post(f"/api/council/{round_['id']}/discuss").status_code == 500
+    _restarted(round_["id"], "discussing")
+    assert len(members.stage("Now read every member's answer")) == 3
+
+    start_again()
+    [round_] = client.post(f"/api/council/{round_['id']}/resume").json()["rounds"]
+    assert round_["status"] == "done" and round_["summary"]["status"] == "done"
+    assert [r["status"] for r in round_["replies"]] == ["done"] * 4
+    replies = members.stage("Now read every member's answer")
+    assert len(replies) == 4 and replies[-1]["model"] == "google/gemini-3.1-flash-lite"
+    assert len(members.stage("You chair")) == 1
 
 
 def test_a_round_that_breaks_waits_to_be_resumed_instead_of_answering_forever(
@@ -323,17 +370,19 @@ def test_one_seat_can_be_addressed_in_the_chat(client, members):
 
 
 def test_rounds_run_their_calls_at_the_same_time(client, members, monkeypatch):
-    started, finished = [], []
+    events = []
     real = flow._ask
 
     async def watched(seat, system, user, purpose, max_tokens):
-        started.append(seat["seat"])
+        events.append(("asked", seat["seat"]))
         await asyncio.sleep(0.05)
         result = await real(seat, system, user, purpose, max_tokens)
-        finished.append(seat["seat"])
+        events.append(("answered", seat["seat"]))
         return result
 
     monkeypatch.setattr(flow, "_ask", watched)
     _ask(client, _finished(client))
-    assert len(started) == 4 and started == sorted(started)
-    assert finished != started or len(set(finished)) == 4
+    # All four are asked before the first answer arrives; one after another, each answer
+    # would come before the next seat is asked.
+    assert [kind for kind, _ in events] == ["asked"] * 4 + ["answered"] * 4
+    assert sorted(seat for kind, seat in events if kind == "asked") == [1, 2, 3, 4]

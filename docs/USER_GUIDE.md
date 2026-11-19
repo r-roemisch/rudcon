@@ -354,6 +354,7 @@ Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.
 
 - **Each Piece** shows its Channel and Format, the day it was published, and its address, which opens the published Piece. **Its text** unfolds what you posted; for a Blog post, its title and summary, since its text is the Core text.
 - **Correct the address** fixes a wrong address. It is checked against the Channel the same way as when publishing. The YouTube and X Connections match their numbers to Pieces through this address.
+- **Numbers** show beside X and YouTube Pieces once their Connection has read them. Website and LinkedIn Pieces say they have none: Rudcon has no Connection to either.
 - **All, Website, X, YouTube, LinkedIn** at the top narrow the Archive to one Channel, with the number published on each.
 - **Open the Core text in the Workshop** goes back to the text itself.
 

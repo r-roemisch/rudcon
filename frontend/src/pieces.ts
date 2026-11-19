@@ -126,9 +126,16 @@ export const correctAddress = (id: number, url: string) =>
 export const withdrawPiece = (id: number) => api<void>(`/api/pieces/${id}`, { method: "DELETE" });
 
 // ── Counting, as rudcon.lengths counts ───────────────────────────────────────────────
+// tests/length_cases.json holds the cases both sides are tested with (pieces.test.ts).
 
 const X_URL_LENGTH = 23;
-const URL_RE = /https?:\/\/\S+/gi;
+// Whitespace as Python knows it (str.split and \s), which differs from JavaScript's \s.
+const SPACE = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+const URL_RE = new RegExp(`https?://[^${SPACE}]+`, "gi");
+const WORD_RE = new RegExp(`[^${SPACE}]+`, "g");
+
+// Numbers as the server writes them, whatever the browser's language.
+const thousands = (n: number) => n.toLocaleString("en-US");
 
 function weighted(text: string): number {
   let total = 0;
@@ -160,7 +167,7 @@ export function count(text: string, unit: Unit): number {
     return xLength(text);
   }
   if (unit === "words") {
-    return text.split(/\s+/).filter(Boolean).length;
+    return text.match(WORD_RE)?.length ?? 0;
   }
   return [...text].length;
 }
@@ -179,7 +186,7 @@ export function limitLabel(part: Part): string {
   }
   const each = part.kind === "posts" ? " each" : "";
   const asX = part.unit === "x" ? " (an address counts as 23)" : "";
-  return `${part.limit.toLocaleString()} ${UNIT_SHORT[part.unit]}${each}${asX}`;
+  return `${thousands(part.limit)} ${UNIT_SHORT[part.unit]}${each}${asX}`;
 }
 
 function partProblems(part: Part, value: unknown, label: string): string[] {
@@ -192,7 +199,7 @@ function partProblems(part: Part, value: unknown, label: string): string[] {
   const length = count(value, part.unit);
   if (length > part.limit) {
     return [
-      `${label} is ${length.toLocaleString()} ${UNIT_WORDS[part.unit]}; the limit is ${part.limit.toLocaleString()}.`,
+      `${label} is ${thousands(length)} ${UNIT_WORDS[part.unit]}; the limit is ${thousands(part.limit)}.`,
     ];
   }
   return [];
@@ -204,12 +211,14 @@ export function problems(format: Format, fields: Fields): string[] {
   for (const part of format.parts) {
     const value = fields[part.key];
     if (part.kind === "posts") {
-      const posts = (Array.isArray(value) ? value : []).filter((p) => p.trim());
+      const posts = (Array.isArray(value) ? (value as unknown[]) : []).filter(
+        (p): p is string => typeof p === "string" && p.trim() !== "",
+      );
       if (posts.length < format.min_posts) {
-        found.push(`A ${format.name} needs at least ${format.min_posts} posts.`);
+        found.push(`This ${format.name} needs at least ${format.min_posts} posts.`);
       }
       if (format.max_posts && posts.length > format.max_posts) {
-        found.push(`A ${format.name} can have at most ${format.max_posts} posts.`);
+        found.push(`This ${format.name} can have at most ${format.max_posts} posts.`);
       }
       posts.forEach((post, index) => found.push(...partProblems(part, post, `Post ${index + 1}`)));
     } else if (part.kind === "datetime") {

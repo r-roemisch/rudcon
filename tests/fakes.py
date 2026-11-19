@@ -192,3 +192,32 @@ def format_asked(request: httpx.Request) -> str:
 def adapter(request: httpx.Request) -> httpx.Response:
     """A stand-in Model that drafts whatever Format it is asked for."""
     return chat_answer(json.dumps(DRAFTS[format_asked(request)]), tokens_in=400, tokens_out=80)
+
+
+def stop_at_model_call(monkeypatch, agent, number: int) -> None:
+    """Rudcon stops at the agent's Model call `number`, as if the process ended there: the
+    steps before it are saved in data/runs.db, nothing after it runs. Later calls answer."""
+    real = agent._call
+    made = 0
+
+    async def call(state, asked):
+        nonlocal made
+        made += 1
+        if made == number:
+            raise RuntimeError("Rudcon stopped here")
+        return await real(state, asked)
+
+    monkeypatch.setattr(agent, "_call", call)
+
+
+def count_tool_runs(monkeypatch, tools, name: str) -> list[int]:
+    """How often a Tool runs: one entry per run."""
+    real = getattr(tools, name)
+    runs: list[int] = []
+
+    def counted(*args, **kwargs):
+        runs.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(tools, name, counted)
+    return runs

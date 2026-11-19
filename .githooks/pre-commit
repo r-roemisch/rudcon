@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Before every commit: lint, type check, every test and the screens in a browser.
+# Set up once per clone with `git config core.hooksPath .githooks` (see README).
+exec "$(git rev-parse --show-toplevel)/scripts/check.sh"

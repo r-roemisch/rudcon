@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
+from rudcon.chat import tools
 from rudcon.db import session_scope
 from rudcon.llm import openrouter
-from rudcon.suggest import service
+from rudcon.suggest import agent, service
 from rudcon.tables import SuggestionRun
-from tests.fakes import FakeOpenRouter, decider
+from tests.fakes import FakeOpenRouter, count_tool_runs, decider, stop_at_model_call
 from tests.test_chat import Script
 from tests.test_pieces import _finished
 
@@ -134,23 +133,23 @@ def test_no_usable_suggestions_fails_the_run_with_a_reason(client, run):
     assert "no usable Suggestions" in page["run"]["error"]
 
 
-def test_a_run_cut_off_by_a_restart_is_resumed(client, run):
-    run({"suggestions": [SUGGESTION]})
-    subject = client.get("/api/subjects").json()[0]["id"]
-    with session_scope() as db:
-        db.add(
-            SuggestionRun(
-                subjects=json.dumps([subject]),
-                tools="[]",
-                model="anthropic/claude-sonnet-5.5",
-                status="working",
-                thread="suggest-cut-off",
-            )
-        )
+def test_a_run_cut_off_by_a_restart_carries_on_from_its_saved_step(client, run, monkeypatch):
+    script = run({"use": "ideas", "input": {}}, {"suggestions": [SUGGESTION]})
+    _finished(client)
+    runs = count_tool_runs(monkeypatch, tools, "ideas")
+    stop_at_model_call(monkeypatch, agent, 2)  # after the Tool has run
+    run_id = _start(client, tools=["ideas"]).json()["run"]["id"]
+    with session_scope() as db:  # what a Rudcon that stopped mid-run leaves behind
+        db.get(SuggestionRun, run_id).status = "working"
     assert service.recover_interrupted() == 1
-    run_id = client.get("/api/suggestions").json()["run"]["id"]
+    assert client.get("/api/suggestions").json()["run"]["status"] == "interrupted"
+
     page = client.post(f"/api/suggestions/runs/{run_id}/resume").json()
     assert page["run"]["status"] == "done" and len(page["suggestions"]) == 1
+    # From the saved step: the Tool is not run again, and its outcome is still there.
+    assert runs == [1] and page["run"]["trail"] == ["Read the list of Ideas"]
+    assert "Why agents leak data" in script.chat[-1]["messages"][1]["content"]
+    assert len(script.chat) == 2
 
 
 # ── Sharpen ───────────────────────────────────────────────────────────────────────────

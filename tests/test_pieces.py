@@ -240,7 +240,7 @@ def test_a_thread_needs_two_posts_each_within_the_limit(client, model):
     model()
     piece = _drafted(client, "x", "x_thread")
     saved = _save(client, piece, posts=["Only one post."]).json()
-    assert saved["problems"] == ["A X thread needs at least 2 posts."]
+    assert saved["problems"] == ["This X thread needs at least 2 posts."]
     saved = _save(client, {**piece, "revision": saved["revision"]},
                   posts=["Fine.", "y" * 300]).json()  # fmt: skip
     assert saved["problems"] == ["Post 2 is 300 characters as X counts them; the limit is 280."]

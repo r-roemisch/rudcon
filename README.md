@@ -56,6 +56,11 @@ The reasons behind the larger decisions are in [docs/adr/](docs/adr/) and [docs/
 
 ## Working on Rudcon itself
 
-- Tests and checks: `uv run pytest`, `uv run ruff check src tests`, and `npm run check` in `frontend/`. Tracing's tests need `uv sync --extra tracing`.
+- Every check at once: `scripts/check.sh` (about 45 seconds). It runs lint and format, the screens' type check, unit tests and build, the server tests, and the screens in a browser. To have Git run it before every commit, set this up once per clone: `git config core.hooksPath .githooks`. `git commit --no-verify` skips it.
+- One part at a time:
+  - server tests: `uv run pytest -n auto`. Tracing's tests need `uv sync --extra tracing`.
+  - the screens in Chromium: `uv run pytest -m browser -n auto`. These test the build in `frontend/dist`, so run `npm run build` in `frontend/` first. The browser comes with `uv run playwright install chromium`.
+  - the screens' unit tests and type check: `npm test` and `npm run check` in `frontend/`.
+- Counting a Piece's length exists twice, in `src/rudcon/lengths.py` and `frontend/src/pieces.ts`. Both are tested against the cases in `tests/length_cases.json`, so a change to one needs a case there.
 - Changing the screens with live reload: run `uv run rudcon serve --dev` in one terminal and `npm run dev` in `frontend/` in another, then open http://127.0.0.1:5173.
 - A change to the database needs a migration: `uv run alembic revision -m "what changes"`, then fill it in. A test checks that the migrations and `src/rudcon/tables.py` agree.

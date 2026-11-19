@@ -86,6 +86,15 @@ A review of the finished tool listed 37 possible improvements; the first 15 were
 
 All 391 backend tests, lint, type check and build pass after A7. The browser checks with real Models cost $0.014.
 
+Then two fixes made the work last, items 21 to 24 of the review:
+
+| Fix | What changed | Checked |
+|---|---|---|
+| B1 | The leftovers of the step-by-step build are gone: the "Not built yet" placeholder, the plan steps on screens and Model tasks, and code nothing used. The Archive's note, which only the placeholder showed, now stands on each Website and LinkedIn Piece without numbers. | all tests; the note in the browser tests below |
+| B2 | Tests that catch regressions. The browser checks from Phase A's fixes are now 15 tests in `tests/browser`, run against stand-in Models and Demo mode's samples, so they cost nothing. The server and the screens count a Piece's length from one set of cases, `tests/length_cases.json`. The Council test that could not fail now can, and the restart tests stop real runs partway, so resuming starts from what was saved. `scripts/check.sh` runs every check, and Git runs it before each commit. | each new test seen failing: the browser tests with a fix undone, the length cases on the old screen code, the restart tests with resuming from scratch |
+
+The shared length cases found the screens counting differently from the server in three places, now fixed: a few rare spaces (U+0085, U+001C to U+001F, U+FEFF), thousands written as "3.001" in a browser set to German, and a thread holding something other than text, which stopped the screen's check. Both sides now say "This X thread needs at least 2 posts." instead of "A X thread". The tests now run in parallel: the server's 438 in about 20 seconds instead of 100, and every check together in about 45.
+
 ## What the Author needs to have ready
 
 | Before step | What | Why |

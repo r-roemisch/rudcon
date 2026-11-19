@@ -69,9 +69,9 @@ def problems(fmt: Format, fields: dict) -> list[str]:
             posts = [p for p in value if isinstance(p, str)] if isinstance(value, list) else []
             posts = [p for p in posts if p.strip()]
             if len(posts) < fmt.min_posts:
-                found.append(f"A {fmt.name} needs at least {fmt.min_posts} posts.")
+                found.append(f"This {fmt.name} needs at least {fmt.min_posts} posts.")
             if fmt.max_posts and len(posts) > fmt.max_posts:
-                found.append(f"A {fmt.name} can have at most {fmt.max_posts} posts.")
+                found.append(f"This {fmt.name} can have at most {fmt.max_posts} posts.")
             for number, post in enumerate(posts, start=1):
                 found += _part_problems(part, post, f"Post {number}")
         elif part.kind == "datetime":
@@ -94,7 +94,7 @@ def over_limits(fmt: Format, fields: dict) -> list[str]:
                 else []
             )
             if fmt.max_posts and len(posts) > fmt.max_posts:
-                found.append(f"A {fmt.name} can have at most {fmt.max_posts} posts.")
+                found.append(f"This {fmt.name} can have at most {fmt.max_posts} posts.")
             labelled = [(post, f"Post {n}") for n, post in enumerate(posts, start=1)]
         elif isinstance(value, str) and value.strip():
             labelled = [(value, f"The {part.name.lower()}")]
