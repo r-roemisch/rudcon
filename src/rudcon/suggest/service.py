@@ -18,7 +18,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, settings_store
+from rudcon import feedback, lessons, settings_store, tracing
 from rudcon.chat import tools
 from rudcon.chat.service import TOOLS_KEY, checkpoints_file
 from rudcon.db import session_scope
@@ -151,7 +151,10 @@ async def _run(run_id: int, payload) -> None:
     with session_scope() as db:
         run = db.get(SuggestionRun, run_id)
         thread, model, judged = run.thread, run.model, "judge" in json.loads(run.tools)
-    config = {"configurable": {"thread_id": thread}}
+    config = {
+        "configurable": {"thread_id": thread},
+        **tracing.graph_config("suggestions", f"suggestion-run-{run_id}"),
+    }
     try:
         async with _graph() as graph:
             result = await graph.ainvoke(payload, config)

@@ -411,7 +411,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - The exact length limits per Format. Set in step 7 from the platforms' published limits (X post 280 as X counts, YouTube title 100 and description 5,000, LinkedIn post 3,000); not yet checked against live accounts.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics. Read in step 9 (YouTube's developer policies guide): data whose authorisation cannot be verified must be deleted within 30 days. Built that way; not yet seen against a live account.
 - Whether YouTube Analytics gives a channel's views split by `creatorContentType` (Shorts, Livestreams). The dimension is documented; the combination is checked at the first real refresh, and the rest of the numbers stand without it.
-- Whether Langfuse still attaches to LangGraph the way the old tool did.
+- ~~Whether Langfuse still attaches to LangGraph the way the old tool did.~~ Checked in step 18 with Langfuse 5.2: its LangChain callback traces each graph run and its nodes, and Model calls are recorded beside it as generations, as the old tool did; tested into memory, not yet against a Langfuse project.
 - ~~Whether embeddings work through OpenRouter.~~ Confirmed in step 2 on 19 November 2026: they work, and OpenRouter reports what each call cost.
 
 ## 16. Filled in without discussion
@@ -522,3 +522,4 @@ The Author has not confirmed these. Strike any that are wrong.
 102. Examples are chosen by how alike the Core texts are, and a Piece's numbers raise its place by up to half again. Never a Piece of the same Idea. A Blog post's example leaves out its text, which is its Core text. (Step 17)
 103. A level counts as right when within half a level of the Author's correction; a percentage within 15 points. The proposed line is the lowest confidence, in steps of 0.05, at which at least four in five corrected answers were right, from at least five corrections. A declined proposal is not made again. (Step 17)
 104. A switched-on Lesson for the chat also reaches a Council seat addressed in the chat; Council rounds take no Lessons. (Step 17)
+105. Langfuse is an optional extra (`uv sync --extra tracing`); without it, or without both keys, tracing is off and Settings says why. Only the chat, the Council and Suggestion runs are traced, with their web searches; adapting, the Judge and embeddings are not. A tracing failure switches tracing off for the session. (Step 18)

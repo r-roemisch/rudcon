@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, settings_store
+from rudcon import feedback, lessons, settings_store, tracing
 from rudcon.chat import agent, tools
 from rudcon.config import get_settings
 from rudcon.council import seats as seat_config
@@ -229,8 +229,12 @@ async def send(idea_id: int, text: str, model: str, chosen: list[str], selection
 
 async def _run(answer_id: int, payload) -> None:
     with session_scope() as db:
-        thread = db.get(ChatMessage, answer_id).thread
-    config = {"configurable": {"thread_id": thread}}
+        answer = db.get(ChatMessage, answer_id)
+        thread, idea_id = answer.thread, answer.idea_id
+    config = {
+        "configurable": {"thread_id": thread},
+        **tracing.graph_config("chat", f"idea-{idea_id}"),
+    }
     try:
         async with _graph() as graph:
             result = await graph.ainvoke(payload, config)

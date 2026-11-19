@@ -7,6 +7,7 @@ export interface Settings {
   voice_guide: string;
   blog_folder: string;
   demo: boolean;
+  tracing: { on: boolean; host: string; reason: string };
 }
 
 export const readSettings = () => api<Settings>("/api/settings");

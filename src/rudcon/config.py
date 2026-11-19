@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     x_access_token: SecretStr = SecretStr("")
     x_access_token_secret: SecretStr = SecretStr("")
     x_api_base_url: str = "https://api.x.com"
+    # Tracing to Langfuse, optional and off unless both keys are set (docs/SPEC.md, 12).
+    langfuse_public_key: SecretStr = SecretStr("")
+    langfuse_secret_key: SecretStr = SecretStr("")
+    langfuse_host: str = "https://cloud.langfuse.com"
     # Refresh the Connections' numbers once a day while Rudcon runs.
     auto_refresh: bool = True
 

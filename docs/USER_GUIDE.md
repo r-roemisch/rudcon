@@ -523,3 +523,17 @@ When a Model drafts a Piece, it is shown up to three Pieces you approved before,
 
 Each correction you make to a Verdict is kept with how confident the Judge was. Once there are at least five for a decision Model, the Lessons section may propose a new line: from which confidence on a level counts as sure, so that at least four in five of the "sure" answers matched your own. **Accept** applies it to that Model; **Decline** keeps the line, and the same proposal is not made again.
 
+## Tracing (optional)
+
+Tracing sends a record of what the chat, the Council and Suggestion runs did to [Langfuse](https://langfuse.com): each run with its steps, and each Model call with what it was asked, what it answered, its tokens and its cost. It is off by default, because traces contain your texts.
+
+To turn it on, install the extra with `uv sync --extra tracing`, put both keys from your Langfuse project into `.env`, and start Rudcon again:
+
+```
+RUDCON_LANGFUSE_PUBLIC_KEY=pk-lf-…
+RUDCON_LANGFUSE_SECRET_KEY=sk-lf-…
+RUDCON_LANGFUSE_HOST=https://cloud.langfuse.com
+```
+
+**Settings → Tracing** says whether it is on, and why not if it is off. If Langfuse fails, tracing switches itself off and your work goes on.
+

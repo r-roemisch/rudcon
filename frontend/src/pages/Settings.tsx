@@ -53,6 +53,16 @@ export function SettingsPage() {
           <ToolsSection />
           <LessonsSection />
           <DemoMode on={settings.state.data.demo} />
+          <section className="section" id="tracing" aria-labelledby="tracing-heading">
+            <h2 id="tracing-heading" className="section-title">
+              Tracing
+            </h2>
+            <p className="section-lead">
+              {settings.state.data.tracing.on
+                ? `On: the chat, the Council and Suggestion runs send traces to Langfuse at ${settings.state.data.tracing.host}. Traces contain your texts.`
+                : `Off. ${settings.state.data.tracing.reason} With both Langfuse keys in .env, the chat, the Council and Suggestion runs send traces there. Traces contain your texts, so it is your choice.`}
+            </p>
+          </section>
         </>
       ) : null}
 

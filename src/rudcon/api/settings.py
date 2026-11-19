@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from rudcon import demo, settings_store
+from rudcon import demo, settings_store, tracing
 from rudcon.config import PROJECT_ROOT
 from rudcon.db import Database
 from rudcon.errors import RudconError
@@ -37,6 +37,7 @@ def _view(db) -> dict:
         "voice_guide": settings_store.get(db, VOICE_KEY) or "",
         "blog_folder": settings_store.get(db, FOLDER_KEY) or "",
         "demo": demo.is_on(),
+        "tracing": tracing.state(),
     }
 
 

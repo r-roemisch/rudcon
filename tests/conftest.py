@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from rudcon import db, logs
+from rudcon import db, logs, tracing
 from rudcon.config import get_settings
 from rudcon.knowledge.fetch import FetchDoor, get_door
 from rudcon.llm import catalogue, embeddings, openrouter
@@ -27,6 +27,7 @@ def _forget() -> None:
     logs.reset()
     get_settings.cache_clear()
     catalogue.load.cache_clear()
+    tracing.reset()
 
 
 @pytest.fixture(autouse=True)

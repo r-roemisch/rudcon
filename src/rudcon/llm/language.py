@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from rudcon import spending
+from rudcon import spending, tracing
 from rudcon.db import ledger_scope, session_scope
 from rudcon.llm import providers, tasks
 from rudcon.llm.catalogue import ModelSpec
@@ -85,6 +85,7 @@ async def call(
                 db, task=task, purpose=purpose, model=spec.id, provider=spec.provider,
                 ok=False, error=error.message,
             )  # fmt: skip
+        tracing.record_call(task, purpose, spec.id, messages, "", 0, 0, None, error.message)
         return error
 
     try:
@@ -116,6 +117,8 @@ async def call(
             error="" if text else f"empty answer ({finish or 'no reason given'})",
         )
         cost_usd = call_row.cost_usd
+    tracing.record_call(task, purpose, spec.id, messages, text, input_tokens, output_tokens,
+                        cost_usd)  # fmt: skip
     if not text:
         if finish == "length":
             raise ModelError(

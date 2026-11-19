@@ -28,7 +28,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sqlalchemy import select
 
-from rudcon import feedback, settings_store
+from rudcon import feedback, settings_store, tracing
 from rudcon.chat.service import checkpoints_file
 from rudcon.chat.tools import Fence
 from rudcon.council import seats as seat_config
@@ -295,6 +295,11 @@ def build(checkpointer):
     return graph.compile(checkpointer=checkpointer)
 
 
+def _config(thread: str, idea_id: int) -> dict:
+    return {"configurable": {"thread_id": thread},
+            **tracing.graph_config("council", f"idea-{idea_id}")}  # fmt: skip
+
+
 @asynccontextmanager
 async def _graph():
     async with AsyncSqliteSaver.from_conn_string(checkpoints_file()) as saver:
@@ -384,7 +389,7 @@ async def ask(idea_id: int, question: str, numbers: list[int], strong: bool) -> 
         db.flush()
         round_id, thread = found.id, found.thread
     async with _graph() as graph:
-        await graph.ainvoke({"round_id": round_id}, {"configurable": {"thread_id": thread}})
+        await graph.ainvoke({"round_id": round_id}, _config(thread, idea_id))
     return round_id
 
 
@@ -401,9 +406,7 @@ async def let_them_discuss(round_id: int) -> int:
             )
         thread, idea_id = found.thread, found.idea_id
     async with _graph() as graph:
-        await graph.ainvoke(
-            Command(resume={"discuss": True}), {"configurable": {"thread_id": thread}}
-        )
+        await graph.ainvoke(Command(resume={"discuss": True}), _config(thread, idea_id))
     return idea_id
 
 
@@ -433,7 +436,7 @@ async def resume(round_id: int) -> int:
             raise RudconError("This round is not interrupted.", code="not_interrupted", status=409)
         found.status = "opinions" if not found.replies or found.replies == "[]" else "discussing"
         thread, idea_id, stage = found.thread, found.idea_id, found.status
-    config = {"configurable": {"thread_id": thread}}
+    config = _config(thread, idea_id)
     async with _graph() as graph:
         saved = await graph.aget_state(config)
         if stage == "discussing":

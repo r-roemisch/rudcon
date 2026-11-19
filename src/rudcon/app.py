@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 
-from rudcon import __version__, errors, frontend, logs
+from rudcon import __version__, errors, frontend, logs, tracing
 from rudcon.api import (
     archive,
     chat,
@@ -46,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         if task is not None:
             task.cancel()
+        tracing.flush()
 
     # No interactive API pages: Rudcon's screens are its interface.
     app = FastAPI(
