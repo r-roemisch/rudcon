@@ -2712,6 +2712,276 @@ code {
   margin-top: 1.5rem;
 }
 
+/* ── The chat beside the Core text ──────────────────────────────────────────────── */
+
+.workbench-columns {
+  display: grid;
+  gap: 2rem;
+}
+
+.workbench-main {
+  min-width: 0;
+}
+
+@media (min-width: 84rem) {
+  .workbench-columns {
+    grid-template-columns: minmax(0, 72ch) minmax(22rem, 1fr);
+    align-items: start;
+  }
+
+  .chat-panel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+  }
+}
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 48rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.chat-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.chat-model select {
+  max-width: 14rem;
+  padding: 0.25rem 0.5rem 0.15rem;
+  font-size: 0.875rem;
+}
+
+.chat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.chip {
+  position: relative;
+}
+
+.chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.chip span {
+  display: inline-block;
+  padding: 0.2rem 0.6rem 0.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.chip input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.chip input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.chat-messages {
+  display: grid;
+  gap: 0.75rem;
+  min-height: 6rem;
+  overflow-y: auto;
+  padding: 0.25rem 0.1rem;
+}
+
+.chat-empty {
+  margin: 0;
+}
+
+.chat-author {
+  justify-self: end;
+  max-width: 90%;
+  padding: 0.55rem 0.8rem 0.45rem;
+  border-radius: 0.75rem 0.75rem 0.2rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-answer {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.6rem 0.8rem 0.7rem;
+  border-radius: 0.75rem 0.75rem 0.75rem 0.2rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.chat-answer .notice {
+  margin: 0;
+}
+
+.chat-by {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.chat-trail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.chat-trail li::before {
+  content: "↳ ";
+}
+
+.chat-thinking {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.chat-words p,
+.chat-words ul {
+  margin: 0 0 0.5rem;
+}
+
+.chat-words > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-words ul {
+  padding-left: 1.2rem;
+}
+
+.chat-insert {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.chat-insert .writing-block {
+  width: 100%;
+}
+
+.chat-insert-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.chat-sources {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.4rem 0 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.chat-source-id {
+  display: inline-block;
+  min-width: 1.9rem;
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-search {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--warn-bg);
+}
+
+.chat-search p {
+  margin: 0;
+}
+
+.chat-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chat-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.chat-compose textarea {
+  field-sizing: content;
+  min-height: 3.5rem;
+  max-height: 14rem;
+}
+
+.tool-defaults {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 44rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-defaults li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.tool-defaults label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tool-defaults input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.tool-defaults .hint {
+  padding-left: 1.5rem;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

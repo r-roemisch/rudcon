@@ -404,7 +404,7 @@ Posting by API. Feed intake and a trend radar. A publishing schedule. A second-m
 
 These were found in documentation on 18 and 19 November 2026 and not tested against a live account.
 
-- The web search tool is beta; its shape may have changed. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026. In step 12 both gave real Verdicts on the same Idea through it.
+- The web search tool is beta; its shape may have changed. Checked in step 13: the plugin form with the Exa engine works on chat completions and returns page excerpts; OpenRouter now calls it deprecated in favour of a "server tool" documented for its Responses API, so it may need moving later. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026. In step 12 both gave real Verdicts on the same Idea through it.
 - ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.
 - ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
 - Whether X bills a daily read of the Author's own profile at the cheaper rate. Read on docs.x.com in step 10: reading one's own posts (GET /2/users/{id}/tweets) is an "owned read" at $0.001 per post; the profile (GET /2/users/me) is not on the owned list, so it is taken at the user-read price of $0.010. Each resource is charged once per UTC day. Not yet seen on a real bill.
@@ -493,3 +493,11 @@ The Author has not confirmed these. Strike any that are wrong.
 73. The Author's corrections are kept in the Verdict, for Feedback in step 16. (Step 12)
 74. Demo mode ships sample Verdicts on an Idea, a finished Core text and every drafted Piece. (Step 12)
 75. A Verdict records the decision Model as chosen (such as typesafe/jev-1.14), not the dated snapshot the endpoint reports, so each Model's sure/unsure line stays put. (Step 12)
+76. Each confirmed web search is a call of its own, so the search the Author confirmed is the search that runs: at most three per answer, on the Exa engine, five results each. (Step 13)
+77. One answer takes at most six steps, and each Tool has a limit per answer: the Knowledge base three uses, the Archive two, the others one. (Step 13)
+78. The chat's Knowledge base Tool searches the Idea's Subject, or every Subject when the Idea has none, together with the Archive. (Step 13)
+79. A message cannot be sent while an answer is being written or waits for a web search. (Step 13)
+80. Insert puts a passage at the cursor, over the selection when there is one, or at the end when no place was chosen. (Step 13)
+81. The conversation is kept per Idea without a limit; the last ten messages go along with each new one. (Step 13)
+82. An answer that is not usable twice in the expected shape is shown as plain words rather than failing. (Step 13)
+83. The chat's saved runs are kept in `data/runs.db`, apart from the database. (Step 13)

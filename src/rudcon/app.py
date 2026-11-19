@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 from rudcon import __version__, errors, frontend, logs
 from rudcon.api import (
     archive,
+    chat,
     ideas,
     judge,
     knowledge,
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats.router)
     app.include_router(start.router)
     app.include_router(judge.router)
+    app.include_router(chat.router)
     app.include_router(stats.pages)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)

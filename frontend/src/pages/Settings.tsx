@@ -6,6 +6,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
+import { readToolDefaults, saveToolDefaults } from "../chat";
 import { addCriterion, readCriteria, removeCriterion } from "../judge";
 import { SETTINGS } from "../screens";
 import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings, switchDemoMode } from "../settings";
@@ -48,6 +49,7 @@ export function SettingsPage() {
           <VoiceGuide initial={settings.state.data.voice_guide} />
           <BlogFolder initial={settings.state.data.blog_folder} />
           <CriteriaSection />
+          <ToolsSection />
           <DemoMode on={settings.state.data.demo} />
         </>
       ) : null}
@@ -528,6 +530,57 @@ function CriteriaSection() {
         </div>
         {error ? <ErrorNotice error={error} /> : null}
       </form>
+    </section>
+  );
+}
+
+const TOOL_NAMES: Record<string, [string, string]> = {
+  knowledge_base: ["Knowledge base", "Searches the Subject's Knowledge base and your published texts."],
+  archive: ["Archive", "Lists and reads what you have published."],
+  statistics: ["Channel statistics", "Reads the stored numbers and your best Pieces."],
+  ideas: ["Ideas", "Reads your existing Ideas, so nothing is suggested twice."],
+  web_search: ["Web search", "Searches the live web, after showing you the searches and their cost."],
+};
+
+function ToolsSection() {
+  const loaded = useLoad(readToolDefaults, []);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [defaults, setDefaults] = useState<Record<string, boolean> | null>(null);
+  const shown = defaults ?? (loaded.state.status === "ready" ? loaded.state.data.defaults : null);
+  const flip = async (key: string) => {
+    if (!shown) {
+      return;
+    }
+    setError(null);
+    try {
+      setDefaults((await saveToolDefaults({ [key]: !shown[key] })).defaults);
+    } catch (caught) {
+      setError(asApiError(caught));
+    }
+  };
+  return (
+    <section className="section" id="tools" aria-labelledby="tools-heading">
+      <h2 id="tools-heading" className="section-title">
+        Tools
+      </h2>
+      <p className="section-lead">
+        What the chat may use, switched on by default. You can switch each one on or off before every message too.
+      </p>
+      {loaded.state.status === "failed" ? <ErrorNotice error={loaded.state.error} onRetry={loaded.reload} /> : null}
+      {shown ? (
+        <ul className="tool-defaults">
+          {Object.entries(TOOL_NAMES).map(([key, [name, what]]) => (
+            <li key={key}>
+              <label>
+                <input type="checkbox" checked={Boolean(shown[key])} onChange={() => void flip(key)} />
+                <span className="part-name">{name}</span>
+              </label>
+              <span className="hint">{what}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {error ? <ErrorNotice error={error} /> : null}
     </section>
   );
 }

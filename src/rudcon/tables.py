@@ -322,3 +322,34 @@ class Verdict(Base):
     # One entry per Criterion, as JSON: its level or percentage, sure or unsure, the
     # probabilities, and later a Second opinion and the Author's correction.
     results: Mapped[str] = mapped_column(Text, default="[]")
+
+
+# ── The chat (docs/SPEC.md, section 6.4) ──────────────────────────────────────────────
+
+
+class ChatMessage(Base):
+    """One message of an Idea's conversation: the Author's, or a Model's answer."""
+
+    __tablename__ = "chat_message"
+    __table_args__ = (Index("ix_chat_message_idea", "idea_id", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idea_id: Mapped[int] = mapped_column(ForeignKey("idea.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(20))  # "author" or "model"
+    text: Mapped[str] = mapped_column(Text, default="")
+    # The Model asked, as its catalogue id.
+    model: Mapped[str] = mapped_column(String(120), default="")
+    # done, working, waiting (for the Author to confirm web searches), interrupted, failed
+    status: Mapped[str] = mapped_column(String(20), default="done")
+    # The saved run of this answer (LangGraph thread), so it can be resumed after a restart.
+    thread: Mapped[str] = mapped_column(String(60), default="")
+    # As JSON: the Tools switched on and the selected passage, for an Author's message; the
+    # steps taken, the sources used, passages to insert, and planned searches, for an answer.
+    request: Mapped[str] = mapped_column(Text, default="{}")
+    trail: Mapped[str] = mapped_column(Text, default="[]")
+    sources: Mapped[str] = mapped_column(Text, default="[]")
+    inserts: Mapped[str] = mapped_column(Text, default="[]")
+    search_plan: Mapped[str] = mapped_column(Text, default="{}")
+    error: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

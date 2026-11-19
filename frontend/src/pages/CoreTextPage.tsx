@@ -1,7 +1,8 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
+import { ChatPanel } from "../components/ChatPanel";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
@@ -77,6 +78,39 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
   // Finishing the Core text runs the Judge on it (docs/SPEC.md, section 6.3).
   const [justFinished, setJustFinished] = useState(false);
 
+  // Where the cursor is, and what is selected, for the chat's Insert and Tighten selection.
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const [range, setRange] = useState<{ start: number; end: number } | null>(null);
+  const selection = range && range.end > range.start ? editor.value.slice(range.start, range.end) : "";
+  const track = () => {
+    const el = textarea.current;
+    if (el) {
+      setRange({ start: el.selectionStart, end: el.selectionEnd });
+    }
+  };
+  const insert = (text: string) => {
+    const value = editor.value;
+    let next: string;
+    let caret: number;
+    if (range) {
+      const start = Math.min(range.start, value.length);
+      const end = Math.min(range.end, value.length);
+      next = value.slice(0, start) + text + value.slice(end);
+      caret = start + text.length;
+    } else {
+      // No place chosen yet: the passage goes at the end.
+      const gap = value.trim() ? "\n\n" : "";
+      next = value.replace(/\s+$/, "") + gap + text;
+      caret = next.length;
+    }
+    editor.change(next);
+    setRange({ start: caret, end: caret });
+    window.requestAnimationFrame(() => {
+      textarea.current?.focus();
+      textarea.current?.setSelectionRange(caret, caret);
+    });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
@@ -98,6 +132,8 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
         <SaveStatus state={editor.state} />
       </p>
 
+      <div className="workbench-columns">
+      <div className="workbench-main">
       {idea.note || idea.links.length > 0 ? (
         <details className="idea-brief">
           <summary>The Idea's note and links</summary>
@@ -176,7 +212,14 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
         value={editor.value}
         spellCheck
         placeholder="Write the Core text: the whole thought, as long or as short as it deserves. Every Piece for every Channel is made from it."
-        onChange={(event) => editor.change(event.target.value)}
+        ref={textarea}
+        onChange={(event) => {
+          editor.change(event.target.value);
+          track();
+        }}
+        onSelect={track}
+        onMouseUp={track}
+        onKeyUp={track}
         onKeyDown={onKeyDown}
       />
 
@@ -210,6 +253,9 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
       ) : null}
 
       <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
+      </div>
+      <ChatPanel ideaId={idea.id} selection={selection} saveFirst={() => editor.save()} onInsert={insert} />
+      </div>
 
       <PlannedSteps steps={WORKSHOP.steps} />
     </article>

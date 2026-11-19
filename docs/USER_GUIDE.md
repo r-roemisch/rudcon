@@ -412,3 +412,31 @@ The Judge uses a decision Model, chosen on the **Models** page: **Jev 1.14** (th
 
 What the Judge is shown goes through OpenRouter to the decision Model's maker.
 
+## The chat
+
+Beside the Core text in the Content Workshop (below it on a narrow window) is the **Chat**: one conversation per Idea, kept between sessions. Use it to get more ideas, other angles, and to find what would make the text more valuable and less boring.
+
+- It reads the Idea with its note and links, the Core text as it is now, your Voice guide and your Subjects. The last ten messages go along with each new one.
+- **The Model** at the top is used for your next message; pick another for any message. The default is set on the Models page.
+- **The Tools** below it are switched on or off for your next message: **Knowledge base** (your Subject's documents and your published texts), **Archive**, **Channel statistics**, **Ideas** and **Web search**. The defaults are in **Settings → Tools**; Web search is off by default.
+- **Outline**, **Critique** and **Tighten selection** post a ready-made request. For Tighten selection, select a passage in the Core text first.
+- **Ctrl+Enter** sends a message.
+
+### What comes back
+
+- Under the Model's name, a line says what it looked up: "Searched the Knowledge base for …".
+- Passages it relied on are listed at the end, numbered as it cites them: P1 for your Knowledge base and Archive, W1 for the web. Each opens its document, its place in the Archive, or the web page.
+- Wording it proposes comes with **Insert**. The chat never changes the Core text itself: Insert puts the passage where your cursor is, replaces your selection if you made one, or adds it at the end. Your text is then saved as usual.
+
+### Web search waits for you
+
+When the chat wants to search the web, it stops and shows the searches it plans and what they cost, about 2 cents each. Edit them and press **Search**, or **Skip searching** to have it answer without the web. Nothing is searched before you confirm.
+
+### When something goes wrong
+
+If Rudcon stops while an answer is being written, the answer says so: **Resume** carries on from the last step it finished, **Discard** removes it. A failed answer (for example when the monthly cap is reached) says why, with **Try again**.
+
+### What it costs, and what leaves your machine
+
+An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In the step 13 check, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
+
