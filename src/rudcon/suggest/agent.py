@@ -18,6 +18,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from rudcon import lessons as lesson_rules
 from rudcon.chat import tools, web
 from rudcon.errors import RudconError
 from rudcon.llm import language
@@ -34,6 +35,7 @@ class RunState(TypedDict, total=False):
     model: str
     tools: list[str]
     subjects: list[dict]  # {"id", "name", "covers"}
+    lessons: list[str]
     fence: str
     outcomes: list[dict]
     action: dict
@@ -90,6 +92,8 @@ def messages(state: RunState) -> list[dict]:
         f"- {fence.rule}",
         "",
     ]
+    if state.get("lessons"):
+        rules += [lesson_rules.as_rules(state["lessons"]), ""]
     if available:
         rules.append("Tools you may use now:")
         rules += [f"- {tool.key}: {tool.what}" for tool in available]

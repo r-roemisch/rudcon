@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, settings_store
+from rudcon import feedback, lessons, settings_store
 from rudcon.chat import agent, tools
 from rudcon.config import get_settings
 from rudcon.council import seats as seat_config
@@ -164,6 +164,7 @@ def _initial(db, answer: ChatMessage) -> dict:
     speaker = json.loads(answer.request or "{}").get("speaker")
     return {
         "speaker": speaker,
+        "lessons": lessons.active(db, "chat"),
         "idea_id": answer.idea_id,
         "model": answer.model,
         "tools": request.get("tools", []),

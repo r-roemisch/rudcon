@@ -3302,6 +3302,68 @@ code {
   margin-top: 1.25rem;
 }
 
+/* ── Lessons ─────────────────────────────────────────────────────────────────────── */
+
+.lessons-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  max-width: 48rem;
+  margin-bottom: 1rem;
+}
+
+.lessons-review p {
+  margin: 0;
+}
+
+.lessons-group {
+  max-width: 48rem;
+  margin-top: 1.25rem;
+}
+
+.lessons {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.9rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+}
+
+.lesson[data-status="on"] {
+  border-left: 4px solid var(--done);
+}
+
+.lesson[data-status="proposed"] {
+  border-style: dashed;
+}
+
+.lesson p {
+  margin: 0;
+}
+
+.lesson-text {
+  font-weight: 650;
+}
+
+.lesson summary {
+  cursor: pointer;
+}
+
+.lesson-items {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.875rem;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

@@ -19,6 +19,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from rudcon import lessons as lesson_rules
 from rudcon.chat import tools, web
 from rudcon.errors import RudconError
 from rudcon.llm import language
@@ -35,6 +36,7 @@ OUT_OF_STEPS = "I could not finish looking into this in the steps I have. Ask ag
 class TurnState(TypedDict, total=False):
     # A Council seat the Author addressed, speaking from its stance, or None.
     speaker: dict | None
+    lessons: list[str]
     idea_id: int
     model: str
     tools: list[str]
@@ -100,6 +102,8 @@ def messages(state: TurnState) -> list[dict]:
         f"- {fence.rule}",
         "",
     ]
+    if state.get("lessons"):
+        rules += [lesson_rules.as_rules(state["lessons"]), ""]
     if available:
         rules.append("Tools you may use now:")
         rules += [f"- {tool.key}: {tool.what}" for tool in available]

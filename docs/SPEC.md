@@ -518,3 +518,7 @@ The Author has not confirmed these. Strike any that are wrong.
 98. Edits are kept at approval, as the parts the Model wrote, before and after; a draft approved unchanged leaves no edit. (Step 16)
 99. A redraft note is Feedback on the draft it replaces, and on the Model that wrote it. (Step 16)
 100. A Council member's opinion and its reply in the discussion each take a thumb of their own. (Step 16)
+101. "Review feedback" uses the chat's Model, reads up to the 120 newest Feedback items since the last review (corrections excepted: they serve calibration), and proposes at most six Lessons. Items it read count as reviewed. (Step 17)
+102. Examples are chosen by how alike the Core texts are, and a Piece's numbers raise its place by up to half again. Never a Piece of the same Idea. A Blog post's example leaves out its text, which is its Core text. (Step 17)
+103. A level counts as right when within half a level of the Author's correction; a percentage within 15 points. The proposed line is the lowest confidence, in steps of 0.05, at which at least four in five corrected answers were right, from at least five corrections. A declined proposal is not made again. (Step 17)
+104. A switched-on Lesson for the chat also reaches a Council seat addressed in the chat; Council rounds take no Lessons. (Step 17)

@@ -18,7 +18,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, settings_store
+from rudcon import feedback, lessons, settings_store
 from rudcon.chat import tools
 from rudcon.chat.service import TOOLS_KEY, checkpoints_file
 from rudcon.db import session_scope
@@ -123,6 +123,7 @@ async def start(subject_ids: list[int], chosen_tools: list[str]) -> None:
             raise RudconError("A Suggestion run is not finished yet.", code="busy", status=409)
         subjects = _subjects(db, subject_ids)
         model = tasks.setting(db, "suggest").model.id
+        active_lessons = lessons.active(db, "suggest")
         picked = [k for k in chosen_tools if k in TOOL_KEYS]
         run = SuggestionRun(
             subjects=json.dumps([s["id"] for s in subjects]),
@@ -141,6 +142,7 @@ async def start(subject_ids: list[int], chosen_tools: list[str]) -> None:
         "fence": tools.Fence().tag,
         "outcomes": [],
         "steps": 0,
+        "lessons": active_lessons,
     }
     await _run(run_id, state)
 
@@ -249,6 +251,7 @@ async def resume(run_id: int) -> None:
             "fence": tools.Fence().tag,
             "outcomes": [],
             "steps": 0,
+            "lessons": lessons.active(db, "suggest"),
         }
     async with _graph() as graph:
         saved = await graph.aget_state({"configurable": {"thread_id": thread}})

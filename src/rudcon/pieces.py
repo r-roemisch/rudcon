@@ -21,7 +21,9 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from rudcon import examples as examples_module
 from rudcon import feedback, lengths, settings_store
+from rudcon import lessons as lesson_rules
 from rudcon.channels import Channel, Format, Part, find_format
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -267,12 +269,25 @@ def messages(
     rules: str,
     previous: dict | None = None,
     note: str = "",
+    lessons: list[str] | None = None,
+    examples: list[str] | None = None,
 ) -> list[dict]:
     system = prompt("adapt_system").substitute(
         format=fmt.name, channel=channel.name, voice=voice.strip() or NO_VOICE,
         rules=rules.strip(), parts=_parts_spec(fmt),
     )  # fmt: skip
+    if lessons:
+        system += "\n\n" + lesson_rules.as_rules(lessons)
+    if examples:
+        system += (
+            "\n\nEarlier Pieces in this Format that the author approved are given below as "
+            "examples. Follow their tone and shape where it fits; never copy their content."
+        )
     user = prompt("adapt_core").substitute(title=idea_title, core=core_text.strip())
+    if examples:
+        user += "\n" + "\n".join(
+            f"<example_{n}>\n{text}\n</example_{n}>" for n, text in enumerate(examples, start=1)
+        )
     if note:
         shown = {key: value for key, value in (previous or {}).items() if key in _model_keys(fmt)}
         user += "\n" + prompt("adapt_redraft").substitute(
@@ -295,6 +310,8 @@ async def draft(piece_id: int, note: str = "") -> None:
             channel, fmt, idea_title=idea.title, core_text=core.text,
             voice=settings_store.get(db, VOICE_KEY) or "", rules=rules_for(db, fmt),
             previous=fields_of(piece), note=note,
+            lessons=lesson_rules.active(db, channel.key),
+            examples=examples_module.choose(db, piece, core.text),
         )  # fmt: skip
         core_text, core_revision = core.text, core.revision
 

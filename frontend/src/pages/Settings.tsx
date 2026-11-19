@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { LessonsSection } from "../components/LessonsSection";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
@@ -50,6 +51,7 @@ export function SettingsPage() {
           <BlogFolder initial={settings.state.data.blog_folder} />
           <CriteriaSection />
           <ToolsSection />
+          <LessonsSection />
           <DemoMode on={settings.state.data.demo} />
         </>
       ) : null}

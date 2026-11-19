@@ -502,3 +502,24 @@ Rudcon notes what your actions say about the Models' work, so it can learn from 
 
 On the **Models** page, **Thumbs** shows how your thumbs fell on each Model, and on each Council seat.
 
+## Lessons, Examples and the Judge's line
+
+Feedback changes how Rudcon works in three ways, and you can see and undo each.
+
+### Lessons
+
+**Settings → Lessons** says how much Feedback has come in since the last review. **Review feedback** has a Model read it and propose Lessons: short rules such as "On X, open with the consequence". Each rests on at least three Feedback items; **Rests on …** lists them, so you can check that the rule follows from what you did.
+
+- A proposed Lesson changes nothing. **Switch on** applies it, from the next draft, run or chat answer, in its one place: one Channel's drafts, the Suggestion run, or the chat.
+- **Switch off** stops it at once; **Delete** removes it.
+
+In the step 17 check, five thumbs with reasons on Suggestions led to the Lesson "Suggest Ideas a non-technical manager can act on the same day; avoid engineer topics like benchmarks and jargon-titled tools", for the Suggestion run.
+
+### Examples
+
+When a Model drafts a Piece, it is shown up to three Pieces you approved before, for the same Channel and Format, whose Core texts are most alike, the better performers first. It follows their tone and shape and never copies their content. Never a Piece of the same Idea.
+
+### The Judge's line between sure and unsure
+
+Each correction you make to a Verdict is kept with how confident the Judge was. Once there are at least five for a decision Model, the Lessons section may propose a new line: from which confidence on a level counts as sure, so that at least four in five of the "sure" answers matched your own. **Accept** applies it to that Model; **Decline** keeps the line, and the same proposal is not made again.
+

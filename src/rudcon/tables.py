@@ -468,3 +468,22 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     # When a Feedback review (step 17) last looked at it.
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class Lesson(Base):
+    """A short rule a Model proposed from collected Feedback. It applies only once the
+    Author switches it on, in its one place (CONTEXT.md)."""
+
+    __tablename__ = "lesson"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # A Channel's adapting (website, x, youtube, linkedin), "suggest", or "chat".
+    place: Mapped[str] = mapped_column(String(20))
+    text: Mapped[str] = mapped_column(String(500))
+    # proposed, on, off
+    status: Mapped[str] = mapped_column(String(20), default="proposed")
+    # The Feedback items it rests on, as JSON ids, at least three.
+    rests_on: Mapped[str] = mapped_column(Text, default="[]")
+    model: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
