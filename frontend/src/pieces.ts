@@ -6,6 +6,7 @@
 import { api } from "./api";
 import type { ChannelKey } from "./screens";
 import type { CriterionResult } from "./judge";
+import type { Thumb } from "./feedback";
 import type { PieceNumbers } from "./stats";
 
 export type PieceStatus = "draft" | "approved" | "published";
@@ -58,6 +59,7 @@ export interface Piece {
   exported_to: string | null;
   // Whether it reads as AI-written, as the Judge read it after the last draft.
   ai_written: (CriterionResult & { verdict_id: number; model: string; outdated: boolean }) | null;
+  thumb: Thumb | null;
   // A published Piece's latest numbers, once a Connection has read them.
   numbers: PieceNumbers | null;
   created_at: string;

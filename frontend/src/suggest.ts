@@ -2,6 +2,7 @@
 // The server side is src/rudcon/api/suggest.py and src/rudcon/suggest/.
 
 import { api } from "./api";
+import type { Thumb } from "./feedback";
 import type { Verdict } from "./judge";
 
 export interface RestsOn {
@@ -24,6 +25,7 @@ export interface Suggestion {
   status: "new" | "accepted" | "dismissed";
   idea_id: number | null;
   verdict: Verdict | null;
+  thumb: Thumb | null;
 }
 
 export interface SuggestionsPage {

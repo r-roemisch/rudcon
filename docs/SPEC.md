@@ -514,3 +514,7 @@ The Author has not confirmed these. Strike any that are wrong.
 94. Using a Sharpen variant sets the other variants of that Idea aside; sharpening again replaces them. (Step 15)
 95. With the Judge Tool ticked, Suggestions are judged on the Idea Criteria ticked last. (Step 15)
 96. The Judge Tool's default (off) sits with the other Tools in Settings; it applies to Suggestion runs only. (Step 15)
+97. One thumb per answer, opinion, Suggestion or draft; it can be changed or taken back. The reason is optional and comes after the click. (Step 16)
+98. Edits are kept at approval, as the parts the Model wrote, before and after; a draft approved unchanged leaves no edit. (Step 16)
+99. A redraft note is Feedback on the draft it replaces, and on the Model that wrote it. (Step 16)
+100. A Council member's opinion and its reply in the discussion each take a thumb of their own. (Step 16)

@@ -16,6 +16,7 @@ import {
 import { safeHref } from "../knowledge";
 import { ErrorNotice } from "./ErrorNotice";
 import { KeepSource } from "./KeepSource";
+import { Thumbs } from "./Thumbs";
 
 // The chat beside the Core text (docs/SPEC.md, section 6.4). It reads the Idea, the Core
 // text, the Voice guide and the Subjects, and uses the Tools switched on. It never changes
@@ -285,7 +286,10 @@ function Message({
   }
   return (
     <div className="chat-answer" data-status={message.status}>
-      <p className="chat-by">{message.model_name}</p>
+      <p className="chat-by">
+        {message.model_name}
+        {message.status === "done" ? <Thumbs target="chat_message" targetId={message.id} initial={message.thumb} /> : null}
+      </p>
       {message.trail.length > 0 ? (
         <ul className="chat-trail">
           {message.trail.map((step, i) => (

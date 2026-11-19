@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rudcon import lengths, settings_store
+from rudcon import feedback, lengths, settings_store
 from rudcon.channels import Channel, Format, Part, find_format
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -130,6 +130,7 @@ def view(db: Session, piece: Piece) -> dict:
         "url": piece.url,
         "exported_to": piece.exported_to,
         "ai_written": _ai_written(db, piece, fields),
+        "thumb": feedback.thumb(db, "piece", piece.id),
         "numbers": (
             stats_store.latest_numbers(db, [piece.id]).get(piece.id)
             if piece.status == PUBLISHED
@@ -362,6 +363,8 @@ async def draft(piece_id: int, note: str = "") -> None:
         if not piece.first_draft:
             piece.first_draft = piece.fields
         if note:
+            # Feedback on the draft being replaced, by the Model that wrote it.
+            feedback.redraft_noted(db, piece, note.strip())
             notes = json.loads(piece.redraft_notes or "[]")
             notes.append({"note": note.strip(), "at": _iso(now)})
             piece.redraft_notes = json.dumps(notes, ensure_ascii=False)

@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import settings_store
+from rudcon import feedback, settings_store
 from rudcon.chat import agent, tools
 from rudcon.config import get_settings
 from rudcon.council import seats as seat_config
@@ -71,7 +71,7 @@ def set_tool_defaults(db, chosen: dict[str, bool]) -> dict[str, bool]:
 # ── Reading ───────────────────────────────────────────────────────────────────────────
 
 
-def _view(message: ChatMessage) -> dict:
+def _view(message: ChatMessage, db=None) -> dict:
     spec = load().models.get(message.model) if message.model else None
     name = spec.name if spec else message.model
     speaker = (
@@ -89,6 +89,7 @@ def _view(message: ChatMessage) -> dict:
         "inserts": json.loads(message.inserts or "[]"),
         "search_plan": json.loads(message.search_plan or "{}"),
         "error": message.error,
+        "thumb": feedback.thumb(db, "chat_message", message.id) if db is not None else None,
         "created_at": message.created_at.isoformat(timespec="seconds") + "Z",
     }
 
@@ -101,7 +102,7 @@ def conversation(db, idea_id: int) -> dict:
     ).all()
     chat_default = tasks.setting(db, "chat").model.id
     return {
-        "messages": [_view(row) for row in rows],
+        "messages": [_view(row, db) for row in rows],
         "tools": [
             {"key": tool.key, "name": tool.name, "on": on}
             for (key, on), tool in zip(

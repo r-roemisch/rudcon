@@ -17,6 +17,7 @@ import {
 } from "../council";
 import { Words } from "./ChatPanel";
 import { ErrorNotice } from "./ErrorNotice";
+import { Thumbs } from "./Thumbs";
 
 // The Council in the Content Workshop (docs/SPEC.md, section 6.5): ask a question, see each
 // member's opinion side by side, let them discuss if the opinions deserve it, and insert
@@ -161,11 +162,24 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
   );
 }
 
-function SaidCard({ said, onRetry, busy }: { said: Said; onRetry?: () => void; busy: boolean }) {
+function SaidCard({
+  said,
+  onRetry,
+  busy,
+  roundId,
+  sub,
+}: {
+  said: Said;
+  onRetry?: () => void;
+  busy: boolean;
+  roundId: number;
+  sub: string;
+}) {
   return (
     <div className="council-card" data-status={said.status}>
       <p className="council-card-head">
         <strong>{said.name}</strong> <span className="quiet">{said.model_name}</span>
+        {said.status === "done" ? <Thumbs target="council_round" targetId={roundId} sub={sub} initial={said.thumb} /> : null}
       </p>
       {said.status === "done" ? (
         <div className="council-card-text">
@@ -224,6 +238,8 @@ function RoundView({
             key={said.seat}
             said={said}
             busy={busy !== null}
+            roundId={round.id}
+            sub={String(said.seat)}
             onRetry={round.status === "ready" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
           />
         ))}
@@ -245,6 +261,8 @@ function RoundView({
                 key={said.seat}
                 said={said}
                 busy={busy !== null}
+                roundId={round.id}
+                sub={`${said.seat}r`}
                 onRetry={round.status === "done" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
               />
             ))}

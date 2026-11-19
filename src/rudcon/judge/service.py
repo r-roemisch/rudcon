@@ -20,7 +20,7 @@ from string import Template
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rudcon import settings_store, start
+from rudcon import feedback, settings_store, start
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.judge import criteria as crit
@@ -345,6 +345,7 @@ def correct(db: Session, verdict_id: int, key: str, value: int | None) -> dict:
                               status=422)  # fmt: skip
     result["correction"] = value
     verdict.results = json.dumps(results, ensure_ascii=False)
+    feedback.verdict_corrected(db, verdict, result, value)
     return view(verdict)
 
 

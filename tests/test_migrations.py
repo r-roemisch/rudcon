@@ -13,6 +13,7 @@ TABLES = {
     "setting", "model_call", "subject", "document", "passage", "passage_fts", "idea", "idea_link",
     "core_text", "piece", "connection", "channel_snapshot", "channel_day", "piece_numbers",
     "verdict", "chat_message", "council_round", "suggestion_run", "suggestion",
+    "feedback",
 }  # fmt: skip
 
 

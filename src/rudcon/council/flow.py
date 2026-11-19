@@ -28,7 +28,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sqlalchemy import select
 
-from rudcon import settings_store
+from rudcon import feedback, settings_store
 from rudcon.chat.service import checkpoints_file
 from rudcon.chat.tools import Fence
 from rudcon.council import seats as seat_config
@@ -329,7 +329,13 @@ def rounds(db, idea_id: int) -> list[dict]:
     rows = db.scalars(
         select(CouncilRound).where(CouncilRound.idea_id == idea_id).order_by(CouncilRound.id)
     ).all()
-    return [view(r) for r in rows]
+    views = [view(r) for r in rows]
+    for found in views:
+        for entry in found["opinions"]:
+            entry["thumb"] = feedback.thumb(db, "council_round", found["id"], str(entry["seat"]))
+        for entry in found["replies"]:
+            entry["thumb"] = feedback.thumb(db, "council_round", found["id"], f"{entry['seat']}r")
+    return views
 
 
 def chosen_seats(db, numbers: list[int], strong: bool) -> list[dict]:

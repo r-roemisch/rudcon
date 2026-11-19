@@ -18,7 +18,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import settings_store
+from rudcon import feedback, settings_store
 from rudcon.chat import tools
 from rudcon.chat.service import TOOLS_KEY, checkpoints_file
 from rudcon.db import session_scope
@@ -69,6 +69,7 @@ def _suggestion(db, item: Suggestion) -> dict:
         "idea_id": item.idea_id,
         "model": item.model,
         "verdict": judge.latest(db, "suggestion", item.id),
+        "thumb": feedback.thumb(db, "suggestion", item.id),
         "created_at": item.created_at.isoformat(timespec="seconds") + "Z",
     }
 
@@ -285,6 +286,7 @@ def accept(db, suggestion_id: int) -> int:
     if item.status != "new":
         raise RudconError("This Suggestion was already decided.", code="decided", status=409)
     item.status, item.decided_at = "accepted", utcnow()
+    feedback.suggestion_decided(db, item, "accepted")
     if item.kind == "sharpen":
         idea = db.get(Idea, item.idea_id)
         if idea is None:
@@ -325,6 +327,7 @@ def dismiss(db, suggestion_id: int) -> None:
     if item.status != "new":
         raise RudconError("This Suggestion was already decided.", code="decided", status=409)
     item.status, item.decided_at = "dismissed", utcnow()
+    feedback.suggestion_decided(db, item, "dismissed")
 
 
 # ── Sharpen ───────────────────────────────────────────────────────────────────────────

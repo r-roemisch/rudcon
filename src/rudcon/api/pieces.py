@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import date
 
@@ -9,7 +10,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from rudcon import archive, pieces, settings_store
+from rudcon import archive, feedback, pieces, settings_store
 from rudcon.channels import BY_KEY, find_format, format_data
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
@@ -141,6 +142,9 @@ def change(piece_id: int, body: PieceChange, db: Database) -> dict:
 def approve(piece_id: int, db: Database) -> dict:
     piece = pieces.piece_or_404(db, piece_id)
     pieces.approve(piece)
+    _channel, fmt = pieces.channel_format(piece)
+    first = json.loads(piece.first_draft or "{}")
+    feedback.draft_edited(db, piece, fmt, first, pieces.fields_of(piece))
     return pieces.view(db, piece)
 
 

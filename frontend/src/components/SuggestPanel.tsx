@@ -21,6 +21,7 @@ import {
 } from "../suggest";
 import { ErrorNotice } from "./ErrorNotice";
 import { KeepSource } from "./KeepSource";
+import { Thumbs } from "./Thumbs";
 import { VerdictView } from "./VerdictView";
 
 // Suggest on the Ideas screen (docs/SPEC.md, sections 4.2 and 6.2): pick one or all
@@ -275,7 +276,10 @@ function SuggestionCard({
   const subject = subjects.find((s) => s.id === item.subject_id);
   return (
     <li className="suggestion">
-      <p className="suggestion-title">{item.title}</p>
+      <p className="suggestion-title">
+        {item.title}
+        <Thumbs target="suggestion" targetId={item.id} initial={item.thumb} />
+      </p>
       {subject ? <p className="hint">{subject.name}</p> : null}
       {item.note ? <p className="suggestion-note">{item.note}</p> : null}
       {item.reason ? (
@@ -340,7 +344,10 @@ export function SharpenPanel({ ideaId, onChanged }: { ideaId: number; onChanged:
         <ul className="suggestions">
           {variants.map((variant) => (
             <li key={variant.id} className="suggestion">
-              <p className="suggestion-title">{variant.title}</p>
+              <p className="suggestion-title">
+                {variant.title}
+                <Thumbs target="suggestion" targetId={variant.id} initial={variant.thumb} />
+              </p>
               {variant.note ? <p className="suggestion-note">{variant.note}</p> : null}
               {variant.reason ? <p className="hint">{variant.reason}</p> : null}
               <div className="form-actions">

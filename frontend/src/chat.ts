@@ -2,6 +2,7 @@
 // The server side is src/rudcon/api/chat.py and src/rudcon/chat/.
 
 import { api } from "./api";
+import type { Thumb } from "./feedback";
 
 export interface Source {
   id: string;
@@ -27,6 +28,7 @@ export interface ChatMessage {
   inserts: { label: string; text: string }[];
   search_plan: { searches?: string[]; estimated_usd?: number };
   error: string;
+  thumb: Thumb | null;
   created_at: string;
 }
 

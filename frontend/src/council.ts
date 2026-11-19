@@ -2,6 +2,7 @@
 // The server side is src/rudcon/api/council.py and src/rudcon/council/.
 
 import { api } from "./api";
+import type { Thumb } from "./feedback";
 
 export interface Seat {
   seat: number;
@@ -23,6 +24,7 @@ export interface Said {
   text: string;
   status: "done" | "failed";
   error: string;
+  thumb?: Thumb | null;
 }
 
 export interface Round {

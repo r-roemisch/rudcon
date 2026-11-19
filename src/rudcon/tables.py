@@ -436,3 +436,35 @@ class Suggestion(Base):
     model: Mapped[str] = mapped_column(String(120), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+# ── Feedback (docs/SPEC.md, section 6.8) ──────────────────────────────────────────────
+
+
+class Feedback(Base):
+    """What one action of the Author tells Rudcon about a Model's output, kept with what it
+    refers to: a thumb, an edit to a draft, a redraft note, a decision on a Suggestion, or a
+    correction to a Verdict. Statistics of published Pieces are their own Feedback, kept in
+    piece_numbers."""
+
+    __tablename__ = "feedback"
+    __table_args__ = (Index("ix_feedback_target", "target", "target_id", "sub"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # thumb, edit, redraft_note, suggestion, correction
+    kind: Mapped[str] = mapped_column(String(20))
+    # What it refers to: suggestion, chat_message, council_round, piece, verdict
+    target: Mapped[str] = mapped_column(String(20))
+    target_id: Mapped[int] = mapped_column(Integer)
+    # Within the target: a Council seat ("2", or "2r" for its reply), a Criterion.
+    sub: Mapped[str] = mapped_column(String(40), default="")
+    # The Model whose output it is about.
+    model: Mapped[str] = mapped_column(String(120), default="")
+    # Where a Lesson from it would belong: a Channel's adapting, suggest, chat, council,
+    # judge.
+    place: Mapped[str] = mapped_column(String(20), default="")
+    # As JSON: the thumb and its reason, the draft before and after, the note, and so on.
+    value: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # When a Feedback review (step 17) last looked at it.
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

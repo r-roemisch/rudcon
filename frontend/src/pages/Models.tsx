@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { CouncilSeats } from "../components/CouncilSeats";
+import { ThumbsByModel } from "../components/ThumbsByModel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
@@ -35,6 +36,7 @@ export function ModelsPage() {
       {page.state.status === "loading" ? <p className="quiet">Loading…</p> : null}
       {page.state.status === "ready" ? <ModelsBody data={page.state.data} reload={page.reload} /> : null}
       <CouncilSeats />
+      <ThumbsByModel />
       <PlannedSteps steps={MODELS.steps} />
     </article>
   );

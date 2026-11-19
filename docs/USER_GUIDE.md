@@ -488,3 +488,17 @@ A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; ea
 
 Under an open Idea, **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
 
+## Feedback
+
+Rudcon notes what your actions say about the Models' work, so it can learn from it later (see Lessons). Nothing changes because of it until you switch a Lesson on.
+
+- **Thumbs up or down** on any Suggestion, Sharpen variant, chat answer, Council opinion or Piece draft. Click again to take it back. After a click you can add why, in a few words; the reason helps most.
+- Collected without extra work:
+  - **Edits to a draft:** when you approve a Piece, Rudcon keeps what you changed in the Model's first draft.
+  - **Redraft notes** you write.
+  - **Suggestions** you accept or dismiss.
+  - **Corrections** to a Verdict ("Your level").
+  - **The numbers** of your published Pieces, read by the Connections.
+
+On the **Models** page, **Thumbs** shows how your thumbs fell on each Model, and on each Council seat.
+

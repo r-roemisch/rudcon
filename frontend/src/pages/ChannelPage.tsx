@@ -7,6 +7,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { ScreenTitle } from "../components/ScreenTitle";
+import { Thumbs } from "../components/Thumbs";
 import { AI_WRITTEN_LIMITS, askSecondOpinion } from "../judge";
 import {
   approvePiece,
@@ -340,6 +341,7 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
     <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy === "redrafting"}>
       <CardHead piece={piece}>
         <span>Drafted by {piece.drafted_by_name}</span>
+        <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
         {piece.redraft_notes.length > 0 ? (
           <span>{piece.redraft_notes.length === 1 ? "Redrafted once" : `Redrafted ${piece.redraft_notes.length} times`}</span>
         ) : null}

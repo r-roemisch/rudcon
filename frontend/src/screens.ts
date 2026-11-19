@@ -6,7 +6,7 @@
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
 // The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
-export const BUILT_THROUGH_STEP = 15;
+export const BUILT_THROUGH_STEP = 16;
 
 export interface PlannedStep {
   step: number;
@@ -55,7 +55,6 @@ export const CHANNELS: Screen[] = [
     name: "Website",
     purpose: "Blog posts made from your Core texts, ready to hand off to your site.",
     steps: [
-      { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "website",
@@ -65,7 +64,6 @@ export const CHANNELS: Screen[] = [
     name: "X",
     purpose: "X posts and threads made from your Core texts.",
     steps: [
-      { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "x",
@@ -75,7 +73,6 @@ export const CHANNELS: Screen[] = [
     name: "YouTube",
     purpose: "Shorts and Livestreams prepared from your Core texts.",
     steps: [
-      { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "youtube",
@@ -85,7 +82,6 @@ export const CHANNELS: Screen[] = [
     name: "LinkedIn",
     purpose: "LinkedIn posts made from your Core texts.",
     steps: [
-      { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "linkedin",
@@ -107,7 +103,6 @@ export const MODELS: Screen = {
   name: "Models",
   purpose: "Which Model does each task, and what it costs you this month.",
   steps: [
-    { step: 16, what: "How often each Model's answers got a thumbs up" },
   ],
 };
 

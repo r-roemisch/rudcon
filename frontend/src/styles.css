@@ -3237,6 +3237,71 @@ code {
   align-items: center;
 }
 
+/* ── Thumbs ──────────────────────────────────────────────────────────────────────── */
+
+.thumbs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+  margin-left: 0.6rem;
+  vertical-align: middle;
+  font-weight: 400;
+}
+
+.thumb {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.thumb:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.thumb[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.thumb-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.thumb-reason input {
+  width: 12rem;
+  padding: 0.15rem 0.45rem 0.05rem;
+  font-size: 0.8125rem;
+}
+
+.thumb-reason .link-button {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.thumb-said {
+  font-size: 0.8125rem;
+}
+
+.thumbs-table {
+  max-width: 28rem;
+}
+
+.thumbs-seats {
+  margin-top: 1.25rem;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

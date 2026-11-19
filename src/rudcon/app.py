@@ -13,6 +13,7 @@ from rudcon.api import (
     archive,
     chat,
     council,
+    feedback,
     ideas,
     judge,
     knowledge,
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat.router)
     app.include_router(council.router)
     app.include_router(suggest.router)
+    app.include_router(feedback.router)
     app.include_router(stats.pages)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)
