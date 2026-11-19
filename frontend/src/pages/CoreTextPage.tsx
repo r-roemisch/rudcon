@@ -429,7 +429,11 @@ function PiecesList({
                   Draft it
                 </button>
               ) : null}
-              {piece.drafted ? (
+              {piece.status === "published" ? (
+                <Link className="button button-small button-quiet" to={`/archive#idea-${piece.idea_id}`}>
+                  Open in the Archive
+                </Link>
+              ) : piece.drafted ? (
                 <Link className="button button-small button-quiet" to={`/channels/${piece.channel}#piece-${piece.id}`}>
                   Open on {piece.channel_name}
                 </Link>

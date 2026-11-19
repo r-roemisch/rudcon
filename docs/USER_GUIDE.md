@@ -102,7 +102,7 @@ Rudcon refuses, and adds nothing, when:
 
 ### Searching
 
-Type a question or a few words and press **Search**. You can search all texts, only yours, or only other people's. Each passage found says how it was found:
+Type a question or a few words and press **Search**. Search covers the Subject's Knowledge base and everything you have published, in the Archive, the same as what the Models will find. A passage from the Archive says **From your Archive** and which Piece or Core text it is from; its title opens it in the Archive. You can search all texts, only yours (your own documents and the Archive), or only other people's. Each passage found says how it was found:
 
 - **Found by words:** it contains your words, which are highlighted.
 - **Found by meaning:** it is about what you asked, even in other words.
@@ -239,7 +239,7 @@ Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **Li
 
 Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one** and **Remove**. Your edits are saved as you type, as in the Workshop.
 
-The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, an emoji as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty.
+The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, an emoji as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
 - **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, for the Feedback that arrives in step 16.
 - **Planned for:** the day you mean to post it. Pieces with a day come first.
@@ -253,7 +253,7 @@ Approved Pieces, ready to post. Rudcon never posts for you.
 
 1. Press **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
 2. For a Blog post, press **Write the Markdown file** instead. Rudcon writes it into the Blog post folder chosen in Settings, with a header your website reads: title, description, date and tags. Writing it again after a change overwrites the same file.
-3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then leaves the page for the Archive, which arrives in step 8.
+3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then moves to the Archive, and a note on the page links to it.
 
 **Back to draft** makes an approved Piece editable again.
 
@@ -271,3 +271,17 @@ Both are in **Settings**.
 ### What it costs, and what leaves your machine
 
 Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.5 unless you change it. In the step 7 check, six drafts and two redrafts cost $0.04 together. The Core text, the Idea's title, your Voice guide and the Adaptation rules go to OpenRouter and on to the Model's maker.
+
+## The Archive
+
+**Archive** in the sidebar holds everything you have published, grouped by Idea, newest first. Each Idea shows its Subject, its published Pieces and, folded underneath, its Core text.
+
+- **Each Piece** shows its Channel and Format, the day it was published, and its address, which opens the published Piece. **Its text** unfolds what you posted; for a Blog post, its title and summary, since its text is the Core text.
+- **Correct the address** fixes a wrong address. It is checked against the Channel the same way as when publishing. Statistics are matched to Pieces through this address once the Channels are connected (steps 9 and 10).
+- **All, Website, X, YouTube, LinkedIn** at the top narrow the Archive to one Channel, with the number published on each.
+- **Open the Core text in the Workshop** goes back to the text itself.
+
+Published texts are searchable from the moment they are published: the Piece's text and its Core text go into the search, by words at once and by meaning straight after. The Core text is taken in again whenever another Piece is published from it, so search follows the version you last published from. If search by meaning could not reach them, for example without a key, the Archive says how many passages are found by words only, and why, with a button to try again.
+
+Pieces published before the Archive existed are taken into the search when Rudcon starts.
+

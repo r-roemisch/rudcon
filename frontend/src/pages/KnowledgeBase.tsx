@@ -188,6 +188,9 @@ function SearchPanel({ subject, meaningAvailable }: { subject: Subject; meaningA
       <h2 id="search-heading" className="section-title">
         Search
       </h2>
+      <p className="section-lead">
+        Finds what the Models will find: this Knowledge base, and everything you have published, in the Archive.
+      </p>
       <form role="search" className="search-form" onSubmit={submit}>
         <label htmlFor="kb-query" className="visually-hidden">
           Search {subject.name}
@@ -260,12 +263,23 @@ function SearchResults({
         {answer.hits.map((hit) => (
           <li key={hit.passage_id}>
             <div className="hit-head">
-              <Link to={`/knowledge/documents/${hit.document_id}`} className="hit-title">
-                {hit.title}
-              </Link>
-              <span className="hit-where">
-                {[hit.page ? `Page ${hit.page}` : "", hit.heading].filter(Boolean).join(", ")}
-              </span>
+              {hit.kind === "document" ? (
+                <>
+                  <Link to={`/knowledge/documents/${hit.document_id}`} className="hit-title">
+                    {hit.title}
+                  </Link>
+                  <span className="hit-where">
+                    {[hit.page ? `Page ${hit.page}` : "", hit.heading].filter(Boolean).join(", ")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Link to={`/archive#idea-${hit.idea_id}`} className="hit-title">
+                    {hit.title}
+                  </Link>
+                  <span className="hit-where hit-archive">From your Archive: {hit.where}</span>
+                </>
+              )}
             </div>
             <p className="snippet">
               <Snippet text={hit.snippet} />

@@ -105,6 +105,9 @@ export const exportPiece = (id: number) =>
 export const publishPiece = (id: number, url: string) =>
   api<Piece>(`/api/pieces/${id}/publish`, { method: "POST", body: { url } });
 
+export const correctAddress = (id: number, url: string) =>
+  api<Piece>(`/api/pieces/${id}/address`, { method: "PUT", body: { url } });
+
 export const withdrawPiece = (id: number) => api<void>(`/api/pieces/${id}`, { method: "DELETE" });
 
 // ── Counting, as rudcon.lengths counts ───────────────────────────────────────────────

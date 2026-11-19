@@ -28,7 +28,7 @@ from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import catalogue, language
 from rudcon.llm.openrouter import ModelError
-from rudcon.tables import APPROVED, DRAFT, CoreText, Idea, Piece, Subject, utcnow
+from rudcon.tables import APPROVED, DRAFT, PUBLISHED, CoreText, Idea, Piece, Subject, utcnow
 
 log = logging.getLogger("rudcon.pieces")
 
@@ -139,11 +139,16 @@ def _iso(moment) -> str | None:
     return moment.isoformat(timespec="seconds") + "Z" if moment else None
 
 
+_AS_WORDS = {DRAFT: "A draft", APPROVED: "An approved", PUBLISHED: "A published"}
+
+
 def _must_be(piece: Piece, status: str, doing: str) -> None:
     if piece.status != status:
         hint = " Move it back to draft first." if piece.status == APPROVED else ""
         raise RudconError(
-            f"An {piece.status} Piece cannot be {doing}.{hint}", code="wrong_status", status=409
+            f"{_AS_WORDS.get(piece.status, 'This')} Piece cannot be {doing}.{hint}",
+            code="wrong_status",
+            status=409,
         )
 
 
@@ -252,15 +257,16 @@ async def draft(piece_id: int, note: str = "") -> None:
         core_text, core_revision = core.text, core.revision
 
     purpose = f"{'redraft' if note else 'draft'} {fmt.key}"
+    keys = ", ".join(f'"{k}"' for k in _model_keys(fmt))
     answer = await language.complete("adapt", asked, purpose=purpose, json_mode=True)
+    repaired = False
     try:
         fields = parse_draft(fmt, answer.text)
     except ValueError as problem:
+        repaired = True
         # One repair attempt (docs/SPEC.md, section 9, rule 5).
         log.info("draft of piece %d unusable (%s); asking once more", piece_id, problem)
-        repair = prompt("adapt_repair").substitute(
-            problem=str(problem), keys=", ".join(f'"{k}"' for k in _model_keys(fmt))
-        )
+        repair = prompt("adapt_repair").substitute(problem=str(problem), keys=keys)
         again = asked + [
             {"role": "assistant", "content": answer.text},
             {"role": "user", "content": repair},
@@ -278,6 +284,23 @@ async def draft(piece_id: int, note: str = "") -> None:
                 retry=True,
                 action=("Open Models", "/models"),
             ) from still
+
+    # Models often overshoot a limit by a few characters. One request to shorten it, unless
+    # the one repair attempt was already used; a draft still over is kept for the Author.
+    too_long = [] if repaired else lengths.over_limits(fmt, fields)
+    if too_long:
+        log.info("draft of piece %d over a limit; asking once to shorten it", piece_id)
+        shorten = prompt("adapt_shorten").substitute(problem=" ".join(too_long), keys=keys)
+        again = asked + [
+            {"role": "assistant", "content": answer.text},
+            {"role": "user", "content": shorten},
+        ]
+        try:
+            shorter = await language.complete("adapt", again, purpose=f"{purpose} (shorten)",
+                                              json_mode=True)  # fmt: skip
+            fields, answer = parse_draft(fmt, shorter.text), shorter
+        except (ValueError, RudconError) as failed:
+            log.info("shortening the draft of piece %d failed (%s); keeping it", piece_id, failed)
 
     with session_scope() as db:
         piece = db.get(Piece, piece_id)
@@ -399,8 +422,16 @@ def publish(piece: Piece, url: str) -> None:
     _must_be(piece, APPROVED, "marked published")
     channel, fmt = channel_format(piece)
     piece.url = published_address(channel, fmt, url)
-    piece.status = "published"
+    piece.status = PUBLISHED
     piece.published_at = utcnow()
+    piece.updated_at = utcnow()
+
+
+def change_address(piece: Piece, url: str) -> None:
+    """Correct the address of a published Piece; its numbers are matched through it."""
+    _must_be(piece, PUBLISHED, "given a corrected address")
+    channel, fmt = channel_format(piece)
+    piece.url = published_address(channel, fmt, url)
     piece.updated_at = utcnow()
 
 

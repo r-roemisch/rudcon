@@ -1943,6 +1943,130 @@ code {
   overflow-wrap: anywhere;
 }
 
+/* ── Archive ───────────────────────────────────────────────────────────────────────── */
+
+.archive-filter {
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-top: 2rem;
+}
+
+.archive-filter .channel-dot {
+  display: inline-block;
+  margin-right: 0.4rem;
+  vertical-align: 0.05em;
+}
+
+.archive-words-only {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.archive-words-only p {
+  margin: 0;
+}
+
+.archive-groups {
+  display: grid;
+  max-width: 50rem;
+  margin-top: 1.5rem;
+}
+
+/* Each Idea is one entry, ruled off from the next. */
+.archive-idea {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem 0 1.75rem;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: calc(var(--topbar-height) + 1rem);
+}
+
+.archive-idea-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.archive-idea-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: -0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.archive-idea-facts a {
+  color: var(--ink);
+}
+
+.archive-pieces {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-piece {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.archive-piece-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.archive-address,
+.archive-text {
+  margin: 0;
+  padding-left: 1.45rem;
+}
+
+.archive-address {
+  overflow-wrap: anywhere;
+}
+
+.archive-address .link-button {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.archive-piece .publish-form {
+  padding-left: 1.45rem;
+}
+
+.archive-text summary,
+.archive-core summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.archive-text .writing-block,
+.archive-core .writing-block {
+  margin-top: 0.5rem;
+}
+
+.archive-core .writing-block {
+  max-height: 28rem;
+  overflow-y: auto;
+}
+
+.archive-core summary .hint {
+  display: inline;
+  margin-left: 0.35rem;
+  font-weight: 400;
+}
+
+.hit-archive {
+  color: var(--muted);
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

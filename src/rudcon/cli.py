@@ -8,7 +8,7 @@ import os
 import socket
 import sys
 
-from rudcon import db, frontend, logs
+from rudcon import archive, db, frontend, logs
 from rudcon.config import get_settings
 from rudcon.llm import catalogue
 
@@ -67,6 +67,7 @@ def serve(port: int | None, dev: bool) -> int:
 
     log_path = logs.setup(settings)
     db.migrate()
+    archive.index_missing()
     if not dev and frontend.FRONTEND_DIR.is_dir() and frontend.needs_build():
         try:
             frontend.build()

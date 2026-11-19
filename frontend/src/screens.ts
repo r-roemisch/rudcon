@@ -6,7 +6,7 @@
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
 // The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
-export const BUILT_THROUGH_STEP = 7;
+export const BUILT_THROUGH_STEP = 8;
 
 export interface PlannedStep {
   step: number;
@@ -108,7 +108,11 @@ export const ARCHIVE: Screen = {
   path: "/archive",
   name: "Archive",
   purpose: "Your published Pieces, grouped by Idea, each with its Core text.",
-  steps: [{ step: 8, what: "Keep published Pieces and find them again" }],
+  steps: [
+    { step: 9, what: "YouTube's numbers beside each Short and Livestream" },
+    { step: 10, what: "X's numbers beside each post, once the X Connection is on" },
+  ],
+  note: "The Website and LinkedIn have no Connection yet, so their Pieces show no numbers.",
   stop: true,
 };
 

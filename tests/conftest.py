@@ -15,7 +15,7 @@ from rudcon import db, logs
 from rudcon.config import get_settings
 from rudcon.knowledge.fetch import FetchDoor, get_door
 from rudcon.llm import catalogue, embeddings, openrouter
-from tests.fakes import ConceptEmbedder, FakeWeb
+from tests.fakes import ConceptEmbedder, FakeOpenRouter, FakeWeb, adapter
 
 BASE_URL = "http://127.0.0.1:8000"
 OWN_ORIGIN = "http://127.0.0.1:8000"
@@ -102,3 +102,16 @@ def app(migrated, door):
 def client(app) -> Iterator[TestClient]:
     with TestClient(app, base_url=BASE_URL, raise_server_exceptions=False) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def model(with_key, monkeypatch: pytest.MonkeyPatch):
+    """Install a stand-in OpenRouter for chat: `model()` drafts any Format; `model(a, b)`
+    answers with a, then b."""
+
+    def install(*answers) -> FakeOpenRouter:
+        fake = FakeOpenRouter({"/v1/chat/completions": list(answers) or [adapter]})
+        monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
+        return fake
+
+    return install

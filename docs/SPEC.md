@@ -459,6 +459,13 @@ The Author has not confirmed these. Strike any that are wrong.
 40. Adaptation rules left empty, or equal to Rudcon's default, mean the default. (Step 7)
 41. A published address must be on the Channel's own site (x.com or twitter.com; youtube.com or youtu.be; linkedin.com). The Website takes any web address until the site is live. (Step 7)
 42. One Voice guide serves all Channels. Without one, the Model is told to write plainly. (Step 7)
+43. The Archive's texts belong to no one Subject: every Subject's search finds them, alongside that Subject's documents. They count as the Author's own texts. (Step 8)
+44. What goes into the search for a published Piece is the text the Model wrote and the Author fine-tuned. For a Blog post that is its title and summary; its text is found through the Core text, which is taken in once. (Step 8)
+45. The Core text is taken into the search again each time a Piece is published from it, so the search follows the version last published from, not every later edit. (Step 8)
+46. Publishing also makes the new texts searchable by meaning at once, a call to the embedding Model, as adding a document does. If that fails, publishing still succeeds; the Archive shows why and offers to try again. (Step 8)
+47. A published Piece's address can be corrected in the Archive, with the same check against its Channel. Nothing else of a published Piece can be changed. (Step 8)
+48. The Archive lists Ideas newest first, by the last Piece published, whatever the Idea's own status. (Step 8)
+49. A fresh draft over a limit gets one request to shorten it. It counts as the one repair attempt, so a draft that was already repaired is not also shortened. A draft still over is kept for the Author to trim. (Step 8, found while checking the route with the real Model)
 
 ## 17. Confirmed on 19 November 2026
 

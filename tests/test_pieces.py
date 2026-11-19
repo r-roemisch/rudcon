@@ -4,64 +4,24 @@ the Markdown file of a Blog post, and the Adaptation rules. OpenRouter is faked.
 from __future__ import annotations
 
 import json
-import re
 
-import httpx2 as httpx
 import pytest
 from sqlalchemy import select
 
 from rudcon import lengths
 from rudcon.db import session_scope
-from rudcon.llm import openrouter
 from rudcon.tables import Piece
-from tests.fakes import FakeOpenRouter, chat_answer
+from tests.fakes import DRAFTS, adapter, chat_answer
 
 CORE = (
     "An AI agent leaks data when three things meet: it reads your private data, it reads "
     "text from strangers, and it can send things out. Any two are fine. Remove one."
 )
 
-DRAFTS = {
-    "Blog post": {"title": "Why AI agents leak data", "summary": "Three things together make an "
-                  "agent leak. Take one away."},
-    "X post": {"text": "An AI agent leaks data when it reads your data, reads strangers' text, "
-               "and can send things out. Take one away."},
-    "X thread": {"posts": ["Your AI agent can leak your data. Here is when.",
-                           "It reads your private data.",
-                           "It reads text from strangers, and it can send things out."]},
-    "Short": {"hook": "Your AI agent can leak your data.", "script": "Three things. Your data. "
-              "Strangers' text. A way out. Remove one.", "title": "How AI agents leak data",
-              "description": "Three ingredients, and how to remove one."},
-    "Livestream": {"title": "Agent security, live", "description": "What makes agents leak.",
-                   "run_of_show": "0:00 Welcome\n0:05 The three things\n0:20 Questions"},
-    "LinkedIn post": {"text": "AI agents leak data in one situation.\n\nThree things meet. "
-                      "Remove one."},
-}  # fmt: skip
-
 TARGETS = [
     ("website", "blog_post"), ("x", "x_post"), ("x", "x_thread"),
     ("youtube", "short"), ("youtube", "livestream"), ("linkedin", "linkedin_post"),
 ]  # fmt: skip
-
-
-def format_asked(request: httpx.Request) -> str:
-    system = json.loads(request.content)["messages"][0]["content"]
-    return re.search(r"^Format: (.+)$", system, re.M).group(1)
-
-
-def adapter(request: httpx.Request) -> httpx.Response:
-    """A stand-in Model that drafts whatever Format it is asked for."""
-    return chat_answer(json.dumps(DRAFTS[format_asked(request)]), tokens_in=400, tokens_out=80)
-
-
-@pytest.fixture
-def model(with_key, monkeypatch):
-    def install(*answers) -> FakeOpenRouter:
-        fake = FakeOpenRouter({"/v1/chat/completions": list(answers) or [adapter]})
-        monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
-        return fake
-
-    return install
 
 
 def _finished(client, text: str = CORE) -> int:
@@ -170,6 +130,40 @@ def test_two_unusable_answers_leave_the_piece_waiting(client, model):
     assert '"text" is missing or empty' in error["message"]
     assert error["action"]["to"] == "/models"
     assert client.get(f"/api/pieces/{piece['id']}").json()["drafted"] is False
+
+
+def test_a_draft_over_its_limit_is_shortened_once(client, model):
+    long, short = json.dumps({"text": "x" * 300}), json.dumps({"text": "Short and sharp."})
+    fake = model(chat_answer(long), chat_answer(short))
+    piece = _drafted(client, "x", "x_post")
+    assert piece["fields"]["text"] == "Short and sharp."
+    assert piece["problems"] == []
+    asked = fake.bodies()[1]["messages"]
+    assert len(fake.bodies()) == 2
+    assert asked[-2] == {"role": "assistant", "content": long}
+    assert "is 300 characters as X counts them; the limit is 280." in asked[-1]["content"]
+
+
+def test_a_draft_still_over_its_limit_is_kept_for_the_author(client, model):
+    longer = json.dumps({"text": "y" * 290})
+    fake = model(chat_answer(json.dumps({"text": "x" * 300})), chat_answer(longer))
+    piece = _drafted(client, "x", "x_post")
+    assert len(fake.bodies()) == 2
+    assert piece["drafted"] is True and piece["fields"]["text"] == "y" * 290
+    assert piece["problems"] == ["The post is 290 characters as X counts them; the limit is 280."]
+
+
+def test_an_unusable_shortening_keeps_the_first_draft(client, model):
+    model(chat_answer(json.dumps({"text": "x" * 300})), chat_answer("I cannot shorten this."))
+    piece = _drafted(client, "x", "x_post")
+    assert piece["fields"]["text"] == "x" * 300
+
+
+def test_a_repaired_draft_is_not_also_shortened(client, model):
+    fake = model(chat_answer("Not JSON."), chat_answer(json.dumps({"text": "x" * 300})))
+    piece = _drafted(client, "x", "x_post")
+    assert len(fake.bodies()) == 2  # one extra request at most
+    assert piece["fields"]["text"] == "x" * 300
 
 
 def test_drafting_without_the_key_says_so(client):

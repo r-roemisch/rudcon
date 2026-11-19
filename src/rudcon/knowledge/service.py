@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from sqlalchemy import Integer, cast, func, select, text
 from sqlalchemy.orm import Session
 
+from rudcon.channels import find_format
 from rudcon.config import get_settings
 from rudcon.db import session_scope, vec_available
 from rudcon.errors import RudconError
@@ -28,7 +30,7 @@ from rudcon.knowledge.reading import Reading
 from rudcon.knowledge.text import content_hash
 from rudcon.llm import embeddings
 from rudcon.llm.openrouter import NoKey
-from rudcon.tables import MINE, Document, Passage, Subject
+from rudcon.tables import MINE, CoreText, Document, Idea, Passage, Piece, Subject
 
 log = logging.getLogger("rudcon.knowledge")
 
@@ -151,8 +153,12 @@ async def add_document(
     return document_id, await make_searchable([document_id])
 
 
-async def make_searchable(document_ids: list[int]) -> Meaning:
-    """Give vectors to these documents' passages that have none."""
+async def embed_passages(
+    pick: Callable[[Session], list[tuple[int, str, str]]], *, purpose: str
+) -> str:
+    """Give vectors to the passages `pick` chooses. Returns why it could not, or "".
+
+    Shared by the Knowledge base and the Archive."""
     reason = meaning_unavailable()
     embedder = None
     if not reason:
@@ -161,36 +167,41 @@ async def make_searchable(document_ids: list[int]) -> Meaning:
         except RudconError as error:
             reason = error.message
     if embedder is None:
-        _settle(document_ids, reason)
-        return Meaning(False, reason)
+        return reason
 
     with session_scope() as db:
         state = index.vector_state(db)
         if state and state.get("model") != embedder.model:
             # Vectors of two Models cannot be compared: the meaning index starts again, and
-            # every document waits to be made searchable with the new Model.
+            # every passage waits to be made searchable with the new Model.
             log.info(
                 "the embedding Model is now %s; the meaning index starts again", embedder.model
             )
             index.reset_vectors(db)
-        rows = index.unembedded(db, source_kind=index.DOCUMENT, source_ids=document_ids)
+        rows = pick(db)
     for start in range(0, len(rows), BATCH):
         batch = rows[start : start + BATCH]
         inputs = [index.embedding_input(text_, heading) for _id, text_, heading in batch]
         try:
-            vectors = await embedder.embed(inputs, purpose="knowledge base")
+            vectors = await embedder.embed(inputs, purpose=purpose)
         except RudconError as error:
-            _settle(document_ids, error.message)
-            return Meaning(False, error.message)
+            return error.message
         except Exception:
-            log.exception("making documents searchable by meaning failed")
-            reason = "Search by meaning failed unexpectedly. The details are in Rudcon's log."
-            _settle(document_ids, reason)
-            return Meaning(False, reason)
+            log.exception("making passages searchable by meaning failed")
+            return "Search by meaning failed unexpectedly. The details are in Rudcon's log."
         with session_scope() as db:
             index.store_vectors(db, embedder.model, batch, vectors)
-    _settle(document_ids, "")
-    return Meaning(True)
+    return ""
+
+
+async def make_searchable(document_ids: list[int]) -> Meaning:
+    """Give vectors to these documents' passages that have none."""
+    reason = await embed_passages(
+        lambda db: index.unembedded(db, source_kind=index.DOCUMENT, source_ids=document_ids),
+        purpose="knowledge base",
+    )
+    _settle(document_ids, reason)
+    return Meaning(not reason, reason)
 
 
 def _settle(document_ids: list[int], reason: str) -> None:
@@ -345,10 +356,55 @@ def document_with_text(document_id: int) -> dict:
 # ── Search ────────────────────────────────────────────────────────────────────────────
 
 
+def _source(db: Session, passage: Passage) -> dict | None:
+    """What a found passage belongs to: a document, or a text in the Archive. None when
+    that is gone."""
+    if passage.source_kind == index.DOCUMENT:
+        document = db.get(Document, passage.source_id)
+        if document is None:
+            return None
+        return {
+            "kind": "document",
+            "document_id": document.id,
+            "idea_id": None,
+            "title": document.title,
+            "where": "",
+            "origin": document.origin,
+            "url": document.url,
+        }
+    if passage.source_kind == index.PIECE:
+        piece = db.get(Piece, passage.source_id)
+        idea = db.get(Idea, piece.idea_id) if piece else None
+        found = find_format(piece.channel, piece.format) if piece else None
+        if piece is None or idea is None or found is None:
+            return None
+        channel, fmt = found
+        where = f"{channel.name}, {fmt.name}"
+        url = piece.url or ""
+    elif passage.source_kind == index.CORE_TEXT:
+        core = db.get(CoreText, passage.source_id)
+        idea = db.get(Idea, core.idea_id) if core else None
+        if idea is None:
+            return None
+        where, url = "Core text", ""
+    else:
+        return None
+    return {
+        "kind": passage.source_kind,
+        "document_id": None,
+        "idea_id": idea.id,
+        "title": idea.title,
+        "where": where,
+        "origin": MINE,
+        "url": url,
+    }
+
+
 async def search(
     subject_id: int, query: str, *, mine: bool | None, limit: int = 20
 ) -> SearchResult:
-    """Search one Subject's Knowledge base by words, and by meaning where it can."""
+    """Search one Subject's Knowledge base, and the Archive with it, by words, and by
+    meaning where it can."""
     query = " ".join(query.split())[:500]
     with session_scope() as db:
         subject_or_404(db, subject_id)
@@ -384,16 +440,13 @@ async def search(
     with session_scope() as db:
         for hit in hits:
             passage = db.get(Passage, hit.passage_id)
-            document = db.get(Document, hit.source_id) if passage else None
-            if passage is None or document is None:
+            found = _source(db, passage) if passage else None
+            if found is None:
                 continue
             described.append(
                 {
+                    **found,
                     "passage_id": passage.id,
-                    "document_id": document.id,
-                    "title": document.title,
-                    "origin": document.origin,
-                    "url": document.url,
                     "heading": passage.heading,
                     "page": passage.page,
                     "snippet": hit.snippet,

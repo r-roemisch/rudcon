@@ -44,15 +44,20 @@ def count(text: str, unit: str) -> int:
 UNIT_WORDS = {X_CHARS: "characters as X counts them", CHARS: "characters", WORDS: "words"}
 
 
+def _too_long(part: Part, value: str, label: str) -> str | None:
+    if part.limit is None:
+        return None
+    length = count(value, part.unit)
+    if length > part.limit:
+        return f"{label} is {length:,} {UNIT_WORDS[part.unit]}; the limit is {part.limit:,}."
+    return None
+
+
 def _part_problems(part: Part, value, label: str) -> list[str]:
     if not isinstance(value, str) or not value.strip():
         return [f"{label} is empty."] if part.required else []
-    if part.limit is None:
-        return []
-    length = count(value, part.unit)
-    if length > part.limit:
-        return [f"{label} is {length:,} {UNIT_WORDS[part.unit]}; the limit is {part.limit:,}."]
-    return []
+    found = _too_long(part, value, label)
+    return [found] if found else []
 
 
 def problems(fmt: Format, fields: dict) -> list[str]:
@@ -74,6 +79,28 @@ def problems(fmt: Format, fields: dict) -> list[str]:
                 found.append(f"{part.name} is not set.")
         else:
             found += _part_problems(part, value, f"The {part.name.lower()}")
+    return found
+
+
+def over_limits(fmt: Format, fields: dict) -> list[str]:
+    """Only the problems a shorter draft would fix: parts, and threads, over a limit."""
+    found: list[str] = []
+    for part in fmt.parts:
+        value = fields.get(part.key)
+        if part.kind == "posts":
+            posts = (
+                [p for p in value if isinstance(p, str) and p.strip()]
+                if isinstance(value, list)
+                else []
+            )
+            if fmt.max_posts and len(posts) > fmt.max_posts:
+                found.append(f"A {fmt.name} can have at most {fmt.max_posts} posts.")
+            labelled = [(post, f"Post {n}") for n, post in enumerate(posts, start=1)]
+        elif isinstance(value, str) and value.strip():
+            labelled = [(value, f"The {part.name.lower()}")]
+        else:
+            labelled = []
+        found += [p for p in (_too_long(part, v, label) for v, label in labelled) if p]
     return found
 
 

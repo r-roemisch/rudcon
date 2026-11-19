@@ -4,6 +4,10 @@ Search by words uses SQLite FTS5 (ranked by BM25) over each passage and the titl
 headings it sits under; it works from the first document on and needs no key. Search by
 meaning compares vectors in a sqlite-vec table in the same file. `fuse` merges the two by
 reciprocal rank. Lifted from the first Rudcon and narrowed to Subjects.
+
+The Archive's texts sit in the same index under a place of their own, ARCHIVE, instead of
+a Subject: the Author's published work belongs to no one Subject, so every Subject's search
+takes it in (docs/SPEC.md, section 6.7).
 """
 
 from __future__ import annotations
@@ -24,6 +28,10 @@ from rudcon.tables import Passage
 log = logging.getLogger("rudcon.index")
 
 DOCUMENT = "document"
+CORE_TEXT = "core_text"  # an archived Idea's Core text
+PIECE = "piece"  # a published Piece
+# Where the Archive's passages sit instead of a Subject. Subjects are numbered from 1.
+ARCHIVE = 0
 VEC_TABLE = "passage_vec"
 VECTORS_KEY = "vectors"
 # Snippet delimiters. They are control characters that cleaned text never contains, so the
@@ -146,6 +154,16 @@ def unembedded(
     return [(row.id, row.text, row.heading) for row in rows]
 
 
+def unembedded_in(db: Session, subject_id: int) -> list[tuple[int, str, str]]:
+    """(passage id, text, heading) of every passage in one place that has no vector."""
+    rows = db.execute(
+        select(Passage.id, Passage.text, Passage.heading)
+        .where(Passage.subject_id == subject_id, Passage.embedded.is_(False))
+        .order_by(Passage.id)
+    ).all()
+    return [(row.id, row.text, row.heading) for row in rows]
+
+
 def embedding_input(text_: str, heading: str) -> str:
     """What is turned into a vector: the passage, under its headings."""
     return f"{heading}\n{text_}" if heading else text_
@@ -250,7 +268,8 @@ def _match_expression(query: str, joiner: str) -> str:
 def word_search(
     db: Session, query: str, *, subject_id: int, mine: bool | None = None, limit: int = 20
 ) -> list[Hit]:
-    """Passages with all the query's words, or failing that any of them, best first."""
+    """Passages with all the query's words, or failing that any of them, best first. A
+    Subject's search takes in the Archive too."""
     condition = "" if mine is None else "AND p.mine = :mine "
     for joiner in (" ", " OR "):
         expression = _match_expression(query, joiner)
@@ -262,7 +281,7 @@ def word_search(
                 "snippet(passage_fts, 0, :open, :close, '…', 32) AS snippet, "
                 "bm25(passage_fts, 1.0, 0.5) AS rank "
                 "FROM passage_fts JOIN passage p ON p.id = passage_fts.rowid "
-                "WHERE passage_fts MATCH :expr AND p.subject_id = :subject "
+                "WHERE passage_fts MATCH :expr AND p.subject_id IN (:subject, :archive) "
                 + condition
                 + "ORDER BY rank LIMIT :limit"
             ),
@@ -271,6 +290,7 @@ def word_search(
                 "open": MARK_OPEN,
                 "close": MARK_CLOSE,
                 "subject": subject_id,
+                "archive": ARCHIVE,
                 "mine": int(bool(mine)),
                 "limit": limit,
             },
@@ -293,12 +313,12 @@ def meaning_search(
     mine: bool | None = None,
     limit: int = 20,
 ) -> list[Hit]:
-    """The passages closest in meaning to the query vector. Empty when the meaning index
-    was built with another Model, or has none."""
+    """The passages closest in meaning to the query vector, in the Subject and the Archive.
+    Empty when the meaning index was built with another Model, or has none."""
     state = vector_state(db)
     if state is None or state.get("model") != model or state.get("dimensions") != len(vector):
         return []
-    conditions = ["embedding MATCH :vector", "k = :k", "subject_id = :subject"]
+    conditions = ["embedding MATCH :vector", "k = :k", "subject_id IN (:subject, :archive)"]
     if mine is not None:
         conditions.append("mine = :mine")
     rows = db.execute(
@@ -307,6 +327,7 @@ def meaning_search(
             "vector": sqlite_vec.serialize_float32(vector),
             "k": min(MAX_NEIGHBOURS, limit),
             "subject": subject_id,
+            "archive": ARCHIVE,
             "mine": int(bool(mine)),
         },
     ).all()

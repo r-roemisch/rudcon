@@ -8,7 +8,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from rudcon import pieces, settings_store
+from rudcon import archive, pieces, settings_store
 from rudcon.channels import BY_KEY, find_format, format_data
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
@@ -140,9 +140,21 @@ def export(piece_id: int, db: Database) -> dict:
 
 
 @router.post("/pieces/{piece_id}/publish")
-def publish(piece_id: int, body: Publish, db: Database) -> dict:
+async def publish(piece_id: int, body: Publish) -> dict:
+    """Mark a Piece published: it enters the Archive, and the search index with it."""
+    with session_scope() as db:
+        piece = pieces.piece_or_404(db, piece_id)
+        pieces.publish(piece, body.url)
+        archive.index_published(db, piece)
+    await archive.make_searchable()  # never fails the publishing
+    with session_scope() as db:
+        return pieces.view(db, pieces.piece_or_404(db, piece_id))
+
+
+@router.put("/pieces/{piece_id}/address")
+def change_address(piece_id: int, body: Publish, db: Database) -> dict:
     piece = pieces.piece_or_404(db, piece_id)
-    pieces.publish(piece, body.url)
+    pieces.change_address(piece, body.url)
     return pieces.view(db, piece)
 
 

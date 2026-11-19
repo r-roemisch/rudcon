@@ -47,7 +47,13 @@ export interface Added {
 
 export interface Hit {
   passage_id: number;
-  document_id: number;
+  // A document of the Knowledge base, or a text in the Archive: a published Piece or the
+  // Core text it was made from.
+  kind: "document" | "piece" | "core_text";
+  document_id: number | null;
+  idea_id: number | null;
+  // For the Archive: "X, X post" or "Core text".
+  where: string;
   title: string;
   origin: Origin;
   url: string;

@@ -46,6 +46,7 @@ export function ChannelPage({ screen }: { screen: Screen }) {
   const page = useLoad(() => readChannel(key), [key]);
   const location = useLocation();
   const ready = page.state.status === "ready";
+  const [published, setPublished] = useState<Piece | null>(null);
 
   // A link from the Content Workshop names one Piece: bring it into view once loaded.
   useEffect(() => {
@@ -100,6 +101,15 @@ export function ChannelPage({ screen }: { screen: Screen }) {
           )}
         </section>
 
+        {published ? (
+          <div className="notice notice-done" role="status">
+            <p>
+              {published.format_name} from “{published.idea_title}” is published. It is in the{" "}
+              <Link to={`/archive#idea-${published.idea_id}`}>Archive</Link> now.
+            </p>
+          </div>
+        ) : null}
+
         <section className="section" aria-labelledby="waiting-heading">
           <h2 id="waiting-heading" className="section-title">
             Waiting for Hand-off <span className="count">{data.waiting.length}</span>
@@ -121,6 +131,10 @@ export function ChannelPage({ screen }: { screen: Screen }) {
                     format={formats.get(piece.format)!}
                     blogFolder={data.blog_folder}
                     onChanged={page.reload}
+                    onPublished={(piece) => {
+                      setPublished(piece);
+                      page.reload();
+                    }}
                   />
                 ))}
               </div>
@@ -668,11 +682,13 @@ function HandoffCard({
   format,
   blogFolder,
   onChanged,
+  onPublished,
 }: {
   piece: Piece;
   format: Format;
   blogFolder: string;
   onChanged: () => void;
+  onPublished: (piece: Piece) => void;
 }) {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"writing" | "publishing" | "back" | null>(null);
@@ -695,8 +711,7 @@ function HandoffCard({
   const publish = (event: FormEvent) => {
     event.preventDefault();
     void run("publishing", async () => {
-      await publishPiece(piece.id, url);
-      onChanged();
+      onPublished(await publishPiece(piece.id, url));
     });
   };
 
@@ -808,7 +823,9 @@ function HandoffCard({
             Mark published
           </button>
         </div>
-        <p className="hint">Paste the address of the published {piece.format_name} once it is live. It then moves to the Archive.</p>
+        <p className="hint">
+          Paste the address of the published {piece.format_name} once it is live. It then moves to the Archive.
+        </p>
       </form>
 
       <div className="piece-actions">
