@@ -34,8 +34,12 @@
   --field-border: light-dark(#9aa5b1, #4a5866);
   --highlight: light-dark(#fbe7a1, #5a4a14);
   --well: light-dark(#f4f6f8, #18202a);
+  --warn: light-dark(#9a6200, #e3a740);
+  --warn-bg: light-dark(#fcf4e4, #2f2614);
 
   --font: "Overpass Variable", "Overpass", system-ui, sans-serif;
+  /* The Author's own writing is set in a reading face; the tool's words stay in Overpass. */
+  --writing: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --rail: 2rem;
   --rail-x: 1rem;
   --sidebar-width: 16.5rem;
@@ -1372,6 +1376,211 @@ mark {
 
 .idea-editor > .notice {
   margin: 0.9rem 0 0;
+}
+
+/* ── Content Workshop ──────────────────────────────────────────────────────────────── */
+
+.workshop-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.workshop-link:hover .idea-title {
+  text-decoration: underline;
+}
+
+.core-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.1rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.status-pill {
+  padding: 0.1rem 0.55rem 0;
+  border-radius: 0.35rem;
+  background: var(--hover);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.status-finished {
+  background: var(--done-bg);
+  color: var(--done);
+}
+
+.save-state {
+  font-weight: 600;
+}
+
+.save-saved {
+  color: var(--done);
+}
+
+.save-failed,
+.save-conflict {
+  color: var(--alert);
+}
+
+.save-reason {
+  font-weight: 400;
+}
+
+.idea-brief {
+  max-width: 68ch;
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+
+.idea-brief summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.idea-brief-note {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+}
+
+.notice-warn {
+  border-left: 4px solid var(--warn);
+  background: var(--warn-bg);
+  margin: 1.25rem 0 0;
+}
+
+.core-editor {
+  display: block;
+  width: 100%;
+  max-width: 72ch;
+  min-height: 26rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.4rem;
+  field-sizing: content;
+  border: 1.5px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--writing);
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.core-editor:focus-visible {
+  border-color: var(--ink);
+  outline: none;
+}
+
+.finish-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 72ch;
+  margin-top: 1.25rem;
+}
+
+.finish-bar .hint {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+.finish-bar .notice {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.send-panel {
+  max-width: 52rem;
+  margin-top: 2.25rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.send-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.send-channel {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.send-channel legend {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.send-channel label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.send-channel input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.channel-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--channel);
+}
+
+.piece-list {
+  max-width: 52rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piece-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.piece-row:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.piece-name {
+  font-weight: 650;
+}
+
+.piece-state {
+  flex: 1 1 14rem;
+  color: var(--muted);
+}
+
+.piece-older {
+  display: block;
+  color: var(--warn);
+  font-weight: 600;
 }
 
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */

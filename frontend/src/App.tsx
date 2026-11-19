@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router";
 
 import { Shell } from "./components/Shell";
+import { CoreTextPage } from "./pages/CoreTextPage";
 import { DocumentView } from "./pages/DocumentView";
 import { IdeasPage } from "./pages/Ideas";
 import { KnowledgeBasePage } from "./pages/KnowledgeBase";
@@ -8,16 +9,19 @@ import { ModelsPage } from "./pages/Models";
 import { NoSuchScreen } from "./pages/NoSuchScreen";
 import { NotBuilt } from "./pages/NotBuilt";
 import { SettingsPage } from "./pages/Settings";
-import { ALL_SCREENS, IDEAS, KNOWLEDGE, MODELS, SETTINGS } from "./screens";
+import { WorkshopPage } from "./pages/Workshop";
+import { ALL_SCREENS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, WORKSHOP } from "./screens";
 
 // Screens with a page of their own; every other screen says it is not built yet.
-const BUILT = new Set([IDEAS.path, KNOWLEDGE.path, SETTINGS.path, MODELS.path]);
+const BUILT = new Set([IDEAS.path, WORKSHOP.path, KNOWLEDGE.path, SETTINGS.path, MODELS.path]);
 
 export function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
         <Route path="ideas" element={<IdeasPage />} />
+        <Route path="workshop" element={<WorkshopPage />} />
+        <Route path="workshop/:ideaId" element={<CoreTextPage />} />
         <Route path="knowledge" element={<KnowledgeBasePage />} />
         <Route path="knowledge/:subjectId" element={<KnowledgeBasePage />} />
         <Route path="knowledge/documents/:documentId" element={<DocumentView />} />

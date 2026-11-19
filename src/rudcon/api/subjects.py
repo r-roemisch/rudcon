@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon.db import get_db
+from rudcon.db import Database
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import subject_or_404
 from rudcon.tables import Document, Subject
@@ -51,7 +51,7 @@ def _checked_name(db: Session, name: str, *, besides: int | None = None) -> str:
 
 
 @router.get("")
-def list_subjects(db: Session = Depends(get_db)) -> list[dict]:
+def list_subjects(db: Database) -> list[dict]:
     counts = dict(
         db.execute(select(Document.subject_id, func.count()).group_by(Document.subject_id)).all()
     )
@@ -60,7 +60,7 @@ def list_subjects(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def add_subject(body: SubjectIn, db: Session = Depends(get_db)) -> dict:
+def add_subject(body: SubjectIn, db: Database) -> dict:
     subject = Subject(name=_checked_name(db, body.name), description=body.description.strip())
     db.add(subject)
     db.flush()
@@ -68,7 +68,7 @@ def add_subject(body: SubjectIn, db: Session = Depends(get_db)) -> dict:
 
 
 @router.patch("/{subject_id}")
-def change_subject(subject_id: int, body: SubjectChange, db: Session = Depends(get_db)) -> dict:
+def change_subject(subject_id: int, body: SubjectChange, db: Database) -> dict:
     subject = subject_or_404(db, subject_id)
     if body.name is not None:
         subject.name = _checked_name(db, body.name, besides=subject.id)
@@ -78,7 +78,7 @@ def change_subject(subject_id: int, body: SubjectChange, db: Session = Depends(g
 
 
 @router.delete("/{subject_id}", status_code=204)
-def remove_subject(subject_id: int, db: Session = Depends(get_db)) -> Response:
+def remove_subject(subject_id: int, db: Database) -> Response:
     subject = subject_or_404(db, subject_id)
     documents = _documents(db, subject.id)
     if documents:

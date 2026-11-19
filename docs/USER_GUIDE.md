@@ -198,3 +198,35 @@ Click an Idea to open it. There you can:
 - **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting.
 
 Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
+
+## The Content Workshop
+
+The Content Workshop is where you write the Core text of an Idea: the whole thought, in your words, as long or as short as it deserves. Every Piece for every Channel is made from it.
+
+### Starting
+
+On the **Ideas** screen, open an Idea and press **Write the Core text**. Rudcon opens it in the Workshop. From then on the Idea shows **Open in the Workshop** instead, and it can be closed but no longer discarded.
+
+**Content Workshop** in the sidebar lists your open Ideas that have a Core text, under **In work** and **Finished**.
+
+### Writing
+
+Write in the large box. Above it you see whether the Core text is in work or finished, its Subject, how many words it has, and whether it is saved:
+
+- **Saved:** the server has your text.
+- **Not saved yet / Saving…:** Rudcon saves a moment after you stop typing. Ctrl+S (Cmd+S on a Mac) saves at once.
+- **Not saved: …** The server did not answer. Your text is kept in this browser and Rudcon tries again every few seconds.
+
+If you close the page before a save got through, Rudcon keeps the text in this browser. The next time you open the Core text it says so; press **Restore it** to put it back, or **Discard it**.
+
+If the same Core text was changed in another window, Rudcon refuses to write over it and asks which to keep: **Keep this version**, or **Load the latest text instead**.
+
+**The Idea's note and links** sit folded above the text, for reference.
+
+### Finishing and sending
+
+When the Core text says what you want it to say, press **Finish the Core text**. You can still change it afterwards.
+
+A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send**. Send the same Format again for a second Piece.
+
+**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to check it. Drafting the Pieces arrives in step 7.

@@ -4,20 +4,19 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 
 from rudcon import __version__
-from rudcon.db import get_db
+from rudcon.db import Database
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger("rudcon.screens")
 
 
 @router.get("/health")
-def health(db: Session = Depends(get_db)) -> dict:
+def health(db: Database) -> dict:
     """Answers when the server is up and its database can be read."""
     db.execute(text("SELECT 1"))
     return {"status": "ok", "version": __version__}

@@ -6,7 +6,9 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -107,6 +109,13 @@ def get_db() -> Iterator[Session]:
     """FastAPI dependency: one transaction per request."""
     with session_scope() as session:
         yield session
+
+
+# The database for an API route. scope="function" commits when the route's function ends,
+# before its answer is sent. FastAPI's default ("request") commits after the answer, and a
+# request sent the moment that answer arrives could then read the database as it was
+# before the change: a reload would show the old state, and two quick saves would clash.
+Database = Annotated[Session, Depends(get_db, scope="function")]
 
 
 def _alembic_config():

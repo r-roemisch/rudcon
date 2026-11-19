@@ -3,14 +3,14 @@ Model check."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from rudcon import settings_store, spending
 from rudcon.config import get_settings
-from rudcon.db import get_db
+from rudcon.db import Database
 from rudcon.knowledge import index
 from rudcon.llm import check, tasks
 from rudcon.llm.catalogue import load
@@ -74,7 +74,7 @@ def _spending(db: Session) -> dict:
 
 
 @router.get("/models")
-def models_page(db: Session = Depends(get_db)) -> dict:
+def models_page(db: Database) -> dict:
     catalogue = load()
     usage = _usage(db)
     checks = check.last_results()
@@ -122,7 +122,7 @@ def models_page(db: Session = Depends(get_db)) -> dict:
 
 
 @router.patch("/models/tasks/{key}")
-def change_task(key: str, body: TaskChange, db: Session = Depends(get_db)) -> dict:
+def change_task(key: str, body: TaskChange, db: Database) -> dict:
     before = tasks.setting(db, key)
     after = tasks.change(
         db,
@@ -144,7 +144,7 @@ def change_task(key: str, body: TaskChange, db: Session = Depends(get_db)) -> di
 
 
 @router.put("/spending/cap")
-def change_cap(body: CapChange, db: Session = Depends(get_db)) -> dict:
+def change_cap(body: CapChange, db: Database) -> dict:
     settings_store.put(db, spending.CAP_KEY, round(body.cap_usd, 2))
     return _spending(db)
 

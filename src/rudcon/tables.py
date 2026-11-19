@@ -145,6 +145,54 @@ class IdeaLink(Base):
     idea: Mapped[Idea] = relationship(back_populates="links")
 
 
+IN_WORK = "in_work"
+FINISHED = "finished"
+
+
+class CoreText(Base):
+    """The polished, Channel-neutral text of an Idea, written by the Author (CONTEXT.md).
+
+    `revision` goes up with every saved change, so a Piece can tell whether the Core text
+    has changed since it was made from it.
+    """
+
+    __tablename__ = "core_text"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idea_id: Mapped[int] = mapped_column(
+        ForeignKey("idea.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default=IN_WORK)
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+DRAFT = "draft"
+APPROVED = "approved"
+PUBLISHED = "published"
+
+
+class Piece(Base):
+    """One publishable unit: a Core text adapted for one Channel in one Format."""
+
+    __tablename__ = "piece"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idea_id: Mapped[int] = mapped_column(ForeignKey("idea.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(20), index=True)
+    format: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default=DRAFT, index=True)
+    # Empty until a Model has drafted it (step 7 of docs/PLAN.md).
+    text: Mapped[str] = mapped_column(Text, default="")
+    # The Core text's revision it was made from.
+    made_from_revision: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Passage(Base):
     """A stretch of text small enough to search and to quote.
 

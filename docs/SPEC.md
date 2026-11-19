@@ -71,9 +71,9 @@ The sidebar has eight entries. The pipeline comes first and reads from top to bo
 
 ### 4.3 Content Workshop
 
-A list of Ideas in work. Opening one shows:
+A list of open Ideas with a Core text, in work or finished. An Idea comes in from the Ideas screen with **Write the Core text**. Opening one shows:
 
-- **The Core text** in an editor that saves by itself.
+- **The Core text** in an editor that saves by itself, a moment after typing stops. Until the server confirms a save, the text is also kept in the browser and offered back if it never arrived. A save written on an older version than the stored one (from another window) is refused, and the Author chooses which version to keep.
 - **The chat** with one Model per message (section 6.4).
 - **The Council** (section 6.5).
 - **Finish:** runs the Judge with the text Criteria the Author ticked, shows the Verdict, and lets the Author tick the Channels and Formats to send the Core text to. The Author decides whether to send it; the Verdict does not.
@@ -445,6 +445,10 @@ The Author has not confirmed these. Strike any that are wrong.
 26. An Idea may belong to one Subject, chosen when capturing (the last choice is remembered in the browser) or later. Removing a Subject keeps its Ideas, without a Subject. (Step 5)
 27. A web address written into the capture line becomes one of the Idea's links. An Idea has at most 10 links. (Step 5)
 28. A closed Idea can be reopened. A discarded Idea can be restored, or deleted for good after a confirmation; only a discarded Idea can be deleted. (Step 5)
+29. A finished Core text stays finished when it is changed; there is no way back to "in work". (Step 6)
+30. Sending a finished Core text makes one Piece per ticked Format at once; the same Format can be sent again for a second Piece. A Piece that is still a draft can be withdrawn. (Step 6)
+31. The Workshop lists open Ideas only; an Idea closed with its Core text leaves the Workshop. (Step 6)
+32. The Core text is written in a reading typeface (Source Serif 4); the tool's own words stay in Overpass. (Step 6)
 
 ## 17. Confirmed on 19 November 2026
 

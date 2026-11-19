@@ -1,4 +1,5 @@
 import { type FormEvent, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
@@ -17,6 +18,7 @@ import {
 import { addedOn, listSubjects, safeHref, sourceLabel, type Subject } from "../knowledge";
 import { IDEAS } from "../screens";
 import { useLoad } from "../useLoad";
+import { startCoreText } from "../workshop";
 
 // Ideas: capture one in a line, then keep, close or discard it (docs/SPEC.md, section 4.2).
 
@@ -267,6 +269,7 @@ function IdeaItem({
 }) {
   const facts = [
     subjectName || "No Subject",
+    idea.core_text === "in_work" ? "Core text in work" : idea.core_text === "finished" ? "Core text finished" : "",
     idea.links.length === 1 ? "1 link" : idea.links.length > 1 ? `${idea.links.length} links` : "",
     `captured ${addedOn(idea.created_at)}`,
   ].filter(Boolean);
@@ -302,6 +305,7 @@ function IdeaEditor({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const navigate = useNavigate();
 
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -309,6 +313,18 @@ function IdeaEditor({
     try {
       await work();
       onChanged();
+    } catch (caught) {
+      setError(asApiError(caught));
+      setBusy(false);
+    }
+  };
+
+  const write = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startCoreText(idea.id);
+      navigate(`/workshop/${idea.id}`);
     } catch (caught) {
       setError(asApiError(caught));
       setBusy(false);
@@ -436,12 +452,23 @@ function IdeaEditor({
       <div className="idea-moves">
         {idea.status === "open" ? (
           <>
+            {idea.core_text === null ? (
+              <button type="button" className="button button-small" disabled={busy} onClick={() => void write()}>
+                Write the Core text
+              </button>
+            ) : (
+              <Link className="button button-small" to={`/workshop/${idea.id}`}>
+                Open in the Workshop
+              </Link>
+            )}
             <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("closed")}>
               Close the Idea
             </button>
-            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("discarded")}>
-              Discard
-            </button>
+            {idea.core_text === null ? (
+              <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("discarded")}>
+                Discard
+              </button>
+            ) : null}
           </>
         ) : null}
         {idea.status === "closed" ? (

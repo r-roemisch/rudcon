@@ -17,6 +17,8 @@ export interface Idea {
   subject_id: number | null;
   status: IdeaStatus;
   links: IdeaLink[];
+  // The Core text's status, or null when the Idea has none yet.
+  core_text: "in_work" | "finished" | null;
   created_at: string;
   updated_at: string;
 }

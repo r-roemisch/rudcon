@@ -9,15 +9,24 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon.db import get_db
+from rudcon.db import Database
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound, subject_or_404
-from rudcon.tables import CLOSED, DISCARDED, IDEA_STATUSES, OPEN, Idea, IdeaLink, utcnow
+from rudcon.tables import (
+    CLOSED,
+    DISCARDED,
+    IDEA_STATUSES,
+    OPEN,
+    CoreText,
+    Idea,
+    IdeaLink,
+    utcnow,
+)
 
 router = APIRouter(prefix="/api/ideas")
 
@@ -105,7 +114,13 @@ def idea_or_404(db: Session, idea_id: int) -> Idea:
     return idea
 
 
-def view(idea: Idea) -> dict:
+def _core_status(db: Session, idea_id: int) -> str | None:
+    return db.scalar(select(CoreText.status).where(CoreText.idea_id == idea_id))
+
+
+def view(idea: Idea, core_status: str | None = None) -> dict:
+    """An Idea as the screens see it. `core_status` is its Core text's status, or None when
+    it has none yet."""
     return {
         "id": idea.id,
         "title": idea.title,
@@ -113,15 +128,14 @@ def view(idea: Idea) -> dict:
         "subject_id": idea.subject_id,
         "status": idea.status,
         "links": [{"url": link.url, "title": link.title} for link in idea.links],
+        "core_text": core_status,
         "created_at": idea.created_at.isoformat(timespec="seconds") + "Z",
         "updated_at": idea.updated_at.isoformat(timespec="seconds") + "Z",
     }
 
 
 @router.get("")
-def list_ideas(
-    status: str = OPEN, subject_id: int | None = None, db: Session = Depends(get_db)
-) -> dict:
+def list_ideas(db: Database, status: str = OPEN, subject_id: int | None = None) -> dict:
     if status not in IDEA_STATUSES:
         raise _invalid(f"Status is one of {', '.join(IDEA_STATUSES)}.")
     query = select(Idea).where(Idea.status == status)
@@ -131,11 +145,12 @@ def list_ideas(
         counting = counting.where(Idea.subject_id == subject_id)
     ideas = db.scalars(query.order_by(Idea.updated_at.desc(), Idea.id.desc())).all()
     counts = {key: 0 for key in IDEA_STATUSES} | dict(db.execute(counting).all())
-    return {"ideas": [view(idea) for idea in ideas], "counts": counts}
+    cores = dict(db.execute(select(CoreText.idea_id, CoreText.status)).all())
+    return {"ideas": [view(idea, cores.get(idea.id)) for idea in ideas], "counts": counts}
 
 
 @router.post("", status_code=201)
-def capture(body: IdeaIn, db: Session = Depends(get_db)) -> dict:
+def capture(body: IdeaIn, db: Database) -> dict:
     """Capture an Idea. Web addresses written into the title become links."""
     found = [LinkIn(url=url) for url in _URL.findall(body.title)]
     if found:
@@ -152,11 +167,11 @@ def capture(body: IdeaIn, db: Session = Depends(get_db)) -> dict:
     )
     db.add(idea)
     db.flush()
-    return view(idea)
+    return view(idea, None)
 
 
 @router.patch("/{idea_id}")
-def change(idea_id: int, body: IdeaChange, db: Session = Depends(get_db)) -> dict:
+def change(idea_id: int, body: IdeaChange, db: Database) -> dict:
     idea = idea_or_404(db, idea_id)
     given = body.model_fields_set
     if "title" in given and body.title is not None:
@@ -177,14 +192,20 @@ def change(idea_id: int, body: IdeaChange, db: Session = Depends(get_db)) -> dic
                 code="wrong_status",
                 status=409,
             )
+        if body.status == DISCARDED and _core_status(db, idea.id) is not None:
+            raise RudconError(
+                "This Idea has a Core text, so it cannot be discarded. Close it instead.",
+                code="wrong_status",
+                status=409,
+            )
         idea.status = body.status
     idea.updated_at = utcnow()
     db.flush()
-    return view(idea)
+    return view(idea, _core_status(db, idea.id))
 
 
 @router.delete("/{idea_id}", status_code=204)
-def delete(idea_id: int, db: Session = Depends(get_db)) -> Response:
+def delete(idea_id: int, db: Database) -> Response:
     idea = idea_or_404(db, idea_id)
     if idea.status != DISCARDED:
         raise RudconError(

@@ -1,0 +1,241 @@
+"""The Content Workshop: an Idea's Core text, written, finished and sent to Channels.
+
+The Core text is saved as the Author types (docs/SPEC.md, section 9, rule 1). Each save
+names the revision it was written on; if the text has changed since (in another window),
+the save is refused instead of overwriting it. Sending a finished Core text to Channels
+makes one Piece per Format chosen; a Model drafts them from step 7 on.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from rudcon import channels
+from rudcon.api.ideas import idea_or_404
+from rudcon.api.ideas import view as idea_view
+from rudcon.db import Database
+from rudcon.errors import RudconError
+from rudcon.knowledge.service import NotFound
+from rudcon.tables import (
+    DRAFT,
+    FINISHED,
+    IN_WORK,
+    OPEN,
+    CoreText,
+    Idea,
+    Piece,
+    utcnow,
+)
+
+router = APIRouter(prefix="/api")
+
+MAX_CORE_CHARS = 500_000
+
+
+class Save(BaseModel):
+    text: str = Field(max_length=MAX_CORE_CHARS)
+    base_revision: int
+
+
+class Target(BaseModel):
+    channel: str = Field(max_length=20)
+    format: str = Field(max_length=30)
+
+
+class Send(BaseModel):
+    targets: list[Target] = Field(max_length=20)
+
+
+def words(text: str) -> int:
+    return len(text.split())
+
+
+def _iso(moment) -> str | None:
+    return moment.isoformat(timespec="seconds") + "Z" if moment else None
+
+
+def core_view(core: CoreText) -> dict:
+    return {
+        "text": core.text,
+        "status": core.status,
+        "revision": core.revision,
+        "words": words(core.text),
+        "updated_at": _iso(core.updated_at),
+        "finished_at": _iso(core.finished_at),
+    }
+
+
+def piece_view(piece: Piece, core: CoreText | None) -> dict:
+    found = channels.find_format(piece.channel, piece.format)
+    return {
+        "id": piece.id,
+        "idea_id": piece.idea_id,
+        "channel": piece.channel,
+        "channel_name": found[0].name if found else piece.channel,
+        "format": piece.format,
+        "format_name": found[1].name if found else piece.format,
+        "status": piece.status,
+        "drafted": bool(piece.text.strip()),
+        "older_than_core_text": core is not None and piece.made_from_revision < core.revision,
+        "created_at": _iso(piece.created_at),
+    }
+
+
+def core_or_404(db: Session, idea_id: int) -> CoreText:
+    core = db.scalar(select(CoreText).where(CoreText.idea_id == idea_id))
+    if core is None:
+        raise NotFound("This Idea has no Core text yet. Start one from the Ideas screen.")
+    return core
+
+
+def _detail(db: Session, idea: Idea, core: CoreText) -> dict:
+    pieces = db.scalars(select(Piece).where(Piece.idea_id == idea.id).order_by(Piece.id)).all()
+    return {
+        "idea": idea_view(idea, core.status),
+        "core": core_view(core),
+        "pieces": [piece_view(piece, core) for piece in pieces],
+        "channels": channels.as_data(),
+    }
+
+
+@router.get("/workshop")
+def workshop(db: Database) -> list[dict]:
+    """Open Ideas that have a Core text, most recently changed first."""
+    counts = dict(db.execute(select(Piece.idea_id, func.count()).group_by(Piece.idea_id)).all())
+    rows = db.execute(
+        select(Idea, CoreText)
+        .join(CoreText, CoreText.idea_id == Idea.id)
+        .where(Idea.status == OPEN)
+        .order_by(CoreText.updated_at.desc())
+    ).all()
+    return [
+        {
+            "idea_id": idea.id,
+            "title": idea.title,
+            "subject_id": idea.subject_id,
+            "status": core.status,
+            "words": words(core.text),
+            "updated_at": _iso(core.updated_at),
+            "pieces": int(counts.get(idea.id, 0)),
+        }
+        for idea, core in rows
+    ]
+
+
+@router.post("/ideas/{idea_id}/core-text")
+def start(idea_id: int, response: Response, db: Database) -> dict:
+    """Take an Idea into the Workshop. Starting twice opens the same Core text."""
+    idea = idea_or_404(db, idea_id)
+    core = db.scalar(select(CoreText).where(CoreText.idea_id == idea_id))
+    if core is None:
+        if idea.status != OPEN:
+            raise RudconError(
+                f"A {idea.status} Idea cannot go into the Workshop. "
+                + ("Reopen it first." if idea.status == "closed" else "Restore it first."),
+                code="wrong_status",
+                status=409,
+            )
+        core = CoreText(idea_id=idea_id, text="", status=IN_WORK, revision=0)
+        db.add(core)
+        db.flush()
+        response.status_code = 201
+    return _detail(db, idea, core)
+
+
+@router.get("/ideas/{idea_id}/core-text")
+def read(idea_id: int, db: Database) -> dict:
+    idea = idea_or_404(db, idea_id)
+    return _detail(db, idea, core_or_404(db, idea_id))
+
+
+@router.put("/ideas/{idea_id}/core-text")
+def save(idea_id: int, body: Save, db: Database) -> dict:
+    """Save the Core text as written on `base_revision`. A save based on an older revision
+    is refused, so a text changed in another window is never overwritten."""
+    idea_or_404(db, idea_id)
+    core = core_or_404(db, idea_id)
+    if body.base_revision != core.revision:
+        raise RudconError(
+            "The Core text was changed in another window since this one loaded it. Load the "
+            "latest text before writing on; what you typed here is still on this page.",
+            code="conflict",
+            status=409,
+        )
+    if body.text != core.text:
+        core.text = body.text
+        core.revision += 1
+        core.updated_at = utcnow()
+    return {
+        "revision": core.revision,
+        "words": words(core.text),
+        "updated_at": _iso(core.updated_at),
+    }
+
+
+@router.post("/ideas/{idea_id}/core-text/finish")
+def finish(idea_id: int, db: Database) -> dict:
+    idea = idea_or_404(db, idea_id)
+    core = core_or_404(db, idea_id)
+    if not core.text.strip():
+        raise RudconError(
+            "There is nothing to finish yet. Write the Core text first.",
+            code="empty",
+            status=409,
+        )
+    if core.status != FINISHED:
+        core.status = FINISHED
+        core.finished_at = utcnow()
+    return _detail(db, idea, core)
+
+
+@router.post("/ideas/{idea_id}/pieces", status_code=201)
+def send(idea_id: int, body: Send, db: Database) -> dict:
+    """Send a finished Core text to Channels: one Piece per Format chosen."""
+    idea = idea_or_404(db, idea_id)
+    core = core_or_404(db, idea_id)
+    if core.status != FINISHED:
+        raise RudconError(
+            "Finish the Core text before sending it to Channels.", code="not_finished", status=409
+        )
+    if idea.status != OPEN:
+        raise RudconError("Reopen the Idea before sending more.", code="wrong_status", status=409)
+    if not body.targets:
+        raise RudconError("Tick at least one Format to send the Core text to.",
+                          code="invalid_input", status=422)  # fmt: skip
+    for target in body.targets:
+        if channels.find_format(target.channel, target.format) is None:
+            raise RudconError(
+                f"There is no Format {target.format!r} on {target.channel!r}.",
+                code="invalid_input",
+                status=422,
+            )
+    for target in body.targets:
+        db.add(
+            Piece(
+                idea_id=idea_id,
+                channel=target.channel,
+                format=target.format,
+                status=DRAFT,
+                text="",
+                made_from_revision=core.revision,
+            )
+        )
+    db.flush()
+    return _detail(db, idea, core)
+
+
+@router.delete("/pieces/{piece_id}", status_code=204)
+def withdraw(piece_id: int, db: Database) -> Response:
+    """Take back a Piece sent by mistake. Only a draft can be withdrawn."""
+    piece = db.get(Piece, piece_id)
+    if piece is None:
+        raise NotFound("That Piece does not exist. It may have been withdrawn.")
+    if piece.status != DRAFT:
+        raise RudconError(
+            f"An {piece.status} Piece cannot be withdrawn.", code="wrong_status", status=409
+        )
+    db.delete(piece)
+    return Response(status_code=204)
