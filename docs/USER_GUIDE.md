@@ -44,6 +44,8 @@ Neither goes into version control. The log never contains keys or tokens: Rudcon
 | Rudcon will not listen on … | `RUDCON_HOST` in `.env` points beyond this machine. Remove that line. |
 | Rudcon's screens need building, and that needs Node.js | Install Node.js 22, then start Rudcon again. |
 
+Messages from the Knowledge base are listed in its own section below.
+
 ## Finding your way
 
 The sidebar is a map of the way content travels.
@@ -58,3 +60,66 @@ The switch at the bottom of the sidebar sets the colours: System follows your co
 On a narrow window, the sidebar folds away behind the Menu button.
 
 A screen that is not built yet says what it will be for and which steps of the plan build it.
+
+## Your Subjects
+
+Subjects are the fields you make content about. Rudcon starts with three: AI implementation for non-technical people, AI security, and AI development. Each has its own Knowledge base.
+
+Manage them in **Settings**, under Subjects:
+
+- **Add a Subject:** give it a name and, if you like, a sentence on what it covers.
+- **Edit:** change the name or what it covers.
+- **Remove:** only an empty Subject can be removed. Remove its documents first.
+
+## The Knowledge base
+
+The Knowledge base holds what you have collected for each Subject: articles, papers, standards and your own notes. Later steps let the Models search it while they help you. For now you can fill it and search it yourself.
+
+Open **Knowledge base** in the sidebar. There is one tab per Subject, with the number of documents in it.
+
+### Adding a document
+
+Press **Add a document**, then choose what to add:
+
+- **Web page:** paste its address. Rudcon reads the page once and keeps its text, without menus and footers. A PDF on the web works the same way.
+- **File:** a PDF, a Markdown file (`.md`) or a text file (`.txt`), up to 25 MB.
+- **Note:** type or paste it. The title is optional; the first line is used otherwise.
+
+Each time, say **whose text it is**. Pages and files start as someone else's and notes as yours. Only your own texts will ever be used as examples of how you write. You can change it later in the document list.
+
+When it is added, Rudcon says whether the document can already be found by meaning. Search by words always works at once.
+
+Rudcon refuses, and adds nothing, when:
+
+| Rudcon says | What to do |
+|---|---|
+| … is on this machine or a private network | Rudcon only reads public web pages. Download the page and add it as a file instead. |
+| This is already in the … Knowledge base, as “…” | The same text is already there. Nothing to do. |
+| Rudcon takes PDF, Markdown (.md) and text (.txt) files | Save the document in one of these formats first. |
+| No text found in it. A scanned PDF has no text layer | Find a version with real text, or paste the text as a note. |
+| … has … characters of text; a Knowledge base document can have up to 2,000,000 | Split it into parts and add them one by one. |
+| … answered with an error (HTTP 404) | The address is wrong, or the page has moved. |
+
+### Searching
+
+Type a question or a few words and press **Search**. You can search all texts, only yours, or only other people's. Each passage found says how it was found:
+
+- **Found by words:** it contains your words, which are highlighted.
+- **Found by meaning:** it is about what you asked, even in other words.
+- **Found by words and meaning:** both.
+
+Search by meaning needs your OpenRouter key in `.env`. Without it, the page says that search works by words only.
+
+### Looking after the documents
+
+The list shows each document with whose text it is, its kind, when it was added, and how it can be found.
+
+- **Words only** means the document cannot be found by meaning yet. The reason is shown underneath. Press **Retry**, or **Make searchable by meaning** to do all of a Subject's documents at once.
+- **A document's title** opens a page with the text Rudcon took from it, so you can check that the right text was read. You can rename it there.
+- **Remove** asks once more, then removes the document, everything searchable in it, and its file.
+
+### What it costs, and what leaves your machine
+
+Making a document searchable by meaning sends its text once, through OpenRouter, to the embedding Model, OpenAI's text-embedding-3-small. A 64-page PDF costs about a twentieth of a cent. Each search by meaning sends your question the same way, for far less. Every call is counted toward the monthly cap.
+
+The originals of files and PDFs are kept in `data/documents`. Web pages are kept as text only.

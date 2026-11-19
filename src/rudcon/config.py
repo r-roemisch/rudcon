@@ -28,7 +28,19 @@ class Settings(BaseSettings):
     dev: bool = False
 
     openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     spending_cap_usd: float = Field(25.0, ge=0)
+
+    # Search by meaning. The price is used only when OpenRouter reports no cost for a call.
+    embedding_model: str = "openai/text-embedding-3-small"
+    embedding_price_per_mtok: float = Field(0.02, ge=0)
+
+    # Limits on what the Knowledge base takes in.
+    fetch_max_bytes: int = 25_000_000
+    fetch_timeout: float = 20.0
+    fetch_max_redirects: int = 5
+    upload_max_bytes: int = 25_000_000
+    document_max_chars: int = 2_000_000
 
     # The built screens. Empty means frontend/dist in the repository.
     frontend_dist: Path | None = None
@@ -44,6 +56,15 @@ class Settings(BaseSettings):
     @property
     def dist_dir(self) -> Path:
         return self.frontend_dist or PROJECT_ROOT / "frontend" / "dist"
+
+    @property
+    def documents_dir(self) -> Path:
+        """Where the original files of Knowledge base documents are kept."""
+        return self.data_dir / "documents"
+
+    @property
+    def openrouter_key(self) -> str:
+        return self.openrouter_api_key.get_secret_value().strip()
 
     def secret_values(self) -> list[str]:
         """Every secret this installation holds, so the log can leave them out."""

@@ -1,0 +1,388 @@
+"""Adding, marking, removing and searching documents in a Subject's Knowledge base.
+
+A document is never half-added (docs/SPEC.md, section 9, rule 13):
+
+1. It is read first, outside the database. If that fails, nothing is added.
+2. The document, its original file and its passages go in together, in one transaction.
+   If any part fails, none of it stays. From then on it can be found by its words.
+3. Only then is it made searchable by meaning. If that fails, the document stays, records
+   why, and the Author can try again. Nothing tries again on its own, because a Model is
+   called only when the Author asks (docs/SPEC.md, rule 6).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from sqlalchemy import Integer, cast, func, select, text
+from sqlalchemy.orm import Session
+
+from rudcon.config import get_settings
+from rudcon.db import session_scope, vec_available
+from rudcon.errors import RudconError
+from rudcon.knowledge import index
+from rudcon.knowledge.reading import Reading
+from rudcon.knowledge.text import content_hash
+from rudcon.llm import embeddings
+from rudcon.llm.openrouter import NoKey
+from rudcon.tables import MINE, Document, Passage, Subject
+
+log = logging.getLogger("rudcon.knowledge")
+
+# Passages per embedding call: about 15,000 tokens, well inside every provider's limits.
+BATCH = 64
+
+
+class NotFound(RudconError):
+    status = 404
+    code = "not_found"
+
+
+@dataclass(slots=True)
+class Meaning:
+    """Whether a document can be found by meaning, and if not, why."""
+
+    ready: bool
+    reason: str = ""
+
+
+@dataclass(slots=True)
+class SearchResult:
+    hits: list[dict] = field(default_factory=list)
+    # Why the search was by words only, when it was. Empty when meaning was used too.
+    words_only_because: str = ""
+
+
+def subject_or_404(db: Session, subject_id: int) -> Subject:
+    subject = db.get(Subject, subject_id)
+    if subject is None:
+        raise NotFound("That Subject does not exist. It may have been removed.")
+    return subject
+
+
+def document_or_404(db: Session, document_id: int) -> Document:
+    document = db.get(Document, document_id)
+    if document is None:
+        raise NotFound("That document is not in the Knowledge base. It may have been removed.")
+    return document
+
+
+def meaning_unavailable() -> str:
+    """Why search by meaning cannot work at all right now, or "" when it can."""
+    if not vec_available():
+        return (
+            "This installation cannot store vectors (the sqlite-vec extension did not load), "
+            "so search works by words only."
+        )
+    if not get_settings().openrouter_key:
+        return NoKey("Search by meaning").message
+    return ""
+
+
+def _safe_name(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", Path(name).name).strip("-.")[:100] or "file"
+
+
+# ── Adding ────────────────────────────────────────────────────────────────────────────
+
+
+async def add_document(
+    subject_id: int, reading: Reading, *, kind: str, origin: str
+) -> tuple[int, Meaning]:
+    """Add what was read to a Subject's Knowledge base. Returns the document's id and
+    whether it can be found by meaning yet."""
+    documents_dir = get_settings().documents_dir
+    written: Path | None = None
+    try:
+        with session_scope() as db:
+            subject = subject_or_404(db, subject_id)
+            digest = content_hash(reading.text)
+            same = db.scalar(
+                select(Document).where(
+                    Document.subject_id == subject_id, Document.content_hash == digest
+                )
+            )
+            if same is not None:
+                raise RudconError(
+                    f"This is already in the {subject.name} Knowledge base, as “{same.title}”.",
+                    code="duplicate",
+                    status=409,
+                )
+            document = Document(
+                subject_id=subject_id,
+                kind=kind,
+                media_type=reading.media_type,
+                title=reading.title.strip()[:300] or "Untitled",
+                origin=origin,
+                url=reading.url[:2000],
+                filename=reading.filename[:300],
+                stored_path="",
+                text=reading.text,
+                content_hash=digest,
+                page_count=reading.page_count,
+                meaning_error="",
+            )
+            db.add(document)
+            db.flush()
+            if reading.original is not None:
+                relative = Path(str(subject_id)) / f"{document.id}-{_safe_name(reading.filename)}"
+                written = documents_dir / relative
+                written.parent.mkdir(parents=True, exist_ok=True)
+                written.write_bytes(reading.original)
+                document.stored_path = relative.as_posix()
+            index.index_passages(
+                db,
+                source_kind=index.DOCUMENT,
+                source_id=document.id,
+                subject_id=subject_id,
+                mine=origin == MINE,
+                title=document.title,
+                drafts=reading.drafts,
+            )
+            document_id = document.id
+    except BaseException:
+        if written is not None:
+            written.unlink(missing_ok=True)
+        raise
+    log.info("added document %d to subject %d (%s)", document_id, subject_id, kind)
+    return document_id, await make_searchable([document_id])
+
+
+async def make_searchable(document_ids: list[int]) -> Meaning:
+    """Give vectors to these documents' passages that have none."""
+    reason = meaning_unavailable()
+    embedder = None
+    if not reason:
+        try:
+            embedder = embeddings.get_embedder()
+        except RudconError as error:
+            reason = error.message
+    if embedder is None:
+        _settle(document_ids, reason)
+        return Meaning(False, reason)
+
+    with session_scope() as db:
+        state = index.vector_state(db)
+        if state and state.get("model") != embedder.model:
+            # Vectors of two Models cannot be compared: the meaning index starts again, and
+            # every document waits to be made searchable with the new Model.
+            log.info(
+                "the embedding Model is now %s; the meaning index starts again", embedder.model
+            )
+            index.reset_vectors(db)
+        rows = index.unembedded(db, source_kind=index.DOCUMENT, source_ids=document_ids)
+    for start in range(0, len(rows), BATCH):
+        batch = rows[start : start + BATCH]
+        inputs = [index.embedding_input(text_, heading) for _id, text_, heading in batch]
+        try:
+            vectors = await embedder.embed(inputs, purpose="knowledge base")
+        except RudconError as error:
+            _settle(document_ids, error.message)
+            return Meaning(False, error.message)
+        except Exception:
+            log.exception("making documents searchable by meaning failed")
+            reason = "Search by meaning failed unexpectedly. The details are in Rudcon's log."
+            _settle(document_ids, reason)
+            return Meaning(False, reason)
+        with session_scope() as db:
+            index.store_vectors(db, embedder.model, batch, vectors)
+    _settle(document_ids, "")
+    return Meaning(True)
+
+
+def _settle(document_ids: list[int], reason: str) -> None:
+    """Record, per document, why it is not yet searchable by meaning, or clear it."""
+    with session_scope() as db:
+        for document_id in document_ids:
+            document = db.get(Document, document_id)
+            if document is None:
+                continue
+            total, embedded = index.counts(db, index.DOCUMENT, document_id)
+            missing = total > 0 and embedded < total
+            document.meaning_error = (
+                (reason or "Not yet searchable by meaning.")[:300] if missing else ""
+            )
+
+
+async def make_subject_searchable(subject_id: int) -> Meaning:
+    with session_scope() as db:
+        subject_or_404(db, subject_id)
+        ids = list(db.scalars(select(Document.id).where(Document.subject_id == subject_id)))
+    return await make_searchable(ids)
+
+
+async def make_document_searchable(document_id: int) -> Meaning:
+    with session_scope() as db:
+        document_or_404(db, document_id)
+    return await make_searchable([document_id])
+
+
+# ── Changing and removing ─────────────────────────────────────────────────────────────
+
+
+def update_document(document_id: int, *, title: str | None, origin: str | None) -> None:
+    with session_scope() as db:
+        document = document_or_404(db, document_id)
+        if origin is not None and origin != document.origin:
+            document.origin = origin
+            index.set_mine(db, index.DOCUMENT, document_id, origin == MINE)
+        if title is not None and title.strip() and title.strip() != document.title:
+            document.title = title.strip()[:300]
+            # The word index finds a passage by its document's title too.
+            passages = db.execute(
+                select(Passage.id, Passage.heading).where(
+                    Passage.source_kind == index.DOCUMENT, Passage.source_id == document_id
+                )
+            ).all()
+            for passage in passages:
+                db.execute(
+                    text("UPDATE passage_fts SET context = :context WHERE rowid = :id"),
+                    {"context": f"{document.title} {passage.heading}".strip(), "id": passage.id},
+                )
+
+
+def remove_document(document_id: int) -> None:
+    documents_dir = get_settings().documents_dir.resolve()
+    with session_scope() as db:
+        document = document_or_404(db, document_id)
+        stored = document.stored_path
+        index.remove_passages(db, index.DOCUMENT, document_id)
+        db.delete(document)
+    if stored:
+        original = (documents_dir / stored).resolve()
+        if original.is_relative_to(documents_dir):
+            original.unlink(missing_ok=True)
+    log.info("removed document %d", document_id)
+
+
+# ── Reading back ──────────────────────────────────────────────────────────────────────
+
+
+def _summary(row, total: int, embedded: int) -> dict:
+    return {
+        "id": row.id,
+        "subject_id": row.subject_id,
+        "kind": row.kind,
+        "media_type": row.media_type,
+        "title": row.title,
+        "origin": row.origin,
+        "url": row.url,
+        "filename": row.filename,
+        "page_count": row.page_count,
+        "chars": int(row.chars or 0),
+        "passages": total,
+        "searchable_by_meaning": total > 0 and embedded == total,
+        "meaning_error": row.meaning_error if total > embedded else "",
+        "created_at": row.created_at.isoformat(timespec="seconds") + "Z",
+    }
+
+
+_SUMMARY_COLUMNS = (
+    Document.id, Document.subject_id, Document.kind, Document.media_type, Document.title,
+    Document.origin, Document.url, Document.filename, Document.page_count,
+    Document.meaning_error, Document.created_at, func.length(Document.text).label("chars"),
+)  # fmt: skip
+
+
+def list_documents(subject_id: int) -> list[dict]:
+    with session_scope() as db:
+        subject_or_404(db, subject_id)
+        counted = {
+            row.source_id: (int(row.total), int(row.embedded or 0))
+            for row in db.execute(
+                select(
+                    Passage.source_id,
+                    func.count().label("total"),
+                    func.sum(cast(Passage.embedded, Integer)).label("embedded"),
+                )
+                .where(Passage.source_kind == index.DOCUMENT, Passage.subject_id == subject_id)
+                .group_by(Passage.source_id)
+            )
+        }
+        rows = db.execute(
+            select(*_SUMMARY_COLUMNS)
+            .where(Document.subject_id == subject_id)
+            .order_by(Document.created_at.desc(), Document.id.desc())
+        ).all()
+        return [_summary(row, *counted.get(row.id, (0, 0))) for row in rows]
+
+
+def document_summary(document_id: int) -> dict:
+    with session_scope() as db:
+        row = db.execute(select(*_SUMMARY_COLUMNS).where(Document.id == document_id)).one_or_none()
+        if row is None:
+            raise NotFound("That document is not in the Knowledge base. It may have been removed.")
+        return _summary(row, *index.counts(db, index.DOCUMENT, document_id))
+
+
+def document_with_text(document_id: int) -> dict:
+    summary = document_summary(document_id)
+    with session_scope() as db:
+        document = document_or_404(db, document_id)
+        summary["text"] = document.text
+        summary["subject_name"] = document.subject.name
+    return summary
+
+
+# ── Search ────────────────────────────────────────────────────────────────────────────
+
+
+async def search(
+    subject_id: int, query: str, *, mine: bool | None, limit: int = 20
+) -> SearchResult:
+    """Search one Subject's Knowledge base by words, and by meaning where it can."""
+    query = " ".join(query.split())[:500]
+    with session_scope() as db:
+        subject_or_404(db, subject_id)
+        if not query:
+            return SearchResult()
+        words = index.word_search(db, query, subject_id=subject_id, mine=mine, limit=limit)
+        state = index.vector_state(db)
+
+    because = meaning_unavailable()
+    meaning: list[index.Hit] = []
+    if not because and state is None:
+        because = "No document is searchable by meaning yet."
+    if not because:
+        try:
+            embedder = embeddings.get_embedder()
+            if state.get("model") != embedder.model:
+                because = (
+                    "The embedding Model has changed since the documents were made searchable "
+                    "by meaning. Make them searchable again on this page."
+                )
+            else:
+                [vector] = await embedder.embed([query], purpose="search")
+                with session_scope() as db:
+                    meaning = index.meaning_search(
+                        db, vector, model=embedder.model, subject_id=subject_id, mine=mine,
+                        limit=min(limit, 10),
+                    )  # fmt: skip
+        except RudconError as error:
+            because = error.message
+
+    hits = index.fuse(words, meaning, limit=limit)
+    described = []
+    with session_scope() as db:
+        for hit in hits:
+            passage = db.get(Passage, hit.passage_id)
+            document = db.get(Document, hit.source_id) if passage else None
+            if passage is None or document is None:
+                continue
+            described.append(
+                {
+                    "passage_id": passage.id,
+                    "document_id": document.id,
+                    "title": document.title,
+                    "origin": document.origin,
+                    "url": document.url,
+                    "heading": passage.heading,
+                    "page": passage.page,
+                    "snippet": hit.snippet,
+                    "found_by": sorted(hit.found_by),
+                }
+            )
+    return SearchResult(hits=described, words_only_because=because)

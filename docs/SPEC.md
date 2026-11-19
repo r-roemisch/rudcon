@@ -114,7 +114,7 @@ Published Pieces, grouped by Idea, each group together with its Core text. It ca
 
 ### 4.7 Knowledge base
 
-One Knowledge base per Subject. The page lists its documents and lets the Author add a file, a web page by URL or a note, mark each document as "mine" or "someone else's", and remove documents (section 6.7).
+One Knowledge base per Subject. The page lists its documents and lets the Author add a file, a web page by URL or a note, mark each document as "mine" or "someone else's", and remove documents (section 6.7). It also has a search box, so the Author can check what the Models will find. Each document opens on a page of its own, showing the text Rudcon took from it, where it can be renamed.
 
 ### 4.8 Settings
 
@@ -408,7 +408,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - The exact length limits per Format.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics.
 - Whether Langfuse still attaches to LangGraph the way the old tool did.
-- Whether embeddings work through OpenRouter. The old tool was built for them but never ran them against a real Model.
+- ~~Whether embeddings work through OpenRouter.~~ Confirmed in step 2 on 19 November 2026: they work, and OpenRouter reports what each call cost.
 
 ## 16. Filled in without discussion
 
@@ -431,6 +431,11 @@ The Author has not confirmed these. Strike any that are wrong.
 15. The sidebar has a colours switch with System, Light and Dark, remembered in the browser. (Step 1)
 16. Each Channel has its own colour, used in the sidebar and screen titles now and in statistics later: Website green, X amber, YouTube violet, LinkedIn blue. They deliberately do not copy the platforms' brand colours, and red is kept for errors. (Step 1)
 17. Rudcon refuses to start on any address other than this machine, rather than only warning. (Step 1)
+18. The same text cannot be added twice to one Subject; spacing and capitals are ignored when comparing. It may sit in two Subjects. (Step 2)
+19. The original of every file and every PDF read from the web is kept beside the database, in `data/documents`. Web pages are kept as text only. (Step 2)
+20. When the embedding Model changes, the meaning index starts again: every document can be found by words only until the Author makes it searchable by meaning again. (Step 2)
+21. Search by words leaves out common words such as "a", "into" and "its", unless the question has nothing else. (Step 2)
+22. A search shows at most 20 passages, of which at most 10 are found by meaning only. (Step 2)
 
 ## 17. Confirmed on 19 November 2026
 

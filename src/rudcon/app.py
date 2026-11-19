@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 
 from rudcon import __version__, errors, frontend, logs
-from rudcon.api import system
+from rudcon.api import knowledge, subjects, system
 from rudcon.config import Settings, get_settings
 from rudcon.security import LocalOnly, allowed_origins
 
@@ -23,6 +23,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     errors.install(app, log_file=str(settings.log_path.resolve()))
     app.include_router(system.router)
+    app.include_router(subjects.router)
+    app.include_router(knowledge.router)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)
     def no_such_api(rest: str) -> None:

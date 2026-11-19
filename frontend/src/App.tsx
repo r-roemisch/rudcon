@@ -1,15 +1,25 @@
 import { Route, Routes } from "react-router";
 
 import { Shell } from "./components/Shell";
+import { DocumentView } from "./pages/DocumentView";
+import { KnowledgeBasePage } from "./pages/KnowledgeBase";
 import { NoSuchScreen } from "./pages/NoSuchScreen";
 import { NotBuilt } from "./pages/NotBuilt";
-import { ALL_SCREENS } from "./screens";
+import { SettingsPage } from "./pages/Settings";
+import { ALL_SCREENS, KNOWLEDGE, SETTINGS } from "./screens";
+
+// Screens with a page of their own; every other screen says it is not built yet.
+const BUILT = new Set([KNOWLEDGE.path, SETTINGS.path]);
 
 export function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
-        {ALL_SCREENS.map((screen) =>
+        <Route path="knowledge" element={<KnowledgeBasePage />} />
+        <Route path="knowledge/:subjectId" element={<KnowledgeBasePage />} />
+        <Route path="knowledge/documents/:documentId" element={<DocumentView />} />
+        <Route path="settings" element={<SettingsPage />} />
+        {ALL_SCREENS.filter((screen) => !BUILT.has(screen.path)).map((screen) =>
           screen.path === "/" ? (
             <Route key="start" index element={<NotBuilt screen={screen} />} />
           ) : (

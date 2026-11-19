@@ -10,6 +10,11 @@ dependencies = [
     "sqlalchemy>=2.0",
     "alembic>=1.14",
     "pydantic-settings>=2.6",
+    # Outgoing HTTP: web pages for the Knowledge base, and OpenRouter.
+    "httpx2>=2.16",
+    "python-multipart>=0.0.20",
+    "pypdfium2>=5.15",
+    "sqlite-vec>=0.1.9",
 ]
 
 [project.scripts]
@@ -18,8 +23,7 @@ rudcon = "rudcon.cli:run"
 [dependency-groups]
 dev = [
     "pytest>=8.3",
-    # Starlette's test client; the successor of httpx, from the Pydantic team.
-    "httpx2>=2.16",
+    "pytest-asyncio>=0.24",
     "ruff>=0.8",
 ]
 
@@ -33,6 +37,8 @@ packages = ["src/rudcon"]
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

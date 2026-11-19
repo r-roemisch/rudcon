@@ -1,0 +1,89 @@
+"""Stand-ins for the outside world: a fake web and fake embedding Models."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable
+
+import httpx2 as httpx
+
+from rudcon.llm.openrouter import ModelError
+
+PUBLIC_IP = "93.184.216.34"
+PRIVATE_IP = "10.0.0.5"
+
+
+class FakeWeb:
+    """Canned answers per address, and a resolver that decides which hosts are private."""
+
+    def __init__(self) -> None:
+        self.pages: dict[str, httpx.Response | Callable[[httpx.Request], httpx.Response]] = {}
+        self.private_hosts: set[str] = set()
+        self.requests: list[str] = []
+        self.transport = httpx.MockTransport(self._handle)
+
+    def add(self, url: str, body: bytes | str = b"", status: int = 200, **headers: str) -> None:
+        content = body.encode() if isinstance(body, str) else body
+        self.pages[url] = httpx.Response(status, content=content, headers=headers)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        # The door connects to the vetted address and names the host in the Host header;
+        # the fake web is keyed by the address as a person would write it.
+        url = f"{request.url.scheme}://{request.headers['host']}{request.url.raw_path.decode()}"
+        self.requests.append(url)
+        page = self.pages.get(url)
+        if page is None:
+            return httpx.Response(404, content=b"not found")
+        return page(request) if callable(page) else page
+
+    async def resolve(self, host: str, port: int) -> list[str]:
+        return [PRIVATE_IP] if host in self.private_hosts else [PUBLIC_IP]
+
+
+class ConceptEmbedder:
+    """Vectors from a tiny vocabulary of concepts, so that words meaning the same thing land
+    close together and search by meaning can be tested without a real Model."""
+
+    CONCEPTS = {
+        "car": 0, "cars": 0, "automobile": 0, "automobiles": 0, "vehicle": 0, "vehicles": 0,
+        "injection": 1, "jailbreak": 1, "jailbreaks": 1, "manipulation": 1,
+        "budget": 2, "cost": 2, "costs": 2, "spending": 2,
+        "evaluation": 3, "benchmark": 3, "benchmarks": 3, "testing": 3,
+    }  # fmt: skip
+    DIMENSIONS = 8
+
+    def __init__(self, model: str = "test/concepts") -> None:
+        self.model = model
+        self.calls: list[tuple[str, int]] = []
+
+    async def embed(self, texts: list[str], *, purpose: str) -> list[list[float]]:
+        self.calls.append((purpose, len(texts)))
+        return [self.vector(text) for text in texts]
+
+    @classmethod
+    def vector(cls, text: str) -> list[float]:
+        vector = [0.0] * cls.DIMENSIONS
+        for word in re.findall(r"[a-z]+", text.lower()):
+            if word in cls.CONCEPTS:
+                vector[cls.CONCEPTS[word]] += 1.0
+        vector[-1] += 0.05  # every text has a direction
+        norm = math.sqrt(sum(v * v for v in vector))
+        return [v / norm for v in vector]
+
+
+class FailingEmbedder:
+    """An embedding Model that is down."""
+
+    model = "test/concepts"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def embed(self, texts: list[str], *, purpose: str) -> list[list[float]]:
+        self.calls += 1
+        raise ModelError(
+            "OpenRouter could not answer for test/concepts (HTTP 503). Try again later.",
+            code="provider_down",
+            retry=True,
+        )

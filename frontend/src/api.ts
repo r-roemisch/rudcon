@@ -29,16 +29,17 @@ export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const hasBody = options.body !== undefined;
+  const isForm = options.body instanceof FormData;
+  const isJson = options.body !== undefined && !isForm;
   let response: Response;
   try {
     response = await fetch(path, {
       method: options.method ?? "GET",
       headers: {
         Accept: "application/json",
-        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        ...(isJson ? { "Content-Type": "application/json" } : {}),
       },
-      body: hasBody ? JSON.stringify(options.body) : undefined,
+      body: isForm ? (options.body as FormData) : isJson ? JSON.stringify(options.body) : undefined,
     });
   } catch {
     throw new ApiError(

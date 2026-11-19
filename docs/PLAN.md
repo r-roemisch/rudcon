@@ -51,6 +51,7 @@ After phase B the whole route from Idea to Archive works by hand and with adapti
 | Step | State | Checked |
 |---|---|---|
 | 1 | Built and committed on 19 November 2026. | 65 backend tests; type check and build of the screens; the start command run with no `.env`; 14 requests against the running app; the menu, colours switch, keyboard focus, server-unreachable notice and unknown address driven in headless Chromium, with no browser errors |
+| 2 | Built and committed on 19 November 2026. | 157 backend tests; a real web page, a real 64-page PDF from the web, a Markdown file and a note added in the running app with the real OpenRouter key; real searches by words and by meaning; refusals of a private address and a duplicate; the ledger read back (16 calls, $0.0007); the Knowledge base, a document and Settings driven in headless Chromium at desktop and phone width, light and dark |
 
 ## What the Author needs to have ready
 
@@ -111,6 +112,7 @@ After phase B the whole route from Idea to Archive works by hand and with adapti
   5. A report of what was added and what could not be read, with the reason.
 - **Checked by:** a handful of searches per Subject that should find known passages.
 - **Note:** this step uses the tool exactly as the Author will later, when they add more documents themselves. Adding more later needs nothing new.
+- **Learned in step 2:** pick the page that holds the content itself. The OWASP project's overview page, for example, names none of the ten risks; its search finds nothing on prompt injection. The full document, often a PDF, is the one to add.
 
 ---
 

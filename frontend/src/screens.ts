@@ -114,10 +114,7 @@ export const KNOWLEDGE: Screen = {
   path: "/knowledge",
   name: "Knowledge base",
   purpose: "What you have collected for each Subject, for the Models to search.",
-  steps: [
-    { step: 2, what: "Add, mark, search and remove documents" },
-    { step: 3, what: "Starter documents for your three Subjects" },
-  ],
+  steps: [],
 };
 
 export const SETTINGS: Screen = {
@@ -125,7 +122,6 @@ export const SETTINGS: Screen = {
   name: "Settings",
   purpose: "Your Subjects, Voice guide, Criteria and Lessons.",
   steps: [
-    { step: 2, what: "Subjects" },
     { step: 7, what: "The Voice guide and the Blog post folder" },
     { step: 11, what: "Demo mode" },
     { step: 12, what: "Criteria" },

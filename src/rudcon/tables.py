@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> datetime:
@@ -49,3 +49,77 @@ class ModelCall(Base):
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str] = mapped_column(String(300), default="")
+
+
+class Subject(Base):
+    """A field the Author makes content about. Each has its own Knowledge base."""
+
+    __tablename__ = "subject"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    documents: Mapped[list[Document]] = relationship(back_populates="subject")
+
+
+# Whose text a document is. Only the Author's own text may ever serve as an example of how
+# the Author writes (docs/SPEC.md, section 6.7).
+MINE = "mine"
+SOMEONE_ELSE = "someone_else"
+ORIGINS = (MINE, SOMEONE_ELSE)
+
+
+class Document(Base):
+    """One item in a Subject's Knowledge base: a note, a file, or a web page."""
+
+    __tablename__ = "document"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    subject_id: Mapped[int] = mapped_column(
+        ForeignKey("subject.id", ondelete="RESTRICT"), index=True
+    )
+    # note, file or web_page
+    kind: Mapped[str] = mapped_column(String(20))
+    # text/plain, text/markdown, text/html or application/pdf: what it was read from.
+    media_type: Mapped[str] = mapped_column(String(40))
+    title: Mapped[str] = mapped_column(String(300))
+    origin: Mapped[str] = mapped_column(String(20))
+    url: Mapped[str] = mapped_column(String(2000), default="")
+    filename: Mapped[str] = mapped_column(String(300), default="")
+    # The original file, relative to the documents directory. Empty when none is kept.
+    stored_path: Mapped[str] = mapped_column(String(500), default="")
+    text: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Why it is not yet searchable by meaning, when it is not. Empty otherwise.
+    meaning_error: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    subject: Mapped[Subject] = relationship(back_populates="documents")
+
+
+class Passage(Base):
+    """A stretch of text small enough to search and to quote.
+
+    `source_kind` and `source_id` say what it belongs to: a document today, and the
+    Archive's Core texts and Pieces once step 8 indexes them. `subject_id` and `mine` are
+    copied from the source, so a search can be narrowed without looking the source up. The
+    word index (passage_fts) and the meaning index (passage_vec) are keyed by its id.
+    """
+
+    __tablename__ = "passage"
+    __table_args__ = (Index("ix_passage_source", "source_kind", "source_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_kind: Mapped[str] = mapped_column(String(20))
+    source_id: Mapped[int] = mapped_column(Integer)
+    subject_id: Mapped[int] = mapped_column(Integer, index=True)
+    mine: Mapped[bool] = mapped_column(Boolean)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    # The section headings it sits under, such as "Method > Setup".
+    heading: Mapped[str] = mapped_column(String(300), default="")
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    embedded: Mapped[bool] = mapped_column(Boolean, default=False)
