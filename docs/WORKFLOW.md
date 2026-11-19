@@ -64,7 +64,7 @@ flowchart TD
 **Reading the chart:** a rectangle is something you do; a rounded box is something a Model does; a cylinder is something Rudcon keeps. Solid arrows are the way one Idea goes; dotted arrows are help, and what flows back.
 
 - **Nothing is published by a Model.** Every Model only proposes: Insert, Approve and Mark published are yours, and the chat and the Council never change your Core text.
-- **The chat, the Council and Suggestions are agents.** Each is a LangGraph graph that decides which of its Tools to use: the Knowledge base with the Archive, the Archive, Channel statistics, the Ideas, and web search, which always waits for you to confirm what it will search. Every Tool only reads.
+- **The chat and Suggestions are agents.** Each is a LangGraph loop in which the Model decides which of its Tools to use: the Knowledge base with the Archive, the Archive, Channel statistics, the Ideas, and web search, which always waits for you to confirm what it will search. Every Tool only reads. **The Council** is a LangGraph graph too, run in stages without Tools: its members read what the chat already found.
 - **Every Model call goes through OpenRouter,** one key for all makers, and counts toward the monthly spending cap, which stops every call once reached.
 
 ## Where things run
@@ -90,4 +90,4 @@ flowchart LR
     server -->|through a guarded fetcher| web
 ```
 
-Your data stays on your machine. What leaves it: what a Model needs for the task you asked for, sent to OpenRouter and the maker of the Model you picked; the addresses of your published Pieces, to read their numbers from YouTube and X; and the web pages you ask Rudcon to read. Tracing to Langfuse is off unless you set its keys.
+Your data stays on your machine. What leaves it: what a Model needs for the task you asked for, sent to OpenRouter and the maker of the Model you picked; the addresses of your published Pieces, to read their numbers from YouTube and X; and the web pages you ask Rudcon to read. Tracing to Langfuse is off unless you set its keys. Backups stay in the data folder unless you put them in a folder your cloud storage copies.

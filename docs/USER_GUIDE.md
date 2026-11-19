@@ -87,30 +87,31 @@ Nine common tasks, from start to finish. Each section further down explains its 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
 2. Open it and press **Write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
-4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send**. A Model drafts each, one after the other.
+4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
 5. Open **YouTube** in the sidebar. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. Do the same for the X post on **X**.
 6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
+8. When nothing more will come of the Idea, open it on **Ideas** and press **Close the Idea**, so it stops counting as open. Reopen it to send its Core text to more Channels later.
 
 ### 2. Getting Suggestions, with and without web search
 
-1. On **Ideas**, press **Suggest**. Choose a Subject or all of them.
+1. On **Ideas**, press **Suggest**; when earlier Suggestions are waiting, the form is open already. Choose a Subject or all of them.
 2. Tick the Tools: **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected. Press **Find Suggestions**.
-3. Read each Suggestion's **Why** and what it **rests on**. **Accept as an Idea** the ones you want; **Dismiss** the rest.
+3. Read each Suggestion's **Why** and the sources it rests on, listed under it. **Accept as an Idea** the ones you want; **Dismiss** the rest.
 4. To include the web, tick **Web search** too. The run stops and shows the searches it plans and their cost: edit them and press **Search**, or **Skip searching**.
 5. **Keep** beside a web source adds that page to a Knowledge base.
 
 ### 3. Judging an Idea and reading a Verdict
 
 1. On **Ideas**, open an Idea. Under **The Judge**, tick the Criteria that matter. Timeliness needs web links on the Idea.
-2. Press **Judge**. Each Criterion gets a level from 1 to 5 with its written level, and **sure** or **unsure**.
+2. Press **Judge** (**Judge again** once it has a Verdict). Each Criterion gets a level from 1 to 5 with its written level, and **sure** or **unsure**.
 3. Press **Second opinion** on a Criterion for a language Model's own level and its reason.
 4. If you see it differently, set **Your level**. Rudcon learns from your corrections where "sure" should begin.
 
 ### 4. Asking the Council and using its proposals
 
 1. In the Content Workshop, open a Core text. Under **The Council**, write a question, such as "Would a busy manager read this to the end?"
-2. Tick the seats that should answer. The estimate shows the cost; tick **Strong Models** if the question deserves them.
+2. Tick the seats that should answer. The estimate shows the cost; tick **Strong Models for this question** if it deserves them.
 3. Press **Ask the Council**. The opinions appear side by side.
 4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages.
 5. Press **Insert** under a proposal to put it into the Core text at your cursor, or after the passage you last selected.
@@ -119,7 +120,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Write the Core text until it says what you want. Use the **Chat** beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
 2. Press **Finish the Core text**, and read the Judge's Verdict on it.
-3. Under **Send to Channels**, tick each Format and press **Send**. Each Piece is drafted in turn; **Open on …** takes you to it on its Channel's page.
+3. Under **Send to Channels**, tick each Format and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open on …** takes you to it on its Channel's page.
 
 ### 6. Turning on the X Connection
 
@@ -131,14 +132,14 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Open **Start page**. Each Channel's tile shows its audience and its reach over 28 days, with how they changed.
 2. **Waiting for you** counts what needs you: open Ideas, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
-3. **Best Pieces** lists what reached the most people. **Refresh the numbers** reads the Connections again.
+3. **Best Pieces** lists what reached the most people. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
 4. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
 
 ### 8. Building a Knowledge base and seeing a Model cite it
 
-1. Open **Knowledge base**, choose a Subject, and add a web page by its address, a file, or a note. Mark it as yours or someone else's.
+1. Open **Knowledge base**, choose a Subject, and add a web page by its address, a file, or a note; when the Subject already has documents, press **Add a document** first. Mark it as yours or someone else's.
 2. Press **Make searchable by meaning** if it says it is searchable by words only, and try a search.
-3. In the Content Workshop, ask the **Chat** a question with the **Knowledge base** Tool switched on.
+3. In the Content Workshop, open a Core text whose Idea has that Subject (or no Subject: then every Subject is searched), and ask the **Chat** a question with the **Knowledge base** Tool switched on.
 4. The answer says what it searched for, cites passages as [P1], and lists them at the end, each linking to its document.
 
 ### 9. Reviewing Feedback and switching on a Lesson
@@ -204,6 +205,18 @@ The list shows each document with whose text it is, its kind, when it was added,
 - **A document's title** opens a page with the text Rudcon took from it, so you can check that the right text was read. You can rename it there.
 - **Remove** asks once more, then removes the document, everything searchable in it, and its file.
 
+### The starter sources
+
+Rudcon comes with a list of starter sources for the three Subjects it was built for: 66, from governments, standards bodies, research papers, AI makers and respected practitioners, listed with their addresses in `scripts/starter_sources.txt`. They are not added by themselves.
+
+To add them to a fresh installation, start Rudcon, then run this in a second terminal in the `rudcon` folder:
+
+```
+uv run python scripts/add_sources.py scripts/starter_sources.txt
+```
+
+It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. One site refuses Rudcon's requests, so 65 go in; download that document in your browser and add it as a file instead.
+
 ### What it costs, and what leaves your machine
 
 Making a document searchable by meaning sends its text once, through OpenRouter, to the embedding Model, OpenAI's text-embedding-3-small. A 64-page PDF costs about a twentieth of a cent. Each search by meaning sends your question the same way, for far less. Every call is counted toward the monthly cap.
@@ -252,18 +265,6 @@ The list shows every Model in the catalogue with its maker, what it does, and it
 
 To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rudcon again. A mistake in that file stops Rudcon at start with a message that says where it is.
 
-### The starter sources
-
-Each Subject's Knowledge base starts with sources chosen for it: 65 in all, from governments, standards bodies, research papers, AI makers and respected practitioners. They are listed, with their addresses, in `scripts/starter_sources.txt`.
-
-To fill a fresh installation with them, start Rudcon, then run this in a second terminal in the `rudcon` folder:
-
-```
-uv run python scripts/add_sources.py scripts/starter_sources.txt
-```
-
-It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. A site can refuse Rudcon's requests; download that document in your browser and add it as a file instead.
-
 ## Ideas
 
 **Ideas** in the sidebar is where content starts.
@@ -272,7 +273,7 @@ It adds each source the way **Add web page** does, as someone else's text, and s
 
 Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row.
 
-- **A web address in the line** is taken out and kept as one of the Idea's links: "Explain the lethal trifecta https://simonwillison.net/… with one picture" becomes the Idea "Explain the lethal trifecta, with one picture" with that link.
+- **A web address in the line** is taken out and kept as one of the Idea's links: "Explain the lethal trifecta https://simonwillison.net/… with one picture" becomes the Idea "Explain the lethal trifecta with one picture" with that link.
 - **The Subject** next to the box goes with each Idea you capture, and is remembered in this browser. Choose **No Subject** if it fits none.
 
 ### Looking after your Ideas
@@ -315,7 +316,7 @@ If the same Core text was changed in another window, Rudcon refuses to write ove
 
 When the Core text says what you want it to say, press **Finish the Core text**. You can still change it afterwards.
 
-A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send**. A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
+A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
 
 **Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to it. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to redraft it.
 
@@ -325,7 +326,7 @@ Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **Li
 
 ### Pieces in work
 
-Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one** and **Remove**. Your edits are saved as you type, as in the Workshop.
+Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
 
 The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
@@ -420,7 +421,7 @@ X charges per thing read, from credit you buy in advance. As read on X's pricing
 - Your profile, for the number of followers, costs $0.01 a day.
 - Your own posts are X's cheaper "owned reads": $0.001 per post, each day. Rudcon reads the posts of the last 30 days, without replies and reposts.
 
-That comes to about $0.30 a month, plus about 3 cents for each post you publish. Ten posts a month cost about $0.60 a month in all. Every read counts toward Rudcon's monthly cap, and the Models page lists it as "Reading X". Set a spending limit in X's Developer Console as well.
+That comes to about $0.30 a month, plus about 3 cents for each post you publish. Ten posts a month cost about $0.60 a month in all. Every read counts toward Rudcon's monthly cap, and the Models page lists it as "Reading X (the X Connection)". Set a spending limit in X's Developer Console as well.
 
 ### Setting it up
 
@@ -453,16 +454,16 @@ Impressions are counted by the day a post went out. X keeps a post's click numbe
 - **Waiting for you:** open Ideas, Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
 - **Best Pieces:** your five published Pieces that reached the most people, as their platform counts it.
 
-Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers** reads both at once.
+Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, shown once a Connection is on, reads both at once.
 
 ## Demo mode
 
-Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and about three months of numbers on YouTube and X.
+Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and about three months of numbers on YouTube and two on X.
 
 - While it is on, a striped band at the top of every screen says so.
 - It switches only when nothing is running: while a draft, a chat answer or a Council round is being written, the switch says what it waits for. Try again once it is done.
 - The sample data lives in a database of its own, in `data/demo`. Your own data is not touched, and it is all back as it was when you switch Demo mode off.
-- What you change in Demo mode stays in the sample data until you switch it on again.
+- What you change in Demo mode is kept in the sample data, and is there again the next time you switch it on.
 - Models work on the sample data if your key is set, and what they cost counts toward your real monthly cap.
 - Demo mode never reads YouTube or X; its numbers are samples.
 
@@ -504,7 +505,7 @@ What the Judge is shown goes through OpenRouter to the decision Model's maker.
 
 ## The chat
 
-Beside the Core text in the Content Workshop (below it on a narrow window) is the **Chat**: one conversation per Idea, kept between sessions. Use it to get more ideas, other angles, and to find what would make the text more valuable and less boring.
+Beside the Core text in the Content Workshop (at the bottom of the page on a window narrower than about 1350 pixels) is the **Chat**: one conversation per Idea, kept between sessions. Use it to get more ideas, other angles, and to find what would make the text more valuable and less boring.
 
 - It reads the Idea with its note and links, the Core text as it is now, your Voice guide and your Subjects. The last ten messages go along with each new one.
 - **The Model** at the top is used for your next message; pick another for any message. The default is set on the Models page.
@@ -561,13 +562,13 @@ The chat's Model list also lists the seats. Pick one to talk with a single membe
 
 ### Suggest
 
-On the **Ideas** screen, **Suggest** opens the Suggestion run. Choose one Subject or all of them, tick the Tools, and press **Find Suggestions**.
+On the **Ideas** screen, **Suggest** opens the Suggestion run; when earlier Suggestions are still waiting, it is open already. Choose one Subject or all of them, tick the Tools, and press **Find Suggestions**.
 
 - With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
 - With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
 - With **Judge** ticked, each Suggestion arrives with a Verdict on the Idea Criteria you ticked last.
 
-Each Suggestion has a title, a note with its angle, **Why** (one line), and what it **rests on**: your documents, your published Pieces, or web pages. Trends and new topics show up here as reasons, not as lists of their own.
+Each Suggestion has a title, a note with its angle, **Why** (one line), and, listed under it, what it rests on: your documents, your published Pieces, your Ideas, or web pages. Trends and new topics show up here as reasons, not as lists of their own.
 
 - **Accept as an Idea** makes it an Idea in your list, with its reason in the note and its web sources as links.
 - **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.

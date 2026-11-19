@@ -39,11 +39,11 @@ A field the Author makes content about. The Author keeps a short list of Subject
 _Avoid_: Topic, niche
 
 **Idea**:
-A captured thought that may become content. An Idea leads to exactly one Core text, and stays open until the Author closes it.
+A captured thought that may become content. An Idea leads to exactly one Core text, and stays open until the Author closes it. One without a Core text can be discarded instead.
 _Avoid_: Topic, note
 
 **Suggestion**:
-A proposed Idea offered by a Model, with a one-line reason and what it rests on: web sources, the Archive, or a vague Idea it reformulates. It becomes an Idea only when the Author accepts it.
+A proposed Idea offered by a Model, with a one-line reason and what it rests on: web sources, passages from the Knowledge base, Pieces from the Archive, or existing Ideas. Sharpen's variants are Suggestions too, resting on the vague Idea they reformulate. It becomes an Idea only when the Author accepts it.
 _Avoid_: Proposal, recommendation, trend
 
 **Sharpen**:
@@ -111,7 +111,7 @@ An AI model Rudcon can call for a task. Two kinds are used: language models, whi
 _Avoid_: Using "model" for a voice, persona or template
 
 **Tool**:
-Something a Model may use during a Suggestion run or in the chat: web search, the Archive, Channel statistics, the Ideas, the Knowledge base, or the Judge. The Author can switch each Tool on or off.
+Something a Suggestion run or the chat may draw on: web search, the Archive, Channel statistics, the Ideas and the Knowledge base, which the Model calls when it chooses to, and, for Suggestion runs only, the Judge, which Rudcon runs on each Suggestion. The Author can switch each Tool on or off.
 _Avoid_: Plugin, function, capability
 
 **Knowledge base**:

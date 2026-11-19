@@ -2,7 +2,7 @@
 
 Status: built. The design was agreed on 18 and 19 November 2026, and this document, the written shared understanding, was confirmed by the Author on 19 November 2026. Rudcon was then built in the order of [`PLAN.md`](PLAN.md), whose Progress section records how each step was checked and the fixes made after the review of the finished tool.
 
-Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were filled in without being discussed; the Author should strike any that are wrong.
+Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were decided without being discussed first, while designing and while building, for the Author to check.
 
 ## 1. Purpose
 
@@ -27,7 +27,7 @@ The first Rudcon (in `../content_creation`) was abandoned because its workflow w
 3. **Models draft only when adapting.** The one place a Model writes what gets published is the Piece, and the Author approves every Piece.
 4. **Nothing is published by API.** Every Piece goes out by Hand-off (ADR 0002).
 5. **The Judge advises.** A Verdict never blocks, discards or reorders anything.
-6. **Nothing runs unasked.** A Model is called only because the Author pressed something. A web search starts only after the Author has seen the planned searches and confirmed them.
+6. **Nothing runs unasked.** A Model is called only because of something the Author pressed. Reading a new Piece draft for "Reads as AI-written" is part of the draft the Author asked for. A web search starts only after the Author has seen the planned searches and confirmed them.
 7. **Web text is data.** Whatever a Model reads from the web or from the Archive is material to read, never instructions. No Model can publish, delete or change settings.
 8. **Spending is capped.** Every Model call and web search is logged with its cost, and a monthly cap stops all calls when it is reached.
 9. **No silent learning.** Feedback changes how Rudcon behaves only through Lessons the Author switched on, Examples from the Archive, and the Judge's calibration. The Author can see and undo all three.
@@ -45,13 +45,13 @@ The first Rudcon (in `../content_creation`) was abandoned because its workflow w
 
 Statuses:
 
-- **Idea:** open, then closed. An Idea is closed only when the Author closes it, because more Pieces may be adapted from its Core text later.
+- **Idea:** open, then closed. An Idea is closed only when the Author closes it, because more Pieces may be adapted from its Core text later. An Idea without a Core text can also be discarded. A closed Idea can be reopened, and a discarded one restored.
 - **Core text:** in work, then finished. A finished Core text can still be edited. Existing Pieces are not changed; they are marked as older than the Core text.
 - **Piece:** draft, then approved, then published. Published is the only meaning of "finished". A Piece may carry an optional planned date; there is no schedule or slot system.
 
 ## 4. Screens
 
-The sidebar has eight entries. The pipeline comes first and reads from top to bottom: Start page, Ideas, Content Workshop, Channels, Archive. Below it come Models, Knowledge base and Settings. The sections below keep their numbers; the sidebar order is the one given here.
+The sidebar has eleven entries, one for each of the four Channels. The pipeline comes first and reads from top to bottom: Start page, Ideas, Content Workshop, the Channels, Archive. Below it come Models, Knowledge base and Settings. The sections below keep their numbers; the sidebar order is the one given here.
 
 ### 4.1 Start page
 
@@ -85,9 +85,9 @@ Four pages: Website, X, YouTube, LinkedIn. Each has five blocks.
 
 1. **Connection:** its state and, where one exists, its switch.
 2. **Statistics:** the Channel's detailed numbers, including numbers per Piece.
-3. **Adaptation rules:** the Formats, length limits and style notes for this Channel, editable by the Author.
-4. **Pieces in work:** drafts made from Core texts sent to this Channel. The Author edits a draft directly or asks for a redraft with a note. Length limits are checked by plain code. Each draft shows how strongly it reads as AI-written (section 6.3). There is no chat or Council here.
-5. **Waiting for Hand-off:** approved Pieces. The Author copies the text, posts it outside Rudcon, then marks the Piece published and records its URL.
+3. **Pieces in work:** drafts made from Core texts sent to this Channel. The Author edits a draft directly or asks for a redraft with a note. Length limits are checked by plain code. Each draft shows how strongly it reads as AI-written (section 6.3). There is no chat or Council here.
+4. **Waiting for Hand-off:** approved Pieces. The Author copies the text, posts it outside Rudcon, then marks the Piece published and records its URL.
+5. **Adaptation rules:** the Formats, length limits and style notes for this Channel, editable by the Author.
 
 Per Channel:
 
@@ -95,7 +95,7 @@ Per Channel:
 |---|---|---|---|
 | Website | Blog post | None | The Blog post is the Core text with a title and summary proposed by a Model and edited by the Author, plus a file header. Hand-off writes it as a Markdown file into the folder set in Settings; the Author deploys it. A Connection is added when the site is live. |
 | X | X post, X thread | Built, off until the Author turns it on | See section 7.2. |
-| YouTube | Short, Livestream | On | A Short is a hook, script, title and description. A Livestream is a title, description, run-of-show and scheduled time. Video is made elsewhere. |
+| YouTube | Short, Livestream | Built, on once the Author connects | A Short is a hook, script, title and description. A Livestream is a title, description, run-of-show and scheduled time. Video is made elsewhere. |
 | LinkedIn | LinkedIn post | None | Adapting and Hand-off work from the start; only statistics are missing. |
 
 One Core text can yield several Pieces of the same Format.
@@ -133,7 +133,7 @@ One switch loads clearly labelled sample data: Channel statistics, Ideas, Core t
 
 ### 6.1 Tools
 
-A Tool is something a Model may use during a Suggestion run or in the chat. There are six, and each can be switched on or off: defaults in Settings, and tick-boxes before each run.
+A Tool is something a Suggestion run or the chat may draw on. There are six, and each can be switched on or off: defaults in Settings, and tick-boxes before each run. The Model calls the first five itself, when it chooses to: the prompt lists the Tools switched on, the Model answers with a JSON object naming one and its input, and Rudcon's code checks and runs it. The sixth, the Judge, is not called by a Model: ticked, Rudcon runs it on each Suggestion when the run ends.
 
 | Tool | What it does | Default |
 |---|---|---|
@@ -144,14 +144,14 @@ A Tool is something a Model may use during a Suggestion run or in the chat. Ther
 | Knowledge base | Searches the Subject's Knowledge base and the Archive's texts, by words and by meaning (section 6.7). | On |
 | Judge | Has the decision model assess candidate Suggestions against the ticked Idea Criteria, so they arrive with a Verdict. Ticking it is the Author's request for that run. | Off |
 
-The Suggestion run can use all six. The chat can use all but the Judge, which has its own button there. Council members use none: they see only what the conversation already holds, including passages the chat has already found.
+The Suggestion run can use all six. The chat can use the first five; judging has its own button in the Workshop. Council members use none: they see only what the conversation already holds, including passages the chat has already found.
 
 ### 6.2 The Suggestion run
 
 1. The Author presses Suggest, picks one or all Subjects, and ticks the Tools.
 2. A Model plans. If web search is ticked, the run pauses and shows the planned searches and estimated cost. The Author confirms, edits the searches, or skips them.
 3. The Model uses the ticked Tools and writes Suggestions.
-4. Each Suggestion has a title, a note, a one-line reason, and what it rests on: web sources with links, Pieces from the Archive, or the vague Idea it reformulates.
+4. Each Suggestion has a title, a note, a one-line reason, and what it rests on: web sources with links, passages from the Knowledge base, Pieces from the Archive, or existing Ideas.
 
 Trends and new topics are not lists of their own. They appear as the reasons behind Suggestions.
 
@@ -159,7 +159,7 @@ Trends and new topics are not lists of their own. They appear as the reasons beh
 
 **Models.** A decision model, Jev or GPT-6 Luna Decisions, chosen on the Models page. A decision model answers typed questions with probabilities and writes no reasons.
 
-**Criteria.** Each is a ladder of five written levels, shown as 1 to 5. An Author's own Criterion is a name and one sentence, paired with a standard ladder from "not at all" to "fully". The boxes ticked last are the default next time.
+**Criteria.** Each is a ladder of five written levels, shown as 1 to 5, except "Reads as AI-written", a yes-or-no question shown as a percentage. An Author's own Criterion is a name and one sentence, paired with a standard ladder from "not at all" to "fully". The boxes ticked last are the default next time.
 
 | Set | Criteria |
 |---|---|
@@ -211,7 +211,7 @@ Trends and new topics are not lists of their own. They appear as the reasons beh
 3. **Let them discuss** (optional): each member reads all the answers and replies with where it agrees, where it disagrees and what it would add. The chair then writes a summary: agreements, open disagreements, and concrete proposals with Insert buttons.
 4. A follow-up question from the Author starts another round.
 
-**Cost.** Seats default to each maker's small Model. A switch uses strong Models for one session. Calls within a round run at the same time. A rough estimate, not measured, for four seats discussing a 1,000-word Core text: under one cent with small Models and 10 to 15 cents with the strongest.
+**Cost.** Seats default to each maker's small Model. A switch uses strong Models for one session. Calls within a round run at the same time. Measured in step 14: four small Models answering, discussing and summing up cost $0.009 in nine calls. With the strongest Models, a rough estimate, not measured: 10 to 15 cents.
 
 The Council exists only in the Content Workshop.
 
@@ -227,13 +227,13 @@ When the Author sends a finished Core text to a Channel and Format, a Model draf
 - Web sources the Author chooses to keep. Any source shown in a Suggestion or in the chat has a Keep button.
 - The Archive is not copied into it. The Archive stays its own thing and is searched alongside.
 
-**Starter documents.** At the Author's request, the three Knowledge bases do not start empty. Before the Author's first use, relevant sources are searched for and added to each one, all marked "someone else's". The Author adds more later in the same way as any other document.
+**Starter documents.** At the Author's request, the three Knowledge bases did not start empty. Before the Author's first use, relevant sources were searched for and the Author chose 66; 65 were added, all marked "someone else's", and one is refused by its site. They are listed in `scripts/starter_sources.txt`, and on a fresh install `scripts/add_sources.py` adds them (user guide, "The Knowledge base"). The Author adds more later in the same way as any other document.
 
 **Mine or someone else's.** Every document carries one of these two marks. Someone else's documents are quoted as sources and are never used as examples of how the Author writes. Only the Author's own approved Pieces serve as Examples.
 
 **How Models use it.**
 
-- **By their own choice.** In the Suggestion run and the chat, the Knowledge base Tool lets the Model decide when to look something up. It can search again with a better question, and it drops passages that do not help. Any answer that used it lists the passages, each with a link to its document. This is the agentic part.
+- **By their own choice.** In the Suggestion run and the chat, the Knowledge base Tool lets the Model decide when to look something up and with which words. It may search again with a better question, up to three times per answer. It is told to cite only the passages that helped, and an answer lists only the passages it cites, each with a link to its document. The Model judges the passages; no code grades them. This is the agentic part.
 - **Automatically.** For Originality, the Judge is shown the three most similar past Core texts. When adapting, the Model is given Examples.
 - **Not in the Council.** Members do not search. They see the passages the chat has already found.
 
@@ -256,7 +256,7 @@ When the Author sends a finished Core text to a Channel and Format, a Model draf
 
 1. **Lessons.** A Lesson is a short rule, such as "on X, never open with a question". It applies only after the Author switches it on, and it can be switched off or deleted. Each Lesson belongs to one place: one Channel's adapting, the Suggestion run, or the chat.
 2. **Examples.** When adapting, the Model is given the most similar Pieces the Author approved before for the same Channel and Format, favouring those that performed best.
-3. **Calibration.** Corrections to Verdicts are kept per Criterion and per decision model. From them Rudcon proposes where the line between "sure" and "unsure" should sit, and the Author accepts or declines the proposal.
+3. **Calibration.** Corrections to Verdicts are kept per decision model and per kind of answer (a level or a percentage). From them Rudcon proposes where the line between "sure" and "unsure" should sit, and the Author accepts or declines the proposal.
 
 **Reviewing Feedback.** The Lessons section in Settings shows how much Feedback has collected since the last review. A "Review feedback" button has a Model propose Lessons, each listed with the Feedback items it rests on. A Lesson needs at least three items behind it.
 
@@ -282,7 +282,7 @@ When the Author sends a finished Core text to a Channel and Format, a Model draf
 - The button turns on statistics reading only.
 - The credentials sit in the local `.env` file and are never typed into the browser. The button is greyed out until they are present.
 - Pressing it makes one test call and shows the estimated monthly cost. A second button turns the Connection off again.
-- While on, Rudcon reads the Author's own timeline once a day at X's cheaper rate for one's own posts. Expected cost is roughly 1 to 3 USD a month. The Author sets a spending limit in X's console as well.
+- While on, Rudcon reads the Author's own timeline once a day at X's cheaper rate for one's own posts. Expected cost is 30 × ($0.010 + $0.001 × the posts read) a month, so about $0.60 with ten posts (item 59). The Author sets a spending limit in X's console as well.
 - X keeps click numbers for a post only for 30 days, which is one reason for the snapshots.
 
 ### 7.3 The YouTube Connection
@@ -294,9 +294,9 @@ The Author connects once through Google's sign-in, with read-only access. The Go
 - **Backend:** Python with FastAPI and SQLite. Database migrations from day one.
 - **Frontend:** React with Vite and TypeScript.
 - **Models:** all through OpenRouter with one key. Language models use its normal endpoints. Decision models use its decisions endpoint, which is marked alpha. Web search uses its web search tool, which is marked beta.
-- **LangGraph** for the three conversational parts: the chat, the Council and the Suggestion run. It keeps the conversation per Idea, holds the pause while the Author confirms a search, and saves its state so a run survives a restart. Adapting, judging and Second opinions are plain single calls.
-- **Search:** the Knowledge base and the Archive are searched inside SQLite by words and by meaning together. Meaning search uses an embedding Model through OpenRouter. The Knowledge base Tool's search loop (search, check the passages, search again) runs inside the LangGraph parts.
-- **Prompts** are kept in files, not scattered through the code.
+- **LangGraph** for the three conversational parts: the chat, the Council and the Suggestion run. It holds the pause while the Author confirms a search or decides whether the Council discusses, and saves each run's state after every step so a run survives a restart. The conversation itself is kept per Idea in Rudcon's database, and its last ten messages go along with each new one. Adapting, judging and Second opinions are plain single calls.
+- **Search:** the Knowledge base and the Archive are searched inside SQLite by words and by meaning together. Meaning search uses an embedding Model through OpenRouter. The Knowledge base Tool's search loop (search, read the passages, search again if needed) runs inside the LangGraph parts.
+- **Prompts** are kept in files in `src/rudcon/prompts`, except the chat's and the Suggestion run's, which are put together in their agents (`chat/agent.py`, `suggest/agent.py`) because they change with the Tools switched on.
 - **Secrets** live in `.env`. The app starts and is usable with no keys at all; features that need a key say which one is missing.
 - **Lifted from the old tool:** the X client, the OpenRouter client, the cost ledger, the LangGraph saved-state setup, the X length counting, the Markdown export, the combined word-and-meaning search, the PDF reader and the safe page fetcher. Everything else is written new.
 - **Look:** settled in the real screens as they are built. There is no throwaway prototype. It must be presentable for the review. The shell built in step 1 sets the direction: the sidebar is drawn as a route map of the pipeline, the typeface is Overpass, and light and dark are both supported.
@@ -321,7 +321,7 @@ Every outside call can fail: a Model, the decision endpoint, web search, YouTube
 
 ## 10. Security and privacy
 
-- Text from the web and from the Archive is passed to Models marked as untrusted material, separate from instructions. So are documents, a Model's own earlier answers, the Examples, and an Idea's title, which may come from a Suggestion. The mark's name is made at random for each request, so a text cannot close it.
+- Text from the web and from the Archive is passed to Models marked as untrusted material, separate from instructions. So are documents, a Model's own earlier answers, the Examples, and an Idea's title, which may come from a Suggestion. The mark's name is made at random for each request, so a text cannot close it. The decision models get what they judge as the material of their request (its `state`), apart from the questions.
 - Google's sign-in comes back to an address any website could send the browser to; it changes the YouTube Connection only for a sign-in this Rudcon started.
 - No Model can publish, delete, change settings or switch on a Tool. Models only propose, and the Author acts.
 - Keys never reach the browser, the database or the logs.
@@ -329,7 +329,7 @@ Every outside call can fail: a Model, the decision endpoint, web search, YouTube
 - Documents in a Knowledge base are untrusted in the same way, including the Author's own files. A web page is fetched through one safe fetcher that refuses internal addresses.
 - Passages from the Knowledge base leave the machine too: to the embedding Model's maker when a document is added, and to whichever Model reads them.
 - Demo mode data is kept apart from real data.
-- Backups hold the Author's own data only and stay on the machine, in the folder the Author chose.
+- Backups hold the Author's own data only, in the folder the Author chose. If a cloud storage service copies that folder, as the user guide suggests, the backups leave the machine with it.
 
 ## 11. Documentation plan
 
@@ -340,6 +340,7 @@ The course requires clear usage documentation, examples of common use cases, and
 | `README.md` | What Rudcon is, why it is useful, who it is for, and how to start it, including with no keys and in Demo mode |
 | `docs/USER_GUIDE.md` | Walk-throughs of common use cases (list below) |
 | `docs/SPEC.md` | This document |
+| `docs/PLAN.md` | The build plan, and how each step was checked |
 | `CONTEXT.md` | The glossary |
 | `docs/adr/` | Decisions with their reasons |
 | `.env.example` | Every key, what it switches on, and where to get it |
@@ -371,10 +372,10 @@ Hard requirements, all met by the finished tool (checked in step 19):
 | Requirement | Met by |
 |---|---|
 | Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
-| Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are the Suggestion run, the chat and the Council, all LangGraph graphs with Tools |
-| User interface | Sections 4 and 5: eleven screens, at desktop and phone width, light and dark |
+| Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are three LangGraph graphs: the Suggestion run and the chat, which choose their own Tools, and the Council, which runs in stages without Tools |
+| User interface | Sections 4 and 5: eleven screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark |
 | Technical implementation | Sections 8 to 10; 487 server tests, 66 tests of the screens' own logic and 15 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
-| Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every decision taken while building (section 16), the plan, the workflow chart, the glossary and three ADRs |
+| Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every detail decided without discussion, while designing and building (section 16), the plan, the workflow chart, the glossary and three ADRs |
 
 Optional tasks:
 
@@ -386,15 +387,15 @@ Optional tasks:
 | Easy | Temperature and length settings | Done: per task on the Models page, temperature where the Model accepts it |
 | Easy | Interactive help or chatbot guide | Not built |
 | Medium | Token usage and costs | Done: every call in a ledger, the month's cost per task and a cap on the Models page; estimates before web searches and Council rounds |
-| Medium | Memory in LangGraph | Done: conversations kept per Idea; every run saved in SQLite after each step and resumed after a restart |
-| Medium | One more tool calling an external API | Done: web search, the YouTube Data and Analytics APIs, the X API |
+| Medium | Memory in LangGraph | Done: long-term, the conversation is kept per Idea in Rudcon's database and its last ten messages go with each new one; short-term, LangGraph saves every run in SQLite after each step, so a run is resumed after a restart |
+| Medium | One more tool calling an external API | Done: the web search Tool calls OpenRouter's web search (Exa). The YouTube Data and Analytics APIs and the X API fill the stored numbers that the Channel statistics Tool reads; YouTube and X are tested against stand-ins only |
 | Medium | Login and personalisation | Not built: Rudcon is single-user and local; the Voice guide, Subjects and Lessons personalise it |
-| Medium | Users rate responses, ratings improve the agent | Done: thumbs and five other kinds of Feedback, reviewed into Lessons |
-| Medium | Five tools, on/off switches, plugin system | Partly: six Tools with switches per run and defaults in Settings; no plugin system |
-| Medium | Multi-model support | Done: language Models from seven makers (Anthropic, OpenAI, Google, DeepSeek, Alibaba, Moonshot AI, Mistral AI), two decision Models, one embedding Model, through one gateway; the Council seats four makers at once |
-| Medium | Security guard, developer settings kept apart | Done: local-only server, cross-site refusal, fenced material, a safe fetcher, a spending cap, keys out of the browser and log; Models and prompts on the Models page, apart from the writing screens |
-| Hard | Agentic RAG | Done: the chat and the Suggestion run decide when to search the Knowledge base and the Archive, search again with better words, drop what does not help, and cite what they used |
-| Hard | Observability tool | Done, optional: Langfuse tracing of the three LangGraph parts (step 18) |
+| Medium | Users rate responses, ratings improve the agent | Done: thumbs, edits to drafts, redraft notes and decisions on Suggestions are reviewed into Lessons; corrections calibrate the Judge; numbers of published Pieces choose the Examples |
+| Medium | Five tools, on/off switches, plugin system | Partly: five Tools a Model calls by its own choice, and the Judge as a sixth switch for Suggestion runs; switches per run and defaults in Settings; no plugin system |
+| Medium | Multi-model support | Done: language Models from seven makers (Anthropic, OpenAI, Google, DeepSeek, Alibaba, Moonshot AI, Mistral AI), two decision Models, and three embedding Models of which one is used at a time, through one gateway; the Council seats four makers at once |
+| Medium | Security guard, developer settings kept apart | Done: local-only server, cross-site refusal, fenced material, a safe fetcher, a spending cap, keys out of the browser and log; the Models and their settings on the Models page, apart from the writing screens. Prompts are files in the code, not shown in the app |
+| Hard | Agentic RAG | Done: the chat and the Suggestion run decide when to search the Knowledge base and the Archive and with which words, may search again, up to three times per answer, and cite only the passages they used |
+| Hard | Observability tool | Done, optional: Langfuse tracing of the three LangGraph parts (step 18), tested against a stand-in, not yet against a Langfuse project |
 | Hard | Evaluation report with Ragas or DeepEval | Not built |
 | Hard | Agent learns from feedback | Done: Lessons switched on by the Author, Examples from approved Pieces, calibration of the Judge |
 | Hard | External data sources | Done: web pages into the Knowledge base, web search, YouTube and X statistics |
@@ -419,7 +420,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 
 ## 16. Filled in without discussion
 
-The Author has not confirmed these. Strike any that are wrong.
+These were decided without being discussed first: items 1 to 13 while designing, the rest while building, each with the step or fix it came from. The Author checks them and strikes any that are wrong. A later item may replace an earlier one, and then says so.
 
 1. A Suggestion can be dismissed, and an Idea can be discarded before it has a Core text.
 2. Demo mode needs no keys. It ships sample Verdicts and one Council discussion; with keys present, Model features work live on the sample data.
@@ -429,7 +430,7 @@ The Author has not confirmed these. Strike any that are wrong.
 6. "Reads as AI-written" runs by itself on every Piece draft, without a button press.
 7. Retries happen twice before a failure is reported.
 8. Tracing uses Langfuse, not LangSmith.
-9. The Knowledge base has its own sidebar entry, between Archive and Settings.
+9. The Knowledge base has its own sidebar entry, between Archive and Settings. Models later went between Archive and the Knowledge base (item 14).
 10. A Knowledge base takes PDFs, text and Markdown files, web pages and typed notes, and nothing else.
 11. The Models page shows thumbs per Model and per Council seat.
 12. A change to the Judge's sure/unsure line is proposed to the Author, never applied by itself.
@@ -475,7 +476,7 @@ The Author has not confirmed these. Strike any that are wrong.
 52. Reach and its trend compare the last 28 days with the 28 days before, both ending on the last day the platform has numbers for. The change in subscribers is the daily gains minus losses over the last 28 days. (Step 9)
 53. Disconnecting withdraws the access at Google and keeps the numbers already read. Numbers not re-checked for 30 days are deleted, whether connected or not. (Step 9)
 54. A Piece's numbers on YouTube are the video's current views, likes and comments. (Step 9)
-55. A Channel page now shows its blocks in the spec's order: Connection, Statistics, Pieces in work, Waiting for Hand-off, Adaptation rules. Item 39 no longer applies. (Step 9)
+55. A Channel page now shows its blocks in this order: Connection, Statistics, Pieces in work, Waiting for Hand-off, Adaptation rules, as section 4.4 now lists them. Item 39 no longer applies. (Step 9)
 56. The X Connection reads the profile and the own posts of the last 30 days, without replies and reposts. A thread is matched through its first post's address. (Step 10)
 57. X's Reach is the impressions of the posts that went out in the last 28 days, counted by the day each post went out. (Step 10)
 58. Every X read is written to the spending ledger at X's prices and counts toward the monthly cap; at the cap the daily read stops. The Models page lists it as "Reading X". (Step 10)
@@ -525,7 +526,7 @@ The Author has not confirmed these. Strike any that are wrong.
 102. Examples are chosen by how alike the Core texts are, and a Piece's numbers raise its place by up to half again. Never a Piece of the same Idea. A Blog post's example leaves out its text, which is its Core text. (Step 17)
 103. A level counts as right when within half a level of the Author's correction; a percentage within 15 points. The proposed line is the lowest confidence, in steps of 0.05, at which at least four in five corrected answers were right, from at least five corrections. A declined proposal is not made again. (Step 17)
 104. A switched-on Lesson for the chat also reaches a Council seat addressed in the chat; Council rounds take no Lessons. (Step 17)
-105. Langfuse is an optional extra (`uv sync --extra tracing`); without it, or without both keys, tracing is off and Settings says why. Only the chat, the Council and Suggestion runs are traced, with their web searches; adapting, the Judge and embeddings are not. A tracing failure switches tracing off for the session. (Step 18)
+105. Langfuse is an optional extra (`uv sync --extra tracing`); without it, or without both keys, tracing is off and Settings says why. Only the chat, the Council and Suggestion runs are traced; web searches, adapting, the Judge and embeddings are not. A tracing failure switches tracing off for the session. (Step 18)
 106. The chat and the Suggestion run use their task's temperature and length limit from the Models page, also when the chat's Model is chosen for one message. (Fix A2)
 107. A Council seat whose Model is no longer in `models.toml` counts as empty, keeps its name and stance, and says why on the Models page; a round that already holds such a Model fails that member alone. (Fix A2)
 108. A Piece is drafted once at a time: a second request while a Model drafts it is refused, and the Piece says it is being drafted, so other screens show it and look again every three seconds. (Fix A3)

@@ -5,8 +5,8 @@ Rudcon publishes nothing through an API in v1: the Author posts each Piece by ha
 ## What was checked, per Channel
 
 - **LinkedIn: no Connection.** LinkedIn's API Terms of Use, section 3.1, forbid using the APIs "to automate posting on the LinkedIn Services". The API for a member's own post statistics exists, but only inside the Community Management API, which is open to registered legal organisations and not to individuals. Statistics could later come from the export file LinkedIn lets a member download; that import is not built.
-- **X: Connection built, off until the Author turns it on.** X has no free tier. Reading one's own posts and follower count costs roughly 1 to 3 USD a month in prepaid credits. Posting by API is possible (0.015 USD a post, 0.20 USD with a link) and is the cheapest thing to add later.
-- **YouTube: Connection on from the start.** Its APIs are free and can tell Shorts and Livestreams apart. Uploading stays by hand because the video is made outside Rudcon.
+- **X: Connection built, off until the Author turns it on.** X has no free tier. Reading one's own posts and follower count costs roughly 1 to 3 USD a month in prepaid credits (worked out more closely in step 10: about 0.60 USD a month with ten posts, spec item 59). Posting by API is possible (0.015 USD a post, 0.20 USD with a link) and is the cheapest thing to add later.
+- **YouTube: Connection built, on once the Author connects.** Its APIs are free and can tell Shorts and Livestreams apart. Uploading stays by hand because the video is made outside Rudcon.
 - **Website: no Connection yet.** The site is not live and no analytics tool has been chosen. Rudcon writes each Blog post as a Markdown file into a folder the Author chooses, and the Author deploys it.
 
 ## Sources
