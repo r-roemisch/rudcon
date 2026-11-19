@@ -1,6 +1,6 @@
 # Rudcon specification
 
-Status: design agreed on 18 and 19 November 2026. Nothing is built yet, and no building starts until the Author says so. This document is the written shared understanding, confirmed by the Author on 19 November 2026. The build order is in [`PLAN.md`](PLAN.md).
+Status: built. The design was agreed on 18 and 19 November 2026, and this document, the written shared understanding, was confirmed by the Author on 19 November 2026. Rudcon was then built in the order of [`PLAN.md`](PLAN.md), whose Progress section records how each step was checked and the fixes made after the review of the finished tool.
 
 Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were filled in without being discussed; the Author should strike any that are wrong.
 
@@ -307,7 +307,7 @@ Every outside call can fail: a Model, the decision endpoint, web search, YouTube
 
 1. **The Author's writing is never lost.** Core texts and Piece edits are saved locally as they are typed, independent of any outside call.
 2. **A failure is always visible.** The screen says what failed, why in plain words, and what to do next, with a retry button. No blank screens and no silent nothing.
-3. **Retry what can recover.** Timeouts, rate limits and server errors are retried twice with a growing wait. Wrong keys, refused permissions and a reached cap are not retried; they are reported at once.
+3. **Retry what can recover, and only that.** A request no Model started on (no connection, a rate limit, a server error) is sent twice more with a growing wait. One that timed out or broke off is not sent again on its own, since the Model may still be working on it and OpenRouter may charge for it; the Author can try again. Wrong keys, refused permissions and a reached cap are reported at once. Every attempt is in the spending ledger.
 4. **Keep partial results.** If one Council member fails, the other answers are shown and the failed seat gets its own retry. If one Criterion fails, the rest of the Verdict stands.
 5. **Malformed answers get one repair attempt.** If a Model's answer does not have the expected shape, Rudcon asks once more, then reports the failure.
 6. **Stale beats empty.** If a statistics refresh fails, the last snapshot stays on screen with its date and a note that the refresh failed.
@@ -321,13 +321,15 @@ Every outside call can fail: a Model, the decision endpoint, web search, YouTube
 
 ## 10. Security and privacy
 
-- Text from the web and from the Archive is passed to Models marked as untrusted material, separate from instructions.
+- Text from the web and from the Archive is passed to Models marked as untrusted material, separate from instructions. So are documents, a Model's own earlier answers, the Examples, and an Idea's title, which may come from a Suggestion. The mark's name is made at random for each request, so a text cannot close it.
+- Google's sign-in comes back to an address any website could send the browser to; it changes the YouTube Connection only for a sign-in this Rudcon started.
 - No Model can publish, delete, change settings or switch on a Tool. Models only propose, and the Author acts.
 - Keys never reach the browser, the database or the logs.
 - **What leaves the machine:** Core texts, Ideas, the Voice guide and Archive titles go to OpenRouter and on to the maker of whichever Model is called. That includes the Chinese maker's Model when it sits in the Council, and the decision model's maker when the Judge runs. The Author controls this by choosing the Models.
 - Documents in a Knowledge base are untrusted in the same way, including the Author's own files. A web page is fetched through one safe fetcher that refuses internal addresses.
 - Passages from the Knowledge base leave the machine too: to the embedding Model's maker when a document is added, and to whichever Model reads them.
 - Demo mode data is kept apart from real data.
+- Backups hold the Author's own data only and stay on the machine, in the folder the Author chose.
 
 ## 11. Documentation plan
 
@@ -342,6 +344,7 @@ The course requires clear usage documentation, examples of common use cases, and
 | `docs/adr/` | Decisions with their reasons |
 | `.env.example` | Every key, what it switches on, and where to get it |
 | `docs/critique.md` | The ChatGPT critique (below) |
+| `docs/WORKFLOW.md` | The way of one Idea through Rudcon, and where things run, as two charts |
 
 Use cases for the guide:
 
@@ -370,8 +373,8 @@ Hard requirements, all met by the finished tool (checked in step 19):
 | Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
 | Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are the Suggestion run, the chat and the Council, all LangGraph graphs with Tools |
 | User interface | Sections 4 and 5: eleven screens, at desktop and phone width, light and dark |
-| Technical implementation | Sections 8 to 10; 374 automated tests; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
-| Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every decision taken while building (section 16), the plan, the glossary and three ADRs |
+| Technical implementation | Sections 8 to 10; 487 server tests, 66 tests of the screens' own logic and 15 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
+| Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every decision taken while building (section 16), the plan, the workflow chart, the glossary and three ADRs |
 
 Optional tasks:
 
@@ -531,3 +534,13 @@ The Author has not confirmed these. Strike any that are wrong.
 111. When a Piece is withdrawn, an Idea deleted, or a chat answer, Council round or Suggestion run discarded, its Verdicts are deleted and its Feedback is kept, marked as about something removed (`feedback.target_gone`). Making record numbers never reused would have meant rebuilding six tables with their foreign keys; marking what pointed at the removed record gives the same result: a new record with the old number starts clean. (Fix A5)
 112. Insert never replaces text: it goes at the cursor, or after the selected passage. The selected passage goes with a chat message only when the Author ticks it; Tighten selection always sends it. (Fix A6)
 113. A failed reload keeps the data on screen with a notice; only a first load that fails replaces the screen. Forms that do not save as you type (an Idea, the Voice guide, adaptation rules, the Council's seats) ask before the Author leaves them with unsaved changes. Withdrawing, removing a Council round, deleting a Lesson, removing a Criterion and going back to the default rules ask first. (Fix A7)
+114. The Archive's note on why Website and LinkedIn Pieces show no numbers stands on each such Piece. (Fix B1)
+115. The server and the screens count a Piece's length from one set of cases (`tests/length_cases.json`). Where Python and JavaScript differ, the server's way is the rule: whitespace as Python knows it, thousands written "3,001" in any browser. A thread's entries that are not text are left out. (Fix B2)
+116. The browser tests run against a real Rudcon with Demo mode's samples and stand-in Models, apart from the server tests (`pytest -m browser`), on the built screens. `scripts/check.sh` runs every check, and Git runs it before each commit once `core.hooksPath` is set. (Fix B2)
+117. Drafting fences the Idea's title, the Core text, the Examples and an earlier draft; the chat fences its earlier answers; a second opinion fences what the Judge read. The Voice guide, the adaptation rules and a redraft note stay instructions: they are the Author's. (Fix C1)
+118. A sign-in started before Rudcon restarted is forgotten: its return changes nothing, and the Author connects again. (Fix C1)
+119. A call that got no answer counts toward the cap at its likely cost: its input at four characters a token, plus its whole length limit, or 4,000 tokens where it has none. A Model has three minutes to answer. (Fix C2)
+120. A run's saved steps are forgotten when it is done, and at start for every run that is not unfinished in the Author's database or Demo mode's; the file is then compacted. (Fix C2)
+121. Backups: the Author's database, copied with SQLite's own backup so that it is whole while Rudcon runs, and the Knowledge base's files, in one zip; at start when the newest is more than a day old, and on request; the newest 14 kept, in `data/backups` or `RUDCON_BACKUP_DIR`. Not backed up: Demo mode, the saved runs, the log and the YouTube sign-in. A restore moves what it replaces to `data/before-restore-…`. (Fix C2)
+122. A Model's words are shown as paragraphs, headings, bulleted and numbered lists and bold, nothing else, and never as HTML. (Fix C3)
+123. An address without https:// is found as X's own counting (twitter-text) finds it, with IANA's list of top-level domains (version 2026111900, internationalised ones left out): not inside an email address or a hashtag, and a short name with a two-letter ending and no path, like README.md, is not one, except t.co. (Fix C3)

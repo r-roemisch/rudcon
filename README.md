@@ -13,6 +13,69 @@ Writing for four platforms usually means writing four times, and losing track of
 
 Along the way, Rudcon learns from what you do: thumbs, edits, redraft notes and decisions become Lessons, but only the ones you switch on.
 
+## How it works
+
+```mermaid
+flowchart TD
+    subgraph ideas["Ideas"]
+        direction LR
+        suggest(["Suggestions<br/>a Model proposes Ideas"])
+        idea["Capture an Idea<br/>a title and a note"]
+        sharpen(["Sharpen<br/>clearer variants"])
+        judge(["The Judge<br/>a Verdict on your Criteria"])
+        suggest -->|you accept one| idea
+        sharpen -.-> idea
+        judge -.-> idea
+    end
+
+    subgraph workshop["Content Workshop"]
+        core["Write the Core text<br/>saved as you type"]
+        chat(["Chat<br/>searches, cites,<br/>proposes passages"])
+        council(["Council<br/>Models of four makers<br/>answer, discuss, sum up"])
+        finish["Finish the Core text"]
+        send["Send it to Channels<br/>choose the Formats"]
+        chat -.->|you insert what you like| core
+        council -.->|you insert what you like| core
+        core --> finish --> send
+    end
+
+    subgraph channels["Channel pages: Website, X, YouTube, LinkedIn"]
+        draft(["Draft each Piece<br/>Voice guide, Format limits,<br/>Lessons, Examples"])
+        tune["Fine-tune and approve<br/>counted as the platform counts"]
+        handoff["Hand-off<br/>copy it, or export the Blog post"]
+        post["You post it yourself,<br/>then mark it published"]
+        draft --> tune --> handoff --> post
+    end
+
+    subgraph kept["Archive and numbers"]
+        archive[("Archive<br/>each Piece with its Core text")]
+        stats[("Statistics<br/>YouTube and X Connections")]
+    end
+
+    kb[("Knowledge base<br/>documents, web pages, notes<br/>per Subject")]
+
+    subgraph learning["Learning from you"]
+        feedback["Feedback<br/>thumbs, edits, redraft notes,<br/>decisions, corrections"]
+        lessons["Lessons<br/>proposed by a Model,<br/>switched on by you"]
+        feedback --> lessons
+    end
+
+    idea -->|Write the Core text| core
+    send --> draft
+    post --> archive
+    post --> stats
+    kb -.-> chat
+    kb -.-> suggest
+    archive -.->|searched beside the Knowledge base| chat
+    archive -.->|approved Pieces become Examples| draft
+    stats -.->|what did well| suggest
+    lessons -.->|only those switched on| draft
+    workshop -.-> feedback
+    channels -.-> feedback
+```
+
+A rectangle is something you do, a rounded box something a Model does, a cylinder something Rudcon keeps; dotted arrows are help, and what flows back. [docs/WORKFLOW.md](docs/WORKFLOW.md) explains the chart and shows where things run.
+
 ## Who it is for
 
 One person who publishes regularly on several platforms about a few Subjects, writes in their own voice, and wants AI help without handing over the writing. It runs on your own machine and keeps everything there, except what is sent to the Models you choose.
@@ -32,6 +95,31 @@ Then open http://127.0.0.1:8000. The first start takes a minute longer, because 
 - **To use the Models**, copy `.env.example` to `.env` and put in your [OpenRouter](https://openrouter.ai/keys) key. One key reaches every Model: Claude, GPT, Gemini, DeepSeek and the decision models Jev and GPT-6 Luna Decisions. A monthly spending cap (25 USD by default) stops every call when it is reached.
 - **Optional:** a Google sign-in client for YouTube's numbers, an X app's credentials for X's numbers, and Langfuse keys for tracing. `.env.example` says where to get each.
 
+Your data stays in the `data` folder. Rudcon backs it up there once a day, keeping the newest 14; put the backups in a folder your cloud storage copies with `RUDCON_BACKUP_DIR` (user guide, "Backups").
+
+## For reviewers
+
+A tour in ten minutes, with no keys:
+
+1. `uv run rudcon serve`, then open http://127.0.0.1:8000.
+2. **Settings → Demo mode**: switch it on. Every screen fills with sample data about AI security.
+3. **Ideas**: open "Why AI agents leak data, and the one question that stops it", then **Open in the Workshop**. The Core text, the chat beside it, and a Council round with its summary.
+4. **X** in the sidebar: Pieces at every stage, each counted as X counts it, and the Hand-off.
+5. **Archive** and **Start page**: what was published, with its numbers.
+6. **Models**: which Model does each task, what the month has cost, and the Council's seats.
+
+With an OpenRouter key in `.env`, the Models answer too: ask the chat, ask the Council, draft a Piece. The [user guide](docs/USER_GUIDE.md) has nine walk-throughs.
+
+| Course requirement | Where it is met |
+|---|---|
+| Agent purpose | This README: what Rudcon is, why it is useful, who it is for. [Spec](docs/SPEC.md), section 1 |
+| Core functionality | The pipeline above. Three agents, all LangGraph graphs with Tools: the Suggestion run, the chat (agentic retrieval over the Knowledge base and the Archive) and the Council. Spec, sections 3 and 6 |
+| User interface | Eleven screens, at desktop and phone width, light and dark; every failure says what happened and what to do. Spec, sections 4, 5 and 9 |
+| Technical implementation | See "How it is built" below. 487 server tests, 66 tests of the screens' own logic and 15 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
+| Documentation | The [user guide](docs/USER_GUIDE.md) with nine walk-throughs, the [workflow chart](docs/WORKFLOW.md), the [spec](docs/SPEC.md) with every decision taken while building (section 16), the [plan](docs/PLAN.md) with how each step was checked, the [glossary](CONTEXT.md) and three [decision records](docs/adr/) |
+
+The optional tasks done and not done are listed in the spec, section 13. What has not been checked against the real service: the YouTube and X Connections, for want of accounts so far; they are tested against stand-ins. The [ChatGPT critique](docs/critique.md) is prepared but not yet run, and the Ragas evaluation report is still to come ([plan](docs/PLAN.md), "What comes next").
+
 ## What a session costs
 
 Measured while Rudcon was built, with the default Models: a drafted Piece under one cent, a chat answer one to three cents, a web search about two cents, a Council round with discussion under one cent, a Suggestion run about four cents, a Verdict a hundredth of a cent. The Models page shows what the month has cost.
@@ -49,6 +137,7 @@ The reasons behind the larger decisions are in [docs/adr/](docs/adr/) and [docs/
 ## Read more
 
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how to use Rudcon, with nine walk-throughs of common tasks
+- [docs/WORKFLOW.md](docs/WORKFLOW.md): the way of one Idea through Rudcon, and where things run, as charts
 - [docs/SPEC.md](docs/SPEC.md): what Rudcon does and why, including every decision taken while building it (section 16)
 - [docs/PLAN.md](docs/PLAN.md): the build plan, and how each step was checked
 - [CONTEXT.md](CONTEXT.md): the words Rudcon uses, and what each means

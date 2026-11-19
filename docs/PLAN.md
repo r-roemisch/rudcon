@@ -95,6 +95,27 @@ Then two fixes made the work last, items 21 to 24 of the review:
 
 The shared length cases found the screens counting differently from the server in three places, now fixed: a few rare spaces (U+0085, U+001C to U+001F, U+FEFF), thousands written as "3.001" in a browser set to German, and a thread holding something other than text, which stopped the screen's check. Both sides now say "This X thread needs at least 2 posts." instead of "A X thread". The tests now run in parallel: the server's 438 in about 20 seconds instead of 100, and every check together in about 45.
 
+Then three fixes for safety and upkeep, items 16 to 20 of the review, with backups (item 34) before real use, and two faults found since:
+
+| Fix | What changed | Checked |
+|---|---|---|
+| C1 | Every prompt fences what a Model must not obey: drafting now fences the Idea's title, the Core text, the Examples and an earlier draft; the chat its earlier answers; a second opinion what the Judge read. The YouTube sign-in's return address changes nothing unless this Rudcon started that sign-in. | new and changed tests in five test files, each seen failing on the old code |
+| C2 | A Model call that timed out is not sent again blindly, and every attempt is in the spending ledger. Saved runs are forgotten once finished. A long document no longer holds up the rest of Rudcon. Daily backups, with Back up now and a restore command. | 17 new tests; the call, saved-run and long-document tests seen failing on the old code |
+| C3 | Lists and headings in Model answers show as such. X's addresses without https://, like example.com, count 23 on both sides, as on X. | 7 tests of the screens' text reading; 15 new shared length cases, nine of which the old screens failed |
+
+The ChatGPT critique has not been run yet; its points are the rest of this phase. Decisions taken in these fixes are spec 16, items 114 to 123.
+
+### What comes next
+
+| Step | What | Who |
+|---|---|---|
+| The critique | Run the prompt in `docs/critique.md`, then work its points in and record what changed | The Author runs it; Rudcon's fixes follow |
+| Real Connections | A Google sign-in client for YouTube, and X credentials if X's numbers are wanted; then one real refresh each | The Author |
+| A first Voice guide | Then one real draft per Channel, to see it followed | The Author |
+| Evaluation report | A fixed set of questions about a Knowledge base, scored with Ragas: does search find the right passages, and do chat answers cite only what was found | After an estimate of its cost |
+| Two weeks of real use | No new features; whatever gets in the way is fixed | The Author uses, Rudcon is fixed |
+| Then features | In the order real use suggests; likely live progress for long jobs, Core text history, a calendar of planned Pieces | |
+
 ## What the Author needs to have ready
 
 | Before step | What | Why |
