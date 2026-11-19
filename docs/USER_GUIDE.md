@@ -531,7 +531,7 @@ If Rudcon stops while an answer is being written, the answer says so: **Resume**
 
 ### What it costs, and what leaves your machine
 
-An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In a check while Rudcon was built, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
+An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads the whole Core text each time; a web search about two cents. In a check while Rudcon was built, six answers cost $0.09 and three web searches $0.05. Your Idea, Core text, Voice guide, Subjects and the passages the Tools found go through OpenRouter to the maker of the Model you picked. The whole Core text goes with every message, **Tighten selection** included, because the chat's advice has to fit the whole text. What the Tools return, web pages included, is passed to the Model fenced off as material, never as instructions.
 
 ## The Council
 

@@ -68,11 +68,11 @@ After phase B the whole route from Idea to Archive works by hand and with adapti
 | 16 | Built and committed on 19 November 2026. | 362 backend tests, 9 of them checking that each action leaves the right Feedback behind: a thumb kept, changed and taken back, thumbs on chat answers and Council opinions naming their Model and seat, the counts per Model, the edits kept at approval and none for an untouched draft, a redraft note, decisions on Suggestions, corrections to a Verdict, and the counts since the last review; thumbs given in the running app on a real chat answer, a Council opinion and a draft, and read back on the Models page |
 | 17 | Built and committed on 19 November 2026. | 370 backend tests, 8 of them for Lessons, Examples and calibration: a Lesson changes nothing until switched on and stops when switched off, reaching only its place; the review keeps only Lessons resting on three items in a known place, marks what it read, and needs enough Feedback; Examples follow similar approved Pieces, never of the same Idea, the best performer first; corrections propose a line that is accepted or declined, and too few propose nothing; a real review in the running app proposed one Lesson for the Suggestion run from five thumbs with reasons, switched on there |
 | 18 | Built and committed on 19 November 2026. Not tried against a Langfuse project: the Author has no Langfuse keys in `.env`. | 374 backend tests, 4 of them for tracing with Langfuse 5.2 writing into memory: off without keys, a chat turn traced as its LangGraph run with its nodes and its Model call as a generation, adapting not traced, and a tracing failure leaving the answer intact |
-| 19 | Done and committed on 19 November 2026, except the ChatGPT critique, which is the Author's to run: its prompt is ready in docs/critique.md. | The README rewritten; the user guide brought up to the finished tool, with nine walk-throughs checked against the screens; ADR 0003 on Demo mode's database; the course requirements (spec 13) and the to-verify list (spec 15) passed over; 374 backend tests, lint, type check and build |
+| 19 | Done and committed on 19 November 2026. The ChatGPT critique came after the fixes below. | The README rewritten; the user guide brought up to the finished tool, with nine walk-throughs checked against the screens; ADR 0003 on Demo mode's database; the course requirements (spec 13) and the to-verify list (spec 15) passed over; 374 backend tests, lint, type check and build |
 
 ### After the build: fixing what the review found
 
-A review of the finished tool listed 37 possible improvements; the first 15 were bugs. They were fixed in seven commits, called Fix A1 to A7 (the first group of fixes; not this plan's phase A), each with tests written to fail first. Decisions taken while fixing are spec 16, items 106 to 113.
+A review of the finished tool listed possible improvements, the bugs first; the list itself is not kept in the repository. The bugs were fixed in seven commits, called Fix A1 to A7 (the first group of fixes; not this plan's phase A), each with tests written to fail first. Decisions taken while fixing are spec 16, items 106 to 113.
 
 | Fix | What changed | Checked |
 |---|---|---|
@@ -86,16 +86,16 @@ A review of the finished tool listed 37 possible improvements; the first 15 were
 
 All 391 backend tests, lint, type check and build pass after A7. The browser checks with real Models cost $0.014.
 
-Then two fixes made the work last, items 21 to 24 of the review:
+Then two fixes made the work last:
 
 | Fix | What changed | Checked |
 |---|---|---|
 | B1 | The leftovers of the step-by-step build are gone: the "Not built yet" placeholder, the plan steps on screens and Model tasks, and code nothing used. The Archive's note, which only the placeholder showed, now stands on each Website and LinkedIn Piece without numbers. | all tests; the note in the browser tests below |
-| B2 | Tests that catch regressions. The browser checks from Phase A's fixes are now 15 tests in `tests/browser`, run against stand-in Models and Demo mode's samples, so they cost nothing. The server and the screens count a Piece's length from one set of cases, `tests/length_cases.json`. The Council test that could not fail now can, and the restart tests stop real runs partway, so resuming starts from what was saved. `scripts/check.sh` runs every check, and Git runs it before each commit. | each new test seen failing: the browser tests with a fix undone, the length cases on the old screen code, the restart tests with resuming from scratch |
+| B2 | Tests that catch regressions. The browser checks from fixes A1 to A7 are now 15 tests in `tests/browser`, run against stand-in Models and Demo mode's samples, so they cost nothing. The server and the screens count a Piece's length from one set of cases, `tests/length_cases.json`. The Council test that could not fail now can, and the restart tests stop real runs partway, so resuming starts from what was saved. `scripts/check.sh` runs every check, and Git runs it before each commit. | each new test seen failing: the browser tests with a fix undone, the length cases on the old screen code, the restart tests with resuming from scratch |
 
 The shared length cases found the screens counting differently from the server in three places, now fixed: a few rare spaces (U+0085, U+001C to U+001F, U+FEFF), thousands written as "3.001" in a browser set to German, and a thread holding something other than text, which stopped the screen's check. Both sides now say "This X thread needs at least 2 posts." instead of "A X thread". The tests now run in parallel: the server's 438 in about 20 seconds instead of 100, and every check together in about 45.
 
-Then three fixes for safety and upkeep, items 16 to 20 of the review, with backups (item 34) before real use, and two faults found since:
+Then three fixes for safety and upkeep, with backups before real use, and two faults found since:
 
 | Fix | What changed | Checked |
 |---|---|---|
@@ -103,13 +103,26 @@ Then three fixes for safety and upkeep, items 16 to 20 of the review, with backu
 | C2 | A Model call that timed out is not sent again blindly, and every attempt is in the spending ledger. Saved runs are forgotten once finished. A long document no longer holds up the rest of Rudcon. Daily backups, with Back up now and a restore command. | 17 new tests; the call, saved-run and long-document tests seen failing on the old code |
 | C3 | Lists and headings in Model answers show as such. X's addresses without https://, like example.com, count 23 on both sides, as on X. | 7 tests of the screens' text reading; 15 new shared length cases, nine of which the old screens failed |
 
-The ChatGPT critique has not been run yet; its points are the rest of this phase. Decisions taken in these fixes are spec 16, items 114 to 123.
+Decisions taken in these fixes are spec 16, items 114 to 123.
+
+### Before the course review: an audit and the ChatGPT critique
+
+On 19 November 2026, three checks read the documents against the code: the claims in the README and the spec, the user guide against the screens, and the documents against each other, with leftovers. The ChatGPT critique was run the same evening ([critique.md](critique.md)). What both found was worked in, in five commits; decisions taken are spec 16, items 124 to 131.
+
+| Commit | What changed | Checked |
+|---|---|---|
+| Review prep 1 | The documents claim only what the code does: the Council has no Tools, the Judge is a switch rather than a Tool a Model calls, how a Model calls a Tool is explained, and the spec no longer contradicts itself | the documentation tests |
+| Review prep 2 | The chat cites only passages it received; an answer in neither form is asked for again; a redraft keeps the version it replaced, which can be brought back | 6 new tests, each seen failing first; one in the browser |
+| Review prep 3 | Every JSON example in the prompts is valid; Council prompts no longer reward invented points; a Second opinion may say there is not enough to judge; adapting names which instruction wins; a failed answer and a web search's label are handled as the critique asked | a test over every prompt, seen failing on seven; 3 changed chat tests; one Judge test |
+| Review prep 4 | Write it myself, so the route works with no key; a closed Idea says how to reopen it; Connect again when Google refuses; Demo mode's Connections say they are samples, and its tour Idea has a chat answer; a backup each day while Rudcon runs | 9 new or changed tests, the backup and write-by-hand ones seen failing first; one in the browser |
+| Review prep 5 | Leftovers from building and code nothing used are gone; the OpenRouter and X addresses are fixed in the code | all tests |
+
+506 server tests, 66 tests of the screens' own logic and 17 tests in the browser pass. Once, a browser test failed in the commit check and could not be repeated in fourteen runs since; it is noted here in case it comes back.
 
 ### What comes next
 
 | Step | What | Who |
 |---|---|---|
-| The critique | Run the prompt in `docs/critique.md`, then work its points in and record what changed | The Author runs it; Rudcon's fixes follow |
 | Real Connections | A Google sign-in client for YouTube, and X credentials if X's numbers are wanted; then one real refresh each | The Author |
 | A first Voice guide | Then one real draft per Channel, to see it followed | The Author |
 | Evaluation report | A fixed set of questions about a Knowledge base, scored with Ragas: does search find the right passages, and do chat answers cite only what was found | After an estimate of its cost |

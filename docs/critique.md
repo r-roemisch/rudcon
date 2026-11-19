@@ -2,9 +2,9 @@
 
 The course asks for a critique of Rudcon by ChatGPT from three sides: usability, security and prompt engineering. This file holds the prompt, ChatGPT's answer, and what was changed because of it.
 
-**Status:** the prompt is ready. Running it is the Author's; the answer and the changes go in the two sections at the end.
+**Status:** run on 19 November 2026, with the files listed below. ChatGPT's answer is below as it came, and the last section says what was changed because of it, point by point, and what was left aside and why.
 
-## How to run it
+## How it was run
 
 1. Open a new ChatGPT conversation.
 2. Paste the prompt below.
@@ -47,11 +47,13 @@ Be specific. Quote the lines you mean. Do not praise in general terms.
 
 ## The answer
 
+As ChatGPT gave it, with only its headings moved one level down so they sit inside this section. "README(1).md" is the name the uploaded README got; "[rudcon-critique.md]" and the `utm_source` added to its links are ChatGPT's own.
+
 An author who opens Rudcon with setup already complete could probably capture an Idea and write the Core text without the guide. I would expect them to need help between **Finish** and a live post. The most serious usability finding is simpler: asking for a better opening can erase edits the author wanted to keep.
 
 I reviewed the 14 uploaded files and tested the chat result formatter in isolation. The screen findings come from the specification. I took the stated localhost and cross-site protections as given. [rudcon-critique.md]
 
-## 1. Usability
+### 1. Usability
 
 1. **Redraft can erase the author’s best version.** “A redraft replaces the draft, including the Author's edits.” Rudcon keeps the model’s first draft and the notes. It captures before-and-after edits at approval, too late for someone who rewrites three paragraphs and then asks for a stronger opening. Save the exact working revision before every redraft, show what changed, and let the author accept just the opening or undo the replacement. (`SPEC.md`, lines 308, 458, 521)
 
@@ -65,7 +67,7 @@ I reviewed the 14 uploaded files and tested the chat result formatter in isolati
 
 **Keep exactly as specified:** The Core editor retains typing until the server acknowledges it and lets the author choose between conflicting versions. Also keep “Insert never replaces text”. An author can select a weak paragraph, request a revision, and compare both versions without losing the original. (`SPEC.md`, lines 76, 535)
 
-## 2. Security and privacy
+### 2. Security and privacy
 
 1. **A malicious source can influence which private material the chat reads next.** Under the stated controls, opening a hostile page in another tab gives it no documented access to Rudcon. The exposure begins when Rudcon imports the page or receives its text in a confirmed search. A retrieved PDF presents the same risk with web search off. The chat can then choose another enabled read, and a subjectless Idea can search “every Subject”. A plausible outcome is an unsupported endorsement in a proposed passage, or unrelated private writing being sent to the selected model. The page owner does not automatically receive that writing. Scope reads in server code to the current task and chosen sources. **Tighten selection** needs no retrieval tools by default. Random fences identify source material, but task permissions still need enforcement outside the model. (`SPEC.md`, lines 140–147, 324, 466, 501. `agent.py`, lines 136–139, 191–206.) [OWASP Gen AI Security Project](https://genai.owasp.org/llmrisk/llm01-prompt-injection/?utm_source=chatgpt.com)
 
@@ -79,7 +81,7 @@ I reviewed the 14 uploaded files and tested the chat result formatter in isolati
 
 **Keep exactly as specified:** Web search defaults off, and the author sees the planned queries and cost before execution. Publication requires the author to post manually. Model output is rendered with limited text formatting, “never as HTML”. Each control still works when a model gives a misleading answer. (`SPEC.md`, lines 28, 140, 545)
 
-### What leaves the machine
+#### What leaves the machine
 
 | Action | Recipient and material |
 |---|---|
@@ -91,7 +93,7 @@ I reviewed the 14 uploaded files and tested the chat result formatter in isolati
 
 The author is told much of this across the spec. The documented interface shows search terms and cost, Council cost, and tracing status. It does not establish that an author can see the recipients and data scope at the moment they choose **Tighten selection**, **Add document**, or **Mark published**.
 
-## 3. Prompt engineering
+### 3. Prompt engineering
 
 1. **The chat can display a citation for a passage it never received.** The prompt says to “list the ids you relied on”, but `finish()` filters the source list and leaves the answer text untouched. I supplied one available passage, `P1`. The formatter displayed `[P2]` and returned an empty source list. An object with neither `answer` nor `use` also produced the step-limit message after one step. Validate exactly one typed action before routing. Bind citations to actual passages and render the markers from those validated references, including in proposed inserts. Let the author inspect the excerpt to judge whether it supports the claim. (`agent.py`, lines 98–99, 114–117, 177–183, 226–239)
 
@@ -105,7 +107,7 @@ The author is told much of this across the spec. The documented interface shows 
 
 **Keep exactly as written:** “Be specific and quote the lines you mean” gives the author something checkable. “Proposing none is fine” gives the feedback reviewer a legitimate empty result when the evidence is weak. (`council_opinion.txt`, line 8. `review_feedback.txt`, line 14.)
 
-### The prompt I would rewrite first
+#### The prompt I would rewrite first
 
 **`adapt_system.txt`** produces the copy the author may publish. The citation defect ranks higher, but fixing it requires code. I would give the adapter this instruction:
 
@@ -138,7 +140,35 @@ Return one JSON object matching this schema: $parts
 
 The caller should supply `$format_brief` and `$hard_limits` from Rudcon’s format definitions and expand `$parts` to the actual schema. For a Short, ask for lines someone can speak aloud. For an X thread, give each entry one distinct step. For the blog, request only title and summary and attach the Core body in code. Rudcon’s existing counter should make the final length decision.
 
+
 ## What was changed because of it
 
-(For each point taken up: what it was, what was changed, and where. For each point left
-aside: why.)
+Each point was first checked against the code; ChatGPT's claims about the code held. The changes are in the commits "Review prep 2" to "Review prep 5" ([plan](PLAN.md), "Before the course review"), and the decisions in the [spec](SPEC.md), section 16, items 124 to 131.
+
+### Usability
+
+1. **A redraft can erase the Author's best version.** Taken up. A redraft keeps the version it replaced, with the Author's edits, and **Bring back your version from before the redraft** swaps it back in; the redraft is then kept in its place, so neither is lost (`pieces.bring_back_other_version`, spec item 124). Not done: a view of what changed between the two, or taking back only the opening.
+2. **The first post has a technical entry barrier.** Partly taken up. The point found a real gap: the README promised that the route works without a key, but without a Model no Piece could reach Hand-off. **Write it myself** now opens a Piece empty for the Author to write (spec item 127). Left aside: a double-click launcher. Rudcon is the Author's own tool on their own machine, started with one command.
+3. **"Finish" and "Hand-off" conceal what the buttons do.** Left aside for now. The buttons already say their action in full (**Finish the Core text**, **Approve**, **Copy**, **Mark published**, **Write the Markdown file**); Hand-off names the step, not a button. To look at again after two weeks of real use.
+4. **One failed draft strands the rest of a batch.** Left aside. The Pieces still waiting keep their own **Draft it**, which works on the existing record, and now **Write it myself** too; sending a Format again is meant for a second Piece, not a retry. A view of the whole batch with elapsed times is a feature for after real use.
+5. **Low-value information gets space ahead of the writing.** Left aside. On the Website's and LinkedIn's pages the Connection block is a short note that they have none. "Reads as AI-written" stays on every draft, as the agreed design has it (spec 6.3), with its limits stated under it.
+
+ChatGPT's "keep exactly" points, the editor that keeps typing safe and Insert never replacing text, are kept.
+
+### Security and privacy
+
+1. **A malicious source can influence what the chat reads next.** Left aside, with this reason. Every Tool reads only the Author's own data, and what it reads goes only to the Model the Author picked for that message. The one way out to a third party, a web search, shows its planned searches and waits for the Author. A Subject-less Idea searching every Subject is by design (spec item 78).
+2. **Selecting two sentences sends the whole draft.** True, and by design: the chat reads the whole Core text so that its advice fits it. The user guide now says so where it lists what leaves the machine ("The chat").
+3. **One weak source can look like independent agreement.** Partly taken up: the chair is now told to leave out any proposal no member backed with a reason or a quoted line, and to keep a reasoned view held by one member. Carrying source ids through opinions and summaries is left for later.
+4. **The repair call breaks the separation of instructions and material.** Taken up for the chat and the Suggestion run, which have Tools: an answer that could not be used comes back inside the fence, as material in the Author's turn, never as the Model's own turn (`chat/tools.py`, `repair_request`). Adapting and Second opinions keep the old repair: they have no Tools, and the failed answer is the Model's own JSON.
+5. **An edited or skipped search leaves the rejected wording in the next prompt.** Taken up. The result is labelled with the searches the Author confirmed, or with none after **Skip** (`searched_as`). The label had also shown Python's list brackets; it now lists the searches plainly.
+
+The table of what leaves the machine is accurate. The user guide says the same per part, under "What it costs, and what leaves your machine".
+
+### Prompt engineering
+
+1. **The chat can show a citation for a passage it never received.** Taken up; a real bug. Citations of passages the turn did not receive are taken out of the answer and the passages to insert, and a passage cited in the text counts as a source even when "used" leaves it out. An answer in neither form is asked for once more, then the chat says the answer could not be used instead of claiming it ran out of steps (spec item 125). Left aside: drawing the markers as links. The sources under each answer already link every passage to its document.
+2. **The adaptation prompt makes copying an acceptable answer.** Taken up, much as proposed. `adapt_system.txt` asks for the Format's strongest point rather than a trimmed opening, keeps attributions, uncertainty and quotations, limits Examples to tone and shape, and names the order that decides when instructions conflict: the length limits, the redraft note, the rules for the Format, Lessons, the Voice guide. Not taken: a separate brief per Format, since each Format's Adaptation rules already carry that and the Author can edit them.
+3. **Council members are pushed to flatter, disagree or invent novelty.** Taken up in `council_opinion.txt`, `council_reply.txt` and `council_summary.txt`: a member may say it has nothing to add, marks a made-up example as such, and must not invent facts, numbers, sources or a disagreement.
+4. **Three JSON examples are invalid.** Taken up, and a new test over every prompt (`tests/test_prompts.py`) found four more: the chat's and the Suggestion run's Tool form, the Archive Tool's description and the Second opinion's shapes. All are valid JSON now. Not taken: generating the examples from a schema. The request to shorten already names the part, its length and the limit.
+5. **A second opinion can turn a URL into an authoritative-sounding reason.** Taken up. A Second opinion may now answer null, "not enough to judge", and say what is missing; it is told that an address or a title alone is not evidence, and that nothing is timely unless the material shows when it happened. The screens show "not enough to judge".

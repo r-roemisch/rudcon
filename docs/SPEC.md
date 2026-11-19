@@ -359,7 +359,7 @@ Use cases for the guide:
 8. Building a Knowledge base and seeing a Model cite it.
 9. Reviewing Feedback and switching on a Lesson.
 
-**ChatGPT critique.** Near the end of the build, the Author gives ChatGPT a prepared prompt asking for a critique from the usability, security and prompt-engineering sides. The prompt, the answer, and what was changed because of it go into `docs/critique.md`.
+**ChatGPT critique.** After the build, the Author gave ChatGPT a prepared prompt asking for a critique from the usability, security and prompt-engineering sides. The prompt, the answer, and what was changed because of it go into `docs/critique.md`.
 
 ## 12. Tracing
 
@@ -374,14 +374,14 @@ Hard requirements, all met by the finished tool (checked in step 19):
 | Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
 | Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are three LangGraph graphs: the Suggestion run and the chat, which choose their own Tools, and the Council, which runs in stages without Tools |
 | User interface | Sections 4 and 5: eleven screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark |
-| Technical implementation | Sections 8 to 10; 487 server tests, 66 tests of the screens' own logic and 15 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
+| Technical implementation | Sections 8 to 10; 506 server tests, 66 tests of the screens' own logic and 17 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
 | Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every detail decided without discussion, while designing and building (section 16), the plan, the workflow chart, the glossary and three ADRs |
 
 Optional tasks:
 
 | Level | Task | Status |
 |---|---|---|
-| Easy | ChatGPT critique | Prompt prepared in docs/critique.md; run by the Author |
+| Easy | ChatGPT critique | Done: the prompt, ChatGPT's answer, and what was changed because of it in docs/critique.md |
 | Easy | Agent personality | Partly: the Voice guide, the Adaptation rules and the Council's stances shape tone; a seat can be addressed in the chat |
 | Easy | Choose from a list of LLMs | Done: a Model per task and per chat message, from 15 language Models by seven makers |
 | Easy | Temperature and length settings | Done: per task on the Models page, temperature where the Model accepts it |
