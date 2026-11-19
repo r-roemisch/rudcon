@@ -6,6 +6,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
+import { addCriterion, readCriteria, removeCriterion } from "../judge";
 import { SETTINGS } from "../screens";
 import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings, switchDemoMode } from "../settings";
 import { useLoad } from "../useLoad";
@@ -46,6 +47,7 @@ export function SettingsPage() {
         <>
           <VoiceGuide initial={settings.state.data.voice_guide} />
           <BlogFolder initial={settings.state.data.blog_folder} />
+          <CriteriaSection />
           <DemoMode on={settings.state.data.demo} />
         </>
       ) : null}
@@ -406,6 +408,126 @@ function DemoMode({ on }: { on: boolean }) {
         </button>
       </div>
       {error ? <ErrorNotice error={error} /> : null}
+    </section>
+  );
+}
+
+function CriteriaSection() {
+  const page = useLoad(readCriteria, []);
+  const [which, setWhich] = useState<"idea" | "text">("idea");
+  const [name, setName] = useState("");
+  const [sentence, setSentence] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  const run = async (work: () => Promise<unknown>, after?: () => void) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+      after?.();
+      page.reload();
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="section" id="criteria" aria-labelledby="criteria-heading">
+      <h2 id="criteria-heading" className="section-title">
+        Criteria
+      </h2>
+      <p className="section-lead">
+        What the Judge asks about. Each Criterion is a ladder of five written levels; you tick which ones to use each
+        time you judge, and what you ticked last comes ticked next time.
+      </p>
+      {page.state.status === "failed" ? <ErrorNotice error={page.state.error} onRetry={page.reload} /> : null}
+      {page.state.status === "ready" ? (
+        <div className="criteria-sets">
+          {(["idea", "text"] as const).map((set) => (
+            <div key={set} className="criteria-set">
+              <h3 className="rules-title">{set === "idea" ? "For Ideas" : "For finished Core texts"}</h3>
+              <ul className="criteria-list">
+                {page.state.status === "ready"
+                  ? page.state.data[set].map((criterion) => (
+                      <li key={criterion.key}>
+                        <details>
+                          <summary>
+                            <span className="part-name">{criterion.name}</span>
+                            {criterion.own ? <span className="hint"> yours</span> : null}
+                          </summary>
+                          <p className="criterion-question">{criterion.question}</p>
+                          <ol className="criterion-ladder">
+                            {criterion.levels.map((level) => (
+                              <li key={level}>{level}</li>
+                            ))}
+                          </ol>
+                          {criterion.own ? (
+                            <button
+                              type="button"
+                              className="button button-small button-quiet"
+                              disabled={busy}
+                              onClick={() => void run(() => removeCriterion(criterion.key))}
+                            >
+                              Remove {criterion.name}
+                            </button>
+                          ) : null}
+                        </details>
+                      </li>
+                    ))
+                  : null}
+              </ul>
+            </div>
+          ))}
+          <p className="hint">
+            Every Piece draft is also read on one more Criterion, Reads as AI-written, given as a percentage. It is a
+            reading of style, not proof of authorship.
+          </p>
+        </div>
+      ) : null}
+      <form
+        className="stack add-panel criteria-add"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(() => addCriterion(which, name, sentence), () => {
+            setName("");
+            setSentence("");
+          });
+        }}
+      >
+        <h3 className="rules-title">Add your own</h3>
+        <div className="field">
+          <label htmlFor="criterion-set">For</label>
+          <select id="criterion-set" value={which} onChange={(event) => setWhich(event.target.value as "idea" | "text")}>
+            <option value="idea">Ideas</option>
+            <option value="text">Finished Core texts</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="criterion-name">Name</label>
+          <input id="criterion-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="criterion-sentence">The question, in one sentence</label>
+          <input
+            id="criterion-sentence"
+            value={sentence}
+            maxLength={300}
+            placeholder="For example: Does it fit the book I am writing?"
+            onChange={(event) => setSentence(event.target.value)}
+            required
+          />
+          <p className="hint">It is answered on the ladder from "not at all" to "fully".</p>
+        </div>
+        <div className="form-actions">
+          <button type="submit" className="button" disabled={busy || !name.trim() || !sentence.trim()}>
+            Add the Criterion
+          </button>
+        </div>
+        {error ? <ErrorNotice error={error} /> : null}
+      </form>
     </section>
   );
 }

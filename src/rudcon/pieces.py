@@ -29,7 +29,17 @@ from rudcon.knowledge.service import NotFound
 from rudcon.llm import catalogue, language
 from rudcon.llm.openrouter import ModelError
 from rudcon.stats import store as stats_store
-from rudcon.tables import APPROVED, DRAFT, PUBLISHED, CoreText, Idea, Piece, Subject, utcnow
+from rudcon.tables import (
+    APPROVED,
+    DRAFT,
+    PUBLISHED,
+    CoreText,
+    Idea,
+    Piece,
+    Subject,
+    Verdict,
+    utcnow,
+)  # fmt: skip
 
 log = logging.getLogger("rudcon.pieces")
 
@@ -119,6 +129,7 @@ def view(db: Session, piece: Piece) -> dict:
         "planned_for": piece.planned_for.isoformat() if piece.planned_for else None,
         "url": piece.url,
         "exported_to": piece.exported_to,
+        "ai_written": _ai_written(db, piece, fields),
         "numbers": (
             stats_store.latest_numbers(db, [piece.id]).get(piece.id)
             if piece.status == PUBLISHED
@@ -139,6 +150,30 @@ def _model_name(model_id: str | None) -> str:
     except RudconError:
         spec = None
     return spec.name if spec else model_id
+
+
+def _ai_written(db: Session, piece: Piece, fields: dict) -> dict | None:
+    """The latest reading of whether the Piece reads as AI-written (rudcon.judge)."""
+    verdict = db.scalars(
+        select(Verdict)
+        .where(Verdict.target == "piece", Verdict.target_id == piece.id)
+        .order_by(Verdict.id.desc())
+        .limit(1)
+    ).first()
+    if verdict is None:
+        return None
+    results = json.loads(verdict.results or "[]")
+    if not results:
+        return None
+    _channel, fmt = channel_format(piece)
+    current = render(fmt, {part.key: fields.get(part.key) for part in fmt.parts if part.by_model})
+    return {
+        **results[0],
+        "verdict_id": verdict.id,
+        "model": verdict.model,
+        # The Author changed the text since it was judged.
+        "outdated": current.strip() != verdict.judged.strip(),
+    }
 
 
 def _iso(moment) -> str | None:

@@ -5,6 +5,7 @@
 
 import { api } from "./api";
 import type { ChannelKey } from "./screens";
+import type { CriterionResult } from "./judge";
 import type { PieceNumbers } from "./stats";
 
 export type PieceStatus = "draft" | "approved" | "published";
@@ -55,6 +56,8 @@ export interface Piece {
   planned_for: string | null;
   url: string | null;
   exported_to: string | null;
+  // Whether it reads as AI-written, as the Judge read it after the last draft.
+  ai_written: (CriterionResult & { verdict_id: number; model: string; outdated: boolean }) | null;
   // A published Piece's latest numbers, once a Connection has read them.
   numbers: PieceNumbers | null;
   created_at: string;
@@ -88,6 +91,8 @@ export const readPiece = (id: number) => api<Piece>(`/api/pieces/${id}`);
 // Waits for the Model: a draft takes some seconds.
 export const draftPiece = (id: number, note = "") =>
   api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note } });
+
+export const judgePiece = (id: number) => api<Piece>(`/api/pieces/${id}/judge`, { method: "POST" });
 
 export const savePiece = (id: number, fields: Fields, baseRevision: number) =>
   api<{ revision: number; problems: string[] }>(`/api/pieces/${id}`, {

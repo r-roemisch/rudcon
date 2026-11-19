@@ -297,3 +297,28 @@ class PieceNumbers(Base):
     taken_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     # As JSON: views, likes, comments on YouTube; impressions, likes, reposts on X.
     numbers: Mapped[str] = mapped_column(Text, default="{}")
+
+
+# ── The Judge (docs/SPEC.md, section 6.3) ─────────────────────────────────────────────
+
+
+class Verdict(Base):
+    """The Judge's result on one Idea, finished Core text or Piece, kept with what it
+    judged, what it was shown, and which Model produced it."""
+
+    __tablename__ = "verdict"
+    __table_args__ = (Index("ix_verdict_target", "target", "target_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # "idea", "core_text" or "piece"
+    target: Mapped[str] = mapped_column(String(20))
+    target_id: Mapped[int] = mapped_column(Integer)
+    model: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # The text judged, as it was then.
+    judged: Mapped[str] = mapped_column(Text, default="")
+    # What the Judge was shown besides it, as JSON: past Core texts, best Pieces, sources.
+    shown: Mapped[str] = mapped_column(Text, default="{}")
+    # One entry per Criterion, as JSON: its level or percentage, sure or unsure, the
+    # probabilities, and later a Second opinion and the Author's correction.
+    results: Mapped[str] = mapped_column(Text, default="[]")

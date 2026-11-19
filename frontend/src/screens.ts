@@ -6,7 +6,7 @@
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
 // The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
-export const BUILT_THROUGH_STEP = 11;
+export const BUILT_THROUGH_STEP = 12;
 
 export interface PlannedStep {
   step: number;
@@ -36,7 +36,6 @@ export const IDEAS: Screen = {
   name: "Ideas",
   purpose: "Capture Ideas, judge them, and get Suggestions for new ones.",
   steps: [
-    { step: 12, what: "Judge an Idea against the Criteria you tick" },
     { step: 15, what: "Suggestions, and Sharpen for vague Ideas" },
   ],
   stop: true,
@@ -59,7 +58,6 @@ export const CHANNELS: Screen[] = [
     name: "Website",
     purpose: "Blog posts made from your Core texts, ready to hand off to your site.",
     steps: [
-      { step: 12, what: "How strongly each draft reads as AI-written" },
       { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
@@ -70,7 +68,6 @@ export const CHANNELS: Screen[] = [
     name: "X",
     purpose: "X posts and threads made from your Core texts.",
     steps: [
-      { step: 12, what: "How strongly each draft reads as AI-written" },
       { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
@@ -81,7 +78,6 @@ export const CHANNELS: Screen[] = [
     name: "YouTube",
     purpose: "Shorts and Livestreams prepared from your Core texts.",
     steps: [
-      { step: 12, what: "How strongly each draft reads as AI-written" },
       { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
@@ -92,7 +88,6 @@ export const CHANNELS: Screen[] = [
     name: "LinkedIn",
     purpose: "LinkedIn posts made from your Core texts.",
     steps: [
-      { step: 12, what: "How strongly each draft reads as AI-written" },
       { step: 16, what: "Thumbs up or down on each draft" },
       { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
@@ -132,7 +127,6 @@ export const SETTINGS: Screen = {
   name: "Settings",
   purpose: "Your Subjects, Voice guide, Criteria and Lessons.",
   steps: [
-    { step: 12, what: "Criteria" },
     { step: 17, what: "Lessons" },
   ],
 };

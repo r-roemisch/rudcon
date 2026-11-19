@@ -12,6 +12,7 @@ from rudcon import __version__, errors, frontend, logs
 from rudcon.api import (
     archive,
     ideas,
+    judge,
     knowledge,
     models,
     pieces,
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(settings_routes.router)
     app.include_router(stats.router)
     app.include_router(start.router)
+    app.include_router(judge.router)
     app.include_router(stats.pages)
 
     @app.api_route("/api/{rest:path}", methods=_API_METHODS, include_in_schema=False)

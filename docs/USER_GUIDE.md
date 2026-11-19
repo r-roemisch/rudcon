@@ -368,11 +368,47 @@ Opening the start page reads YouTube's numbers again when they are more than an 
 
 ## Demo mode
 
-Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and a year's worth of growth on YouTube and X squeezed into three months.
+Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and about three months of numbers on YouTube and X.
 
 - While it is on, a striped band at the top of every screen says so.
 - The sample data lives in a database of its own, in `data/demo`. Your own data is not touched, and it is all back as it was when you switch Demo mode off.
 - What you change in Demo mode stays in the sample data until you switch it on again.
 - Models work on the sample data if your key is set, and what they cost counts toward your real monthly cap.
 - Demo mode never reads YouTube or X; its numbers are samples.
+
+## The Judge
+
+The Judge gives a second view on an Idea, a finished Core text, or a Piece. It never decides anything: a Verdict only advises.
+
+### Judging an Idea
+
+Open an Idea on the **Ideas** screen. Under it is **The Judge**: tick the Criteria you care about and press **Judge**. What you ticked comes ticked next time.
+
+- **Fit, Originality, Depth, Reach potential, Effort**, and **Timeliness** when the Idea has web links. Timeliness is greyed out without them, because there is nothing to judge it by.
+- The Judge is shown the Idea's title and note, your Subjects, your three most similar past Core texts from the Archive, your best-performing Pieces with their numbers, and the Idea's links.
+
+### Judging a finished Core text
+
+Pressing **Finish the Core text** runs the Judge on it with the text Criteria you ticked: Delivers on the Idea, Clear structure, Strong opening, Matches the Voice guide, Complete enough to adapt, Valuable for the reader, Holds attention. **Judge again** after changes.
+
+### Reads as AI-written
+
+Every Piece draft is read for whether it sounds AI-written, given as a percentage on its card. After you edit it, the card says the reading came before your edits; **Read it again** reads it anew. This is a reading of style, not proof of authorship, and short texts give it little to go on.
+
+### Reading a Verdict
+
+- Each Criterion gets a level from 1 to 5, with the written level beside it, or a percentage. The five small steps show how strongly the Judge believed in each level.
+- **sure** or **unsure** comes from the decision Model's own confidence. Treat an unsure level as a question, not an answer.
+- **Second opinion** asks a language Model (GPT-6.1 Terra unless you change it on the Models page) for its own level and a written reason. The decision Models give no reasons; this is where reasons come from. It reads the same material the Judge read.
+- **Your level** records the level you think is right. Your corrections are kept for later learning.
+
+### Criteria
+
+**Settings → Criteria** shows every Criterion with its five written levels. **Add your own**: a name and one question, answered on the ladder from "not at all" to "fully".
+
+### Which Model, and what it costs
+
+The Judge uses a decision Model, chosen on the **Models** page: **Jev 1.14** (the default) or **GPT-6 Luna Decisions**. They answer questions with probabilities and write no text, so a Verdict costs a tiny fraction of a cent. In the step 12 check, both judged the same Idea: they agreed closely on Fit and Effort, and GPT-6 Luna Decisions was surer of itself throughout. OpenRouter's endpoint for them is still marked alpha; if it fails, the Judge says so and nothing else waits for it.
+
+What the Judge is shown goes through OpenRouter to the decision Model's maker.
 

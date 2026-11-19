@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 
 from fastapi import APIRouter, Response
@@ -12,10 +13,12 @@ from rudcon import archive, pieces, settings_store
 from rudcon.channels import BY_KEY, find_format, format_data
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
+from rudcon.judge import service as judge
 from rudcon.knowledge.service import NotFound
 from rudcon.tables import APPROVED, DRAFT, Idea, Piece, utcnow
 
 router = APIRouter(prefix="/api")
+log = logging.getLogger("rudcon.pieces")
 
 
 class Redraft(BaseModel):
@@ -95,6 +98,22 @@ def piece(piece_id: int, db: Database) -> dict:
 async def draft(piece_id: int, body: Redraft) -> dict:
     """Draft a Piece, or redraft it following the Author's note. Waits for the Model."""
     await pieces.draft(piece_id, body.note)
+    # Every draft is read for whether it sounds AI-written. It only advises: a failure
+    # leaves the draft as it is, and the Piece can be judged again on its own.
+    try:
+        await judge.judge_piece(piece_id)
+    except RudconError as failure:
+        log.info("piece %d not judged: %s", piece_id, failure.message)
+    with session_scope() as db:
+        return pieces.view(db, pieces.piece_or_404(db, piece_id))
+
+
+@router.post("/pieces/{piece_id}/judge")
+async def judge_piece(piece_id: int) -> dict:
+    """Read again whether the Piece reads as AI-written, after the Author's edits."""
+    with session_scope() as db:
+        pieces.piece_or_404(db, piece_id)
+    await judge.judge_piece(piece_id)
     with session_scope() as db:
         return pieces.view(db, pieces.piece_or_404(db, piece_id))
 

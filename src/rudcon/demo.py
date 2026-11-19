@@ -41,12 +41,13 @@ from rudcon.tables import (
     IdeaLink,
     Piece,
     Subject,
+    Verdict,
     utcnow,
 )  # fmt: skip
 
 log = logging.getLogger("rudcon.demo")
 
-SAMPLE_VERSION = 2
+SAMPLE_VERSION = 3
 VERSION_KEY = "demo_sample_version"
 
 
@@ -308,6 +309,7 @@ def build() -> None:
                     numbers[channel][piece.id] = sample
 
         _statistics(session, now, numbers)
+        _verdicts(session, now, ideas)
         settings_store.put(session, VERSION_KEY, SAMPLE_VERSION)
     log.info("built the Demo mode samples")
 
@@ -352,3 +354,71 @@ def _statistics(session, now: datetime, numbers: dict[str, dict[int, dict]]) -> 
         link = store.connection(session, channel)
         link.on = True
         link.connected_at = now - timedelta(days=60)
+
+
+def _score(score: float, confidence: float) -> dict:
+    low = int(score)
+    high = min(4, low + 1)
+    weight = score - low
+    return {"type": "score", "score": score, "confidence": confidence,
+            "probabilities": {str(low): round(1 - weight, 2), str(high): round(weight, 2)}}  # fmt: skip
+
+
+def _verdicts(session, now: datetime, ideas: list[Idea]) -> None:
+    """Sample Verdicts: on an Idea, on a finished Core text, and on every drafted Piece."""
+    from rudcon.judge import criteria as crit
+    from rudcon.judge.service import DEFAULT_LINE, _result
+
+    def keep(target: str, target_id: int, judged: str, shown: dict, answers: dict,
+             chosen: list, opinions: dict | None = None) -> None:  # fmt: skip
+        results = [_result(c, answers[c.key], DEFAULT_LINE) for c in chosen]
+        for result in results:
+            if opinions and result["key"] in opinions:
+                result["second_opinion"] = {**opinions[result["key"]],
+                                            "model": "openai/gpt-6.1-terra",
+                                            "at": now.isoformat(timespec="seconds") + "Z"}  # fmt: skip
+        session.add(Verdict(target=target, target_id=target_id, model="typesafe/jev-1.14",
+                            created_at=now - timedelta(days=1), judged=judged,
+                            shown=json.dumps(shown), results=json.dumps(results)))  # fmt: skip
+
+    idea = ideas[0]
+    chosen = [c for c in crit.FOR_IDEAS if not c.needs_sources]
+    keep(
+        "idea",
+        idea.id,
+        f"{idea.title}\n\n{idea.note}",
+        {"past_core_texts": [ideas[1].title], "best_pieces": [], "web_sources": []},
+        {
+            "fit": _score(3.6, 0.82),
+            "originality": _score(2.3, 0.41),
+            "depth": _score(3.1, 0.7),
+            "reach": _score(2.8, 0.55),
+            "effort": _score(2.2, 0.38),
+        },
+        chosen,
+        {
+            "originality": {
+                "level": 3,
+                "reason": "The three-ingredient framing is familiar from "
+                "security writing, but the single question for managers is a fresh, usable angle.",
+            }
+        },
+    )
+    keep("core_text", idea.id, CORE[0], {"voice_guide": True},
+         {"delivers": _score(3.7, 0.86), "structure": _score(3.2, 0.74),
+          "opening": _score(2.6, 0.47), "voice": _score(3.4, 0.68),
+          "complete": _score(2.9, 0.63), "valuable": _score(3.5, 0.79),
+          "attention": _score(2.7, 0.52)}, list(crit.FOR_TEXTS))  # fmt: skip
+    for piece in session.scalars(select(Piece).where(Piece.drafted_at.is_not(None))).all():
+        _channel, fmt = find_format(piece.channel, piece.format)
+        fields = json.loads(piece.fields or "{}")
+        text = render(fmt, {p.key: fields.get(p.key) for p in fmt.parts if p.by_model})
+        probability = 0.18 + (piece.id % 5) * 0.11
+        keep(
+            "piece",
+            piece.id,
+            text,
+            {},
+            {"ai_written": {"type": "noul", "noul": probability}},
+            [crit.AI_WRITTEN],
+        )

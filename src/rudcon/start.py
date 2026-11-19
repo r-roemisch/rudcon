@@ -49,7 +49,7 @@ def _score(numbers: dict) -> tuple[int, str] | None:
     return None
 
 
-def _best(db: Session) -> list[dict]:
+def best_pieces(db: Session) -> list[dict]:
     rows = db.execute(
         select(Piece, Idea.title)
         .join(Idea, Idea.id == Piece.idea_id)
@@ -90,7 +90,7 @@ def view(db: Session) -> dict:
     )
     return {
         "tiles": [_tile(db, channel.key, channel.name) for channel in CHANNELS],
-        "best": _best(db),
+        "best": best_pieces(db),
         "waiting": {
             "open_ideas": int(open_ideas or 0),
             "core_texts_in_work": int(in_work or 0),

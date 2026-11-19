@@ -147,6 +147,22 @@ def decision_answer() -> httpx.Response:
     )
 
 
+def decider(request: httpx.Request) -> httpx.Response:
+    """A stand-in decision Model: every level question gets level 4 (index 3), fairly sure;
+    every yes-or-no question gets 31 percent."""
+    questions = json.loads(request.content)["questions"]
+    answers = {}
+    for key, question in questions.items():
+        if question["type"] == "noul":
+            answers[key] = {"type": "noul", "noul": 0.31}
+        else:
+            answers[key] = {"type": "score", "score": 2.8, "confidence": 0.72,
+                            "probabilities": {"2": 0.2, "3": 0.8}}  # fmt: skip
+    usage = {"input_tokens": 300, "cost": 0.0000126}
+    body = {"answers": answers, "model": "typesafe/jev-1.14-test", "usage": usage}
+    return httpx.Response(200, json=body)
+
+
 # ── A stand-in Model for Adapting ─────────────────────────────────────────────────────
 
 # What the stand-in drafts for each Format, by the Format's name.

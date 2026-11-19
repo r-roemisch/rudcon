@@ -7,6 +7,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { ScreenTitle } from "../components/ScreenTitle";
+import { AI_WRITTEN_LIMITS, askSecondOpinion } from "../judge";
 import {
   approvePiece,
   backToDraft,
@@ -14,6 +15,7 @@ import {
   count,
   draftPiece,
   exportPiece,
+  judgePiece,
   type Fields,
   type Format,
   limitLabel,
@@ -393,6 +395,8 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
         />
       ) : null}
 
+      <AiWritten piece={piece} onChanged={onChanged} />
+
       <div className="piece-parts" onKeyDown={onKeyDown}>
         {format.parts.map((part) => (
           <PartEditor
@@ -462,6 +466,62 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
       </div>
       {error ? <ErrorNotice error={error} /> : null}
     </article>
+  );
+}
+
+// Whether the draft reads as AI-written (docs/SPEC.md, section 6.3): read by the Judge
+// after every draft, and again on request after the Author's edits.
+function AiWritten({ piece, onChanged }: { piece: Piece; onChanged: () => void }) {
+  const [busy, setBusy] = useState<"judge" | "opinion" | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const reading = piece.ai_written;
+  const run = async (kind: "judge" | "opinion", work: () => Promise<unknown>) => {
+    setBusy(kind);
+    setError(null);
+    try {
+      await work();
+      onChanged();
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const readAgain = (
+    <button type="button" className="link-button" disabled={busy !== null} onClick={() => void run("judge", () => judgePiece(piece.id))}>
+      {busy === "judge" ? "Reading…" : reading ? "Read it again" : "Read it now"}
+    </button>
+  );
+  return (
+    <div className="ai-written">
+      {reading && !reading.refused ? (
+        <p>
+          Reads as AI-written: <strong>{reading.percent}%</strong>{" "}
+          <span className={reading.sure ? "verdict-sure" : "verdict-unsure"}>{reading.sure ? "sure" : "unsure"}</span>
+          {reading.outdated ? <span className="hint"> Read before your edits.</span> : null} {readAgain}
+          <button
+            type="button"
+            className="link-button"
+            disabled={busy !== null}
+            onClick={() => void run("opinion", () => askSecondOpinion(reading.verdict_id, "ai_written"))}
+          >
+            {busy === "opinion" ? "Asking…" : "Second opinion"}
+          </button>
+        </p>
+      ) : (
+        <p>
+          Not read yet for whether it sounds AI-written. {readAgain}
+        </p>
+      )}
+      {reading?.second_opinion ? (
+        <p className="verdict-opinion">
+          <span className="verdict-opinion-value">Second opinion: {reading.second_opinion.percent}%</span>{" "}
+          {reading.second_opinion.reason}
+        </p>
+      ) : null}
+      <p className="hint">{AI_WRITTEN_LIMITS}</p>
+      {error ? <ErrorNotice error={error} /> : null}
+    </div>
   );
 }
 

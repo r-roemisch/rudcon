@@ -2488,6 +2488,230 @@ code {
   font-weight: 650;
 }
 
+/* ── The Judge ───────────────────────────────────────────────────────────────────── */
+
+.judge-panel {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin-top: 1.25rem;
+  padding: 1rem 1.15rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+}
+
+.judge-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+
+.judge-criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.judge-criteria label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.judge-criteria label[data-greyed] {
+  color: var(--muted);
+}
+
+.judge-criteria input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.judge-panel .form-actions {
+  align-items: center;
+}
+
+.judge-settings {
+  margin-left: auto;
+}
+
+.judge-limits {
+  margin-top: 0.25rem;
+}
+
+.verdict {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.verdict-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.verdict-results {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verdict-row {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.verdict-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.verdict-name {
+  font-weight: 700;
+}
+
+.verdict-sure,
+.verdict-unsure {
+  padding: 0.05rem 0.45rem 0;
+  border-radius: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.verdict-sure {
+  background: var(--done-bg);
+  color: var(--done);
+}
+
+.verdict-unsure {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.verdict-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.verdict-value strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-level-text {
+  color: var(--muted);
+}
+
+/* Five steps, each as strong as the Judge's belief in it. */
+.ladder {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.ladder-step {
+  width: 0.9rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.verdict-refused {
+  color: var(--muted);
+}
+
+.verdict-opinion {
+  margin: 0;
+  max-width: 44rem;
+}
+
+.verdict-opinion-value {
+  font-weight: 650;
+}
+
+.verdict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.verdict-actions .link-button {
+  margin: 0;
+}
+
+.verdict-correct {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.verdict-correct select {
+  max-width: 16rem;
+  padding: 0.2rem 0.4rem 0.1rem;
+  font-size: 0.875rem;
+}
+
+.ai-written {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0.8rem 0.55rem;
+  border-radius: 0.5rem;
+  background: var(--well);
+}
+
+.ai-written p {
+  margin: 0;
+}
+
+.ai-written .link-button {
+  margin-left: 0.6rem;
+  font-size: 0.9375rem;
+}
+
+.criteria-sets {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+}
+
+.criteria-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criteria-list summary {
+  cursor: pointer;
+}
+
+.criterion-question {
+  margin: 0.4rem 0 0.25rem;
+}
+
+.criterion-ladder {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+}
+
+.criteria-add {
+  margin-top: 1.5rem;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

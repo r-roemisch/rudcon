@@ -404,7 +404,7 @@ Posting by API. Feed intake and a trend radar. A publishing schedule. A second-m
 
 These were found in documentation on 18 and 19 November 2026 and not tested against a live account.
 
-- The web search tool is beta; its shape may have changed. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026.
+- The web search tool is beta; its shape may have changed. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026. In step 12 both gave real Verdicts on the same Idea through it.
 - ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.
 - ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
 - Whether X bills a daily read of the Author's own profile at the cheaper rate. Read on docs.x.com in step 10: reading one's own posts (GET /2/users/{id}/tweets) is an "owned read" at $0.001 per post; the profile (GET /2/users/me) is not on the owned list, so it is taken at the user-read price of $0.010. Each resource is charged once per UTC day. Not yet seen on a real bill.
@@ -484,3 +484,12 @@ The Author has not confirmed these. Strike any that are wrong.
 64. Demo mode is a flag file in the data folder that makes Rudcon open a database of its own in `data/demo`. The samples are built there once, offline, and kept between switches; they are built anew when a later step changes them. (Step 11)
 65. In Demo mode the spending ledger and the cap stay in the Author's own database, so Models called on sample data count toward the real cap. Connections never read the real platforms in Demo mode. (Step 11)
 66. Demo mode has one Subject, the sample Subject AI security. (Step 11)
+67. A level is sure when the decision Model's own confidence is at least 0.5; a percentage is sure at 25% or less, or 75% or more. Each decision Model can have its own line; step 17 proposes changes. (Step 12)
+68. A level is shown as the nearest of the five written levels; the Judge's belief across the levels is drawn as five small steps. (Step 12)
+69. Web sources are shown to the Judge as their titles and addresses; their pages are not fetched. (Step 12)
+70. The three past Core texts shown for Originality are found in the Archive by words and by meaning, from the Idea's title and note. (Step 12)
+71. "Reads as AI-written" reads the parts the Model wrote. After the Author's edits, the Piece says it was read before them and can be read again on request. (Step 12)
+72. A Second opinion reads the same material the Judge read, kept with the Verdict. (Step 12)
+73. The Author's corrections are kept in the Verdict, for Feedback in step 16. (Step 12)
+74. Demo mode ships sample Verdicts on an Idea, a finished Core text and every drafted Piece. (Step 12)
+75. A Verdict records the decision Model as chosen (such as typesafe/jev-1.14), not the dated snapshot the endpoint reports, so each Model's sure/unsure line stays put. (Step 12)

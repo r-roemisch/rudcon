@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
@@ -505,6 +506,7 @@ function IdeaEditor({
         ) : null}
       </div>
       {error ? <ErrorNotice error={error} /> : null}
+      {idea.status === "open" ? <JudgePanel ideaId={idea.id} which="idea" hasSources={idea.links.length > 0} /> : null}
     </div>
   );
 }

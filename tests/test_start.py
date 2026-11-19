@@ -6,6 +6,8 @@ from __future__ import annotations
 import asyncio
 from datetime import date, timedelta
 
+from sqlalchemy import text
+
 from rudcon import demo
 from rudcon.config import get_settings
 from rudcon.db import ledger_scope, session_scope
@@ -151,17 +153,17 @@ def test_money_spent_in_demo_mode_counts_toward_the_real_cap(client, model):
     [waiting] = [p for p in page["in_work"] if not p["drafted"]]
     assert client.post(f"/api/pieces/{waiting['id']}/draft", json={}).status_code == 200
     with ledger_scope() as db:
-        assert db.execute(
-            __import__("sqlalchemy").text("SELECT count(*) FROM model_call")
-        ).scalar() == 1  # fmt: skip
+        calls = db.execute(text("SELECT task FROM model_call ORDER BY id")).scalars().all()
+    assert calls == ["adapt", "judge"]  # the draft, and whether it reads as AI-written
 
     client.put("/api/settings/demo", json={"on": False})
-    assert client.get("/api/models").json()["spending"]["calls"] == 1
+    assert client.get("/api/models").json()["spending"]["calls"] == 2
     client.put("/api/spending/cap", json={"cap_usd": 0})
     client.put("/api/settings/demo", json={"on": True})
+    before = len(fake.requests)
     refused = client.post(f"/api/pieces/{waiting['id']}/draft", json={})
     assert refused.status_code == 402
-    assert len(fake.requests) == 1
+    assert len(fake.requests) == before
 
 
 def test_the_samples_are_built_once_and_anew_when_they_change(client, monkeypatch):

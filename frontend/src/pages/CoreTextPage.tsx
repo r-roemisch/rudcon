@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
@@ -73,6 +74,8 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
     return found && found.value !== core.text ? found : null;
   });
   const drafting = useDrafting(onChanged);
+  // Finishing the Core text runs the Judge on it (docs/SPEC.md, section 6.3).
+  const [justFinished, setJustFinished] = useState(false);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -182,7 +185,10 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
           ideaId={idea.id}
           canFinish={editor.value.trim().length > 0}
           saveFirst={() => editor.save()}
-          onFinished={onChanged}
+          onFinished={() => {
+            setJustFinished(true);
+            onChanged();
+          }}
         />
       ) : (
         <SendPanel
@@ -197,14 +203,15 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
         />
       )}
 
+      {core.status === "finished" ? (
+        <div className="section core-judge">
+          <JudgePanel ideaId={idea.id} which="text" judgeNow={justFinished} />
+        </div>
+      ) : null}
+
       <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
 
-      <PlannedSteps
-        steps={[
-          { step: 12, what: "The Judge assesses the Core text when you press Finish" },
-          ...WORKSHOP.steps,
-        ]}
-      />
+      <PlannedSteps steps={WORKSHOP.steps} />
     </article>
   );
 }

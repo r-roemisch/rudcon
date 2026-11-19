@@ -93,7 +93,10 @@ def test_the_model_is_given_the_core_text_the_rules_and_the_voice_guide(client, 
 def test_without_a_voice_guide_the_model_is_told_to_write_plainly(client, model):
     fake = model()
     _drafted(client, "linkedin", "linkedin_post")
-    assert "has not written a Voice guide yet" in fake.bodies()[0]["messages"][0]["content"]
+    assert (
+        "has not written a Voice guide yet"
+        in fake.bodies("/chat/completions")[0]["messages"][0]["content"]
+    )
 
 
 def test_a_redraft_follows_the_note_and_keeps_the_first_draft(client, model):
@@ -103,7 +106,7 @@ def test_a_redraft_follows_the_note_and_keeps_the_first_draft(client, model):
     response = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Make it funnier."})
     assert response.status_code == 200
     redrafted = response.json()
-    asked = fake.bodies()[-1]["messages"][1]["content"]
+    asked = fake.bodies("/chat/completions")[-1]["messages"][1]["content"]
     assert "Make it funnier." in asked
     assert "<previous_draft>" in asked and DRAFTS["X post"]["text"] in asked
     assert redrafted["redraft_notes"][0]["note"] == "Make it funnier."
@@ -115,7 +118,7 @@ def test_an_unusable_answer_is_repaired_once(client, model):
     fake = model(chat_answer("Sure! Here is a great post for you."), adapter)
     piece = _drafted(client, "x", "x_post")
     assert piece["fields"]["text"] == DRAFTS["X post"]["text"]
-    repair = fake.bodies()[1]["messages"]
+    repair = fake.bodies("/chat/completions")[1]["messages"]
     assert repair[-2]["role"] == "assistant"
     assert "could not be used: there is no JSON object in it" in repair[-1]["content"]
 
@@ -138,8 +141,8 @@ def test_a_draft_over_its_limit_is_shortened_once(client, model):
     piece = _drafted(client, "x", "x_post")
     assert piece["fields"]["text"] == "Short and sharp."
     assert piece["problems"] == []
-    asked = fake.bodies()[1]["messages"]
-    assert len(fake.bodies()) == 2
+    asked = fake.bodies("/chat/completions")[1]["messages"]
+    assert len(fake.bodies("/chat/completions")) == 2
     assert asked[-2] == {"role": "assistant", "content": long}
     assert "is 300 characters as X counts them; the limit is 280." in asked[-1]["content"]
 
@@ -148,7 +151,7 @@ def test_a_draft_still_over_its_limit_is_kept_for_the_author(client, model):
     longer = json.dumps({"text": "y" * 290})
     fake = model(chat_answer(json.dumps({"text": "x" * 300})), chat_answer(longer))
     piece = _drafted(client, "x", "x_post")
-    assert len(fake.bodies()) == 2
+    assert len(fake.bodies("/chat/completions")) == 2
     assert piece["drafted"] is True and piece["fields"]["text"] == "y" * 290
     assert piece["problems"] == ["The post is 290 characters as X counts them; the limit is 280."]
 
@@ -162,7 +165,7 @@ def test_an_unusable_shortening_keeps_the_first_draft(client, model):
 def test_a_repaired_draft_is_not_also_shortened(client, model):
     fake = model(chat_answer("Not JSON."), chat_answer(json.dumps({"text": "x" * 300})))
     piece = _drafted(client, "x", "x_post")
-    assert len(fake.bodies()) == 2  # one extra request at most
+    assert len(fake.bodies("/chat/completions")) == 2  # one extra request at most
     assert piece["fields"]["text"] == "x" * 300
 
 
