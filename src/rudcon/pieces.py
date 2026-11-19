@@ -1,0 +1,476 @@
+"""Pieces: drafting, editing, approving and handing them off (docs/SPEC.md, sections 4.4
+and 6.6).
+
+A Model drafts a Piece from three things: the Core text, the Channel's Adaptation rules for
+the Format, and the Voice guide. The Author edits it or asks for a redraft with a note,
+then approves it; a Piece over a platform limit cannot be approved. Hand-off is by hand:
+the Author posts it, then records where. A Blog post is also written as a Markdown file
+into the folder chosen in Settings.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import unicodedata
+from pathlib import Path
+from string import Template
+from urllib.parse import urlsplit
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from rudcon import lengths, settings_store
+from rudcon.channels import Channel, Format, Part, find_format
+from rudcon.db import session_scope
+from rudcon.errors import RudconError
+from rudcon.knowledge.service import NotFound
+from rudcon.llm import catalogue, language
+from rudcon.llm.openrouter import ModelError
+from rudcon.tables import APPROVED, DRAFT, CoreText, Idea, Piece, Subject, utcnow
+
+log = logging.getLogger("rudcon.pieces")
+
+PROMPTS = Path(__file__).parent / "prompts"
+VOICE_KEY = "voice_guide"
+FOLDER_KEY = "blog_folder"
+NO_VOICE = "The author has not written a Voice guide yet. Write plainly and directly."
+
+
+def prompt(name: str) -> Template:
+    return Template((PROMPTS / f"{name}.txt").read_text(encoding="utf-8"))
+
+
+def rules_key(format_key: str) -> str:
+    return f"rules:{format_key}"
+
+
+def rules_for(db: Session, fmt: Format) -> str:
+    return settings_store.get(db, rules_key(fmt.key)) or fmt.rules
+
+
+def channel_format(piece: Piece) -> tuple[Channel, Format]:
+    found = find_format(piece.channel, piece.format)
+    if found is None:
+        raise RudconError(f"Rudcon has no Format {piece.format} on {piece.channel}.", status=500)
+    return found
+
+
+def piece_or_404(db: Session, piece_id: int) -> Piece:
+    piece = db.get(Piece, piece_id)
+    if piece is None:
+        raise NotFound("That Piece does not exist. It may have been withdrawn.")
+    return piece
+
+
+def fields_of(piece: Piece) -> dict:
+    try:
+        value = json.loads(piece.fields or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def render(fmt: Format, fields: dict) -> str:
+    """The Piece as plain text: one part alone, or several, each under its name."""
+    shown = []
+    for part in fmt.parts:
+        value = fields.get(part.key)
+        if part.kind == "posts" and isinstance(value, list):
+            text = "\n\n".join(p for p in value if isinstance(p, str) and p.strip())
+        elif isinstance(value, str):
+            text = value.strip()
+        else:
+            text = ""
+        if text:
+            shown.append((part.name, text))
+    if len(fmt.parts) == 1:
+        return shown[0][1] if shown else ""
+    return "\n\n".join(f"{name}:\n{text}" for name, text in shown)
+
+
+def view(db: Session, piece: Piece) -> dict:
+    channel, fmt = channel_format(piece)
+    core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
+    idea = db.get(Idea, piece.idea_id)
+    fields = fields_of(piece)
+    drafted = bool(piece.drafted_at)
+    return {
+        "id": piece.id,
+        "idea_id": piece.idea_id,
+        "idea_title": idea.title if idea else "",
+        "channel": channel.key,
+        "channel_name": channel.name,
+        "format": fmt.key,
+        "format_name": fmt.name,
+        "status": piece.status,
+        "drafted": drafted,
+        "fields": fields,
+        "problems": lengths.problems(fmt, fields) if drafted else [],
+        "revision": piece.revision,
+        "older_than_core_text": core is not None
+        and drafted
+        and piece.made_from_revision < core.revision,
+        "drafted_by": piece.drafted_by,
+        "drafted_by_name": _model_name(piece.drafted_by),
+        "redraft_notes": json.loads(piece.redraft_notes or "[]"),
+        "planned_for": piece.planned_for.isoformat() if piece.planned_for else None,
+        "url": piece.url,
+        "exported_to": piece.exported_to,
+        "created_at": _iso(piece.created_at),
+        "drafted_at": _iso(piece.drafted_at),
+        "approved_at": _iso(piece.approved_at),
+        "published_at": _iso(piece.published_at),
+    }
+
+
+def _model_name(model_id: str | None) -> str:
+    if not model_id:
+        return ""
+    try:
+        spec = catalogue.load().models.get(model_id)
+    except RudconError:
+        spec = None
+    return spec.name if spec else model_id
+
+
+def _iso(moment) -> str | None:
+    return moment.isoformat(timespec="seconds") + "Z" if moment else None
+
+
+def _must_be(piece: Piece, status: str, doing: str) -> None:
+    if piece.status != status:
+        hint = " Move it back to draft first." if piece.status == APPROVED else ""
+        raise RudconError(
+            f"An {piece.status} Piece cannot be {doing}.{hint}", code="wrong_status", status=409
+        )
+
+
+# ── Drafting ──────────────────────────────────────────────────────────────────────────
+
+
+def _parts_spec(fmt: Format) -> str:
+    lines = []
+    for part in fmt.parts:
+        if not part.by_model:
+            continue
+        limit = ""
+        if part.limit:
+            unit = lengths.UNIT_WORDS[part.unit]
+            if part.unit == "x":
+                unit += " (a web address counts as 23)"
+            limit = f" At most {part.limit:,} {unit}."
+        if part.kind == "posts":
+            lines.append(
+                f'- "{part.key}": a list of strings, one per post, {fmt.min_posts} to '
+                f"{fmt.max_posts} posts. {part.what} Each post:{limit}"
+            )
+        else:
+            lines.append(f'- "{part.key}": a string. {part.what}{limit}')
+    return "\n".join(lines)
+
+
+def _model_keys(fmt: Format) -> list[str]:
+    return [part.key for part in fmt.parts if part.by_model]
+
+
+def json_object(text: str) -> dict:
+    """The JSON object in a Model's answer, which may come inside a code fence."""
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("there is no JSON object in it")
+    try:
+        value = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"its JSON does not parse ({exc.msg})") from exc
+    if not isinstance(value, dict):
+        raise ValueError("it is not a JSON object")
+    return value
+
+
+def parse_draft(fmt: Format, text: str) -> dict:
+    """The parts a Model wrote. Raises ValueError saying what is wrong."""
+    answer = json_object(text)
+    fields: dict = {}
+    for part in fmt.parts:
+        if not part.by_model:
+            continue
+        value = answer.get(part.key)
+        if part.kind == "posts":
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                raise ValueError(f'"{part.key}" is not a list of strings')
+            fields[part.key] = [v.strip() for v in value if v.strip()]
+            if not fields[part.key]:
+                raise ValueError(f'"{part.key}" is empty')
+        else:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f'"{part.key}" is missing or empty')
+            fields[part.key] = value.strip()
+    return fields
+
+
+def messages(
+    channel: Channel,
+    fmt: Format,
+    *,
+    idea_title: str,
+    core_text: str,
+    voice: str,
+    rules: str,
+    previous: dict | None = None,
+    note: str = "",
+) -> list[dict]:
+    system = prompt("adapt_system").substitute(
+        format=fmt.name, channel=channel.name, voice=voice.strip() or NO_VOICE,
+        rules=rules.strip(), parts=_parts_spec(fmt),
+    )  # fmt: skip
+    user = prompt("adapt_core").substitute(title=idea_title, core=core_text.strip())
+    if note:
+        shown = {key: value for key, value in (previous or {}).items() if key in _model_keys(fmt)}
+        user += "\n" + prompt("adapt_redraft").substitute(
+            previous=json.dumps(shown, ensure_ascii=False, indent=2), note=note.strip()
+        )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+async def draft(piece_id: int, note: str = "") -> None:
+    """Have the Adapting Model draft a Piece, or redraft it following the Author's note."""
+    with session_scope() as db:
+        piece = piece_or_404(db, piece_id)
+        _must_be(piece, DRAFT, "redrafted" if piece.drafted_at else "drafted")
+        channel, fmt = channel_format(piece)
+        core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
+        idea = db.get(Idea, piece.idea_id)
+        if core is None or idea is None or not core.text.strip():
+            raise RudconError("The Core text is empty, so there is nothing to adapt.", status=409)
+        asked = messages(
+            channel, fmt, idea_title=idea.title, core_text=core.text,
+            voice=settings_store.get(db, VOICE_KEY) or "", rules=rules_for(db, fmt),
+            previous=fields_of(piece), note=note,
+        )  # fmt: skip
+        core_text, core_revision = core.text, core.revision
+
+    purpose = f"{'redraft' if note else 'draft'} {fmt.key}"
+    answer = await language.complete("adapt", asked, purpose=purpose, json_mode=True)
+    try:
+        fields = parse_draft(fmt, answer.text)
+    except ValueError as problem:
+        # One repair attempt (docs/SPEC.md, section 9, rule 5).
+        log.info("draft of piece %d unusable (%s); asking once more", piece_id, problem)
+        repair = prompt("adapt_repair").substitute(
+            problem=str(problem), keys=", ".join(f'"{k}"' for k in _model_keys(fmt))
+        )
+        again = asked + [
+            {"role": "assistant", "content": answer.text},
+            {"role": "user", "content": repair},
+        ]
+        answer = await language.complete("adapt", again, purpose=f"{purpose} (repair)",
+                                         json_mode=True)  # fmt: skip
+        try:
+            fields = parse_draft(fmt, answer.text)
+        except ValueError as still:
+            raise ModelError(
+                f"The Model for Adapting answered twice with something that is not a usable "
+                f"draft ({still}). Try again, or choose another Model for Adapting on the "
+                "Models page.",
+                code="bad_draft",
+                retry=True,
+                action=("Open Models", "/models"),
+            ) from still
+
+    with session_scope() as db:
+        piece = db.get(Piece, piece_id)
+        if piece is None or piece.status != DRAFT:
+            raise RudconError(
+                "The Piece was withdrawn or approved while it was being drafted.", status=409
+            )
+        existing = fields_of(piece)
+        for part in fmt.parts:
+            if not part.by_model:
+                if part.key == "body":
+                    fields["body"] = core_text  # a Blog post's text is the Core text
+                elif part.key in existing:
+                    fields[part.key] = existing[part.key]
+        now = utcnow()
+        piece.fields = json.dumps(fields, ensure_ascii=False)
+        piece.text = render(fmt, fields)
+        if not piece.first_draft:
+            piece.first_draft = piece.fields
+        if note:
+            notes = json.loads(piece.redraft_notes or "[]")
+            notes.append({"note": note.strip(), "at": _iso(now)})
+            piece.redraft_notes = json.dumps(notes, ensure_ascii=False)
+        piece.made_from_revision = core_revision
+        piece.drafted_by = answer.model
+        piece.drafted_at = now
+        piece.revision += 1
+        piece.updated_at = now
+
+
+# ── Editing and approving ─────────────────────────────────────────────────────────────
+
+
+def _clean(part: Part, value) -> object:
+    if part.kind == "posts":
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise RudconError(f"{part.name} must be a list of texts.", code="invalid_input",
+                              status=422)  # fmt: skip
+        return [v for v in value][:100]
+    if part.kind == "datetime":
+        if value in (None, ""):
+            return ""
+        if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", value):
+            raise RudconError(f"{part.name} must be a date and time.", code="invalid_input",
+                              status=422)  # fmt: skip
+        return value
+    if not isinstance(value, str):
+        raise RudconError(f"{part.name} must be text.", code="invalid_input", status=422)
+    return value
+
+
+def save(db: Session, piece: Piece, fields: dict, base_revision: int) -> None:
+    """Save the Author's edits, written on `base_revision`."""
+    _must_be(piece, DRAFT, "edited")
+    if base_revision != piece.revision:
+        raise RudconError(
+            "This Piece was changed in another window, or redrafted, since this page loaded "
+            "it. Keep the version on this page, or load the latest instead.",
+            code="conflict",
+            status=409,
+        )
+    _channel, fmt = channel_format(piece)
+    cleaned = dict(fields_of(piece))
+    for part in fmt.parts:
+        if part.key in fields:
+            cleaned[part.key] = _clean(part, fields[part.key])
+    serialised = json.dumps(cleaned, ensure_ascii=False)
+    if serialised != piece.fields:
+        piece.fields = serialised
+        piece.text = render(fmt, cleaned)
+        piece.revision += 1
+        piece.updated_at = utcnow()
+
+
+def approve(piece: Piece) -> None:
+    _must_be(piece, DRAFT, "approved")
+    if not piece.drafted_at:
+        raise RudconError("Draft the Piece before approving it.", code="not_drafted", status=409)
+    _channel, fmt = channel_format(piece)
+    found = lengths.problems(fmt, fields_of(piece))
+    if found:
+        raise RudconError(
+            "It cannot be approved yet. " + " ".join(found), code="too_long", status=409
+        )
+    piece.status = APPROVED
+    piece.approved_at = utcnow()
+    piece.updated_at = utcnow()
+
+
+def back_to_draft(piece: Piece) -> None:
+    _must_be(piece, APPROVED, "moved back to draft")
+    piece.status = DRAFT
+    piece.approved_at = None
+    piece.updated_at = utcnow()
+
+
+# ── Hand-off ──────────────────────────────────────────────────────────────────────────
+
+
+def published_address(channel: Channel, fmt: Format, url: str) -> str:
+    """The address a Piece was published at, checked against its Channel."""
+    url = url.strip()
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host:
+        raise RudconError("Paste the full web address, starting with https://.",
+                          code="invalid_input", status=422)  # fmt: skip
+    if channel.hosts and not any(host == h or host.endswith("." + h) for h in channel.hosts):
+        raise RudconError(
+            f"That is not an address on {channel.name}. Paste the address of the published "
+            f"{fmt.name}.",
+            code="invalid_input",
+            status=422,
+        )
+    return url[:2000]
+
+
+def publish(piece: Piece, url: str) -> None:
+    _must_be(piece, APPROVED, "marked published")
+    channel, fmt = channel_format(piece)
+    piece.url = published_address(channel, fmt, url)
+    piece.status = "published"
+    piece.published_at = utcnow()
+    piece.updated_at = utcnow()
+
+
+def slug(text: str) -> str:
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")[:80]
+
+
+def _quoted(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+
+
+def blog_markdown(fields: dict, *, published: str, tags: list[str]) -> str:
+    """A Blog post as Markdown with front matter, lifted from the first Rudcon."""
+    front = [
+        "---",
+        f"title: {_quoted(fields.get('title', ''))}",
+        f"description: {_quoted(fields.get('summary', ''))}",
+        f"pubDate: {published}",
+        "tags: [" + ", ".join(_quoted(tag) for tag in tags) + "]",
+        "---",
+        "",
+        "",
+    ]
+    return "\n".join(front) + str(fields.get("body", "")).strip() + "\n"
+
+
+def blog_folder(db: Session) -> Path:
+    folder = settings_store.get(db, FOLDER_KEY) or ""
+    if not folder:
+        raise RudconError(
+            "Choose the folder for Blog posts in Settings first.",
+            code="no_folder",
+            status=409,
+            action=("Open Settings", "/settings"),
+        )
+    path = Path(folder)
+    if not path.is_dir():
+        raise RudconError(
+            f"The Blog post folder {folder} no longer exists. Choose it again in Settings.",
+            code="no_folder",
+            status=409,
+            action=("Open Settings", "/settings"),
+        )
+    return path
+
+
+def export(db: Session, piece: Piece) -> Path:
+    """Write an approved Blog post as a Markdown file into the Blog post folder."""
+    _must_be(piece, APPROVED, "written out")
+    if piece.format != "blog_post":
+        raise RudconError("Only a Blog post is written out as a file.", status=409)
+    folder = blog_folder(db)
+    fields = fields_of(piece)
+    idea = db.get(Idea, piece.idea_id)
+    subject = db.get(Subject, idea.subject_id) if idea and idea.subject_id else None
+    published = (piece.planned_for or utcnow().date()).isoformat()
+    text = blog_markdown(fields, published=published, tags=[subject.name] if subject else [])
+
+    previous = Path(piece.exported_to) if piece.exported_to else None
+    if previous is not None and previous.parent.resolve() == folder.resolve():
+        target = previous  # written before: write it again in the same place
+    else:
+        name = slug(str(fields.get("title", ""))) or f"post-{piece.id}"
+        target = folder / f"{name}.md"
+        number = 2
+        while target.exists():
+            target = folder / f"{name}-{number}.md"
+            number += 1
+    target.write_text(text, encoding="utf-8")
+    piece.exported_to = str(target)
+    piece.updated_at = utcnow()
+    return target

@@ -4,6 +4,7 @@
 import { api } from "./api";
 import type { ChannelKey } from "./screens";
 import type { Idea } from "./ideas";
+import type { Piece } from "./pieces";
 
 export type CoreStatus = "in_work" | "finished";
 
@@ -16,19 +17,6 @@ export interface CoreView {
   finished_at: string | null;
 }
 
-export interface PieceView {
-  id: number;
-  idea_id: number;
-  channel: ChannelKey;
-  channel_name: string;
-  format: string;
-  format_name: string;
-  status: "draft" | "approved" | "published";
-  drafted: boolean;
-  older_than_core_text: boolean;
-  created_at: string;
-}
-
 export interface ChannelInfo {
   key: ChannelKey;
   name: string;
@@ -38,7 +26,7 @@ export interface ChannelInfo {
 export interface WorkshopDetail {
   idea: Idea;
   core: CoreView;
-  pieces: PieceView[];
+  pieces: Piece[];
   channels: ChannelInfo[];
 }
 
@@ -70,8 +58,6 @@ export const finishCoreText = (ideaId: number) =>
 
 export const sendToChannels = (ideaId: number, targets: { channel: string; format: string }[]) =>
   api<WorkshopDetail>(`/api/ideas/${ideaId}/pieces`, { method: "POST", body: { targets } });
-
-export const withdrawPiece = (pieceId: number) => api<void>(`/api/pieces/${pieceId}`, { method: "DELETE" });
 
 export const CORE_STATUS_LABELS: Record<CoreStatus, string> = {
   in_work: "In work",

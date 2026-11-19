@@ -1583,6 +1583,366 @@ mark {
   font-weight: 600;
 }
 
+/* ── Channel pages ─────────────────────────────────────────────────────────────────── */
+
+.section-title .count {
+  margin-left: 0.35rem;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.piece-cards {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 50rem;
+}
+
+/* A Piece is marked with its Channel's colour, as its branch is in the sidebar. */
+.piece-card {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--channel);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  scroll-margin-top: calc(var(--topbar-height) + 1rem);
+}
+
+.piece-card-waiting {
+  background: color-mix(in srgb, var(--channel) 6%, var(--paper));
+}
+
+.piece-card > .notice {
+  margin: 0;
+}
+
+.piece-card-head {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.piece-card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.piece-card-from {
+  margin: 0;
+}
+
+.piece-card-from a {
+  font-weight: 600;
+}
+
+.piece-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.1rem;
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.piece-older-note {
+  margin: 0;
+  padding: 0.55rem 0.8rem 0.45rem;
+  border-radius: 0.5rem;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.piece-parts {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.part {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.part-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.part-name {
+  padding: 0;
+  font-weight: 650;
+}
+
+/* The Author's words are set in the reading face, as the Core text is. The card's class
+   outweighs the general rule for inputs. */
+.piece-card .writing-field,
+.writing-field,
+.writing-block {
+  font-family: var(--writing);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+textarea.writing-field {
+  field-sizing: content;
+  min-height: 4.5rem;
+}
+
+.writing-block {
+  max-width: 68ch;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--well);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.part-fixed summary {
+  cursor: pointer;
+}
+
+.part-fixed summary .hint {
+  display: inline;
+  margin-left: 0.4rem;
+}
+
+.part-fixed .writing-block {
+  margin-top: 0.6rem;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+.counter {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-over {
+  color: var(--alert);
+  font-weight: 700;
+}
+
+.posts {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+.post-actions .link-button {
+  margin: 0;
+  color: var(--muted);
+}
+
+.post-actions .link-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.part-when {
+  max-width: 16rem;
+}
+
+.part-when-text {
+  margin: 0;
+}
+
+.piece-problems {
+  padding: 0.7rem 0.95rem 0.6rem;
+  border-left: 4px solid var(--alert);
+  border-radius: 0.5rem;
+  background: var(--alert-bg);
+}
+
+.piece-problems p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.piece-problems ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.redraft-form {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--well);
+}
+
+.redraft-form label {
+  font-weight: 650;
+}
+
+.piece-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+}
+
+.piece-card > .notice-error {
+  margin: 0;
+}
+
+.planned-day {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.planned-day input {
+  width: auto;
+  padding: 0.25rem 0.5rem 0.15rem;
+  font-size: 0.9375rem;
+}
+
+.piece-actions-end {
+  margin-left: auto;
+}
+
+.confirm-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-button {
+  min-width: 4.5rem;
+  justify-content: center;
+}
+
+.handoff-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.handoff-file .hint {
+  flex-basis: 100%;
+}
+
+.handoff-file .save-state {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.publish-form {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 40rem;
+}
+
+.publish-form label {
+  font-weight: 650;
+}
+
+.publish-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.publish-row input {
+  flex: 1 1 16rem;
+  width: auto;
+}
+
+.rules-list {
+  display: grid;
+  gap: 2rem;
+  max-width: 50rem;
+}
+
+.rules-format {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rules-format .form-actions {
+  align-items: center;
+}
+
+.rules-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.limits div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.limits dt {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.limits dt::after {
+  content: ":";
+}
+
+.limits dd {
+  margin: 0;
+}
+
+.field-wide {
+  max-width: 50rem;
+}
+
+.field-wide textarea {
+  field-sizing: content;
+  min-height: 6rem;
+}
+
+code {
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
 
 @media (max-width: 52rem) {

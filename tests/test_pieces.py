@@ -1,0 +1,398 @@
+"""Pieces on the Channel pages: drafting by a Model, editing, limits, approval, Hand-off,
+the Markdown file of a Blog post, and the Adaptation rules. OpenRouter is faked."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import httpx2 as httpx
+import pytest
+from sqlalchemy import select
+
+from rudcon import lengths
+from rudcon.db import session_scope
+from rudcon.llm import openrouter
+from rudcon.tables import Piece
+from tests.fakes import FakeOpenRouter, chat_answer
+
+CORE = (
+    "An AI agent leaks data when three things meet: it reads your private data, it reads "
+    "text from strangers, and it can send things out. Any two are fine. Remove one."
+)
+
+DRAFTS = {
+    "Blog post": {"title": "Why AI agents leak data", "summary": "Three things together make an "
+                  "agent leak. Take one away."},
+    "X post": {"text": "An AI agent leaks data when it reads your data, reads strangers' text, "
+               "and can send things out. Take one away."},
+    "X thread": {"posts": ["Your AI agent can leak your data. Here is when.",
+                           "It reads your private data.",
+                           "It reads text from strangers, and it can send things out."]},
+    "Short": {"hook": "Your AI agent can leak your data.", "script": "Three things. Your data. "
+              "Strangers' text. A way out. Remove one.", "title": "How AI agents leak data",
+              "description": "Three ingredients, and how to remove one."},
+    "Livestream": {"title": "Agent security, live", "description": "What makes agents leak.",
+                   "run_of_show": "0:00 Welcome\n0:05 The three things\n0:20 Questions"},
+    "LinkedIn post": {"text": "AI agents leak data in one situation.\n\nThree things meet. "
+                      "Remove one."},
+}  # fmt: skip
+
+TARGETS = [
+    ("website", "blog_post"), ("x", "x_post"), ("x", "x_thread"),
+    ("youtube", "short"), ("youtube", "livestream"), ("linkedin", "linkedin_post"),
+]  # fmt: skip
+
+
+def format_asked(request: httpx.Request) -> str:
+    system = json.loads(request.content)["messages"][0]["content"]
+    return re.search(r"^Format: (.+)$", system, re.M).group(1)
+
+
+def adapter(request: httpx.Request) -> httpx.Response:
+    """A stand-in Model that drafts whatever Format it is asked for."""
+    return chat_answer(json.dumps(DRAFTS[format_asked(request)]), tokens_in=400, tokens_out=80)
+
+
+@pytest.fixture
+def model(with_key, monkeypatch):
+    def install(*answers) -> FakeOpenRouter:
+        fake = FakeOpenRouter({"/v1/chat/completions": list(answers) or [adapter]})
+        monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
+        return fake
+
+    return install
+
+
+def _finished(client, text: str = CORE) -> int:
+    idea = client.post("/api/ideas", json={"title": "Why agents leak data"}).json()["id"]
+    client.post(f"/api/ideas/{idea}/core-text")
+    client.put(f"/api/ideas/{idea}/core-text", json={"text": text, "base_revision": 0})
+    client.post(f"/api/ideas/{idea}/core-text/finish")
+    return idea
+
+
+def _sent(client, idea: int, *targets) -> list[dict]:
+    body = {"targets": [{"channel": c, "format": f} for c, f in targets]}
+    return client.post(f"/api/ideas/{idea}/pieces", json=body).json()["pieces"]
+
+
+def _drafted(client, channel: str, fmt: str, *, text: str = CORE) -> dict:
+    [piece] = _sent(client, _finished(client, text), (channel, fmt))
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _save(client, piece: dict, **fields):
+    return client.put(
+        f"/api/pieces/{piece['id']}", json={"fields": fields, "base_revision": piece["revision"]}
+    )
+
+
+def _stored(piece_id: int) -> Piece:
+    with session_scope() as db:
+        return db.scalars(select(Piece).where(Piece.id == piece_id)).one()
+
+
+# ── Drafting ──────────────────────────────────────────────────────────────────────────
+
+
+def test_every_format_is_drafted_from_the_core_text(client, model):
+    model()
+    pieces = _sent(client, _finished(client), *TARGETS)
+    for piece in pieces:
+        drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={}).json()
+        assert drafted["drafted"] is True
+        assert drafted["drafted_by"] == "anthropic/claude-sonnet-5.5"
+        assert drafted["problems"] == [], drafted["format_name"]
+        expected = DRAFTS[drafted["format_name"]]
+        for key, value in expected.items():
+            assert drafted["fields"][key] == value
+        if drafted["format"] == "blog_post":
+            assert drafted["fields"]["body"] == CORE  # the Author's own words, not the Model's
+        assert json.loads(_stored(piece["id"]).first_draft) == drafted["fields"]
+
+
+def test_the_model_is_given_the_core_text_the_rules_and_the_voice_guide(client, model):
+    fake = model()
+    client.put("/api/settings/voice-guide", json={"text": "Short sentences. No jargon."})
+    client.put("/api/channels/x/rules/x_post", json={"rules": "Never use the word delve."})
+    _drafted(client, "x", "x_post")
+    [body] = fake.bodies("/v1/chat/completions")
+    system, user = body["messages"][0]["content"], body["messages"][1]["content"]
+    assert "Format: X post\nChannel: X\n" in system
+    assert "Short sentences. No jargon." in system
+    assert "Never use the word delve." in system
+    assert '"text": a string' in system and "a web address counts as 23" in system
+    assert CORE in user
+    assert body["model"] == "anthropic/claude-sonnet-5.5"
+    assert body["response_format"] == {"type": "json_object"}
+
+
+def test_without_a_voice_guide_the_model_is_told_to_write_plainly(client, model):
+    fake = model()
+    _drafted(client, "linkedin", "linkedin_post")
+    assert "has not written a Voice guide yet" in fake.bodies()[0]["messages"][0]["content"]
+
+
+def test_a_redraft_follows_the_note_and_keeps_the_first_draft(client, model):
+    fake = model()
+    piece = _drafted(client, "x", "x_post")
+    first = _stored(piece["id"]).first_draft
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Make it funnier."})
+    assert response.status_code == 200
+    redrafted = response.json()
+    asked = fake.bodies()[-1]["messages"][1]["content"]
+    assert "Make it funnier." in asked
+    assert "<previous_draft>" in asked and DRAFTS["X post"]["text"] in asked
+    assert redrafted["redraft_notes"][0]["note"] == "Make it funnier."
+    assert redrafted["revision"] > piece["revision"]
+    assert _stored(piece["id"]).first_draft == first
+
+
+def test_an_unusable_answer_is_repaired_once(client, model):
+    fake = model(chat_answer("Sure! Here is a great post for you."), adapter)
+    piece = _drafted(client, "x", "x_post")
+    assert piece["fields"]["text"] == DRAFTS["X post"]["text"]
+    repair = fake.bodies()[1]["messages"]
+    assert repair[-2]["role"] == "assistant"
+    assert "could not be used: there is no JSON object in it" in repair[-1]["content"]
+
+
+def test_two_unusable_answers_leave_the_piece_waiting(client, model):
+    model(chat_answer('{"tweet": "wrong key"}'))
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={})
+    assert response.status_code == 502
+    error = response.json()["error"]
+    assert error["code"] == "bad_draft"
+    assert '"text" is missing or empty' in error["message"]
+    assert error["action"]["to"] == "/models"
+    assert client.get(f"/api/pieces/{piece['id']}").json()["drafted"] is False
+
+
+def test_drafting_without_the_key_says_so(client):
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={})
+    assert response.status_code == 409
+    assert "needs your OpenRouter key" in response.json()["error"]["message"]
+
+
+def test_drafting_stops_at_the_cap(client, model):
+    fake = model()
+    client.put("/api/spending/cap", json={"cap_usd": 0})
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={})
+    assert response.status_code == 402
+    assert fake.requests == []
+
+
+# ── Editing, limits, approving ────────────────────────────────────────────────────────
+
+
+def test_the_author_edits_a_draft_and_a_stale_save_is_refused(client, model):
+    model()
+    piece = _drafted(client, "linkedin", "linkedin_post")
+    saved = _save(client, piece, text="My own words now.", unknown="ignored")
+    assert saved.status_code == 200
+    stored = client.get(f"/api/pieces/{piece['id']}").json()
+    assert stored["fields"]["text"] == "My own words now."
+    assert "unknown" not in stored["fields"]
+    stale = _save(client, piece, text="From an older window.")
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "conflict"
+    wrong = client.put(
+        f"/api/pieces/{piece['id']}",
+        json={"fields": {"text": 5}, "base_revision": stored["revision"]},
+    )
+    assert wrong.status_code == 422
+
+
+def test_a_piece_over_its_limit_cannot_be_approved(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    saved = _save(client, piece, text="x" * 281).json()
+    assert saved["problems"] == ["The post is 281 characters as X counts them; the limit is 280."]
+    refused = client.post(f"/api/pieces/{piece['id']}/approve")
+    assert refused.status_code == 409
+    assert "cannot be approved yet" in refused.json()["error"]["message"]
+
+    fits = "Read this: https://example.com/" + "a" * 300  # an address counts as 23
+    _save(client, {**piece, "revision": saved["revision"]}, text=fits)
+    approved = client.post(f"/api/pieces/{piece['id']}/approve")
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+
+def test_a_thread_needs_two_posts_each_within_the_limit(client, model):
+    model()
+    piece = _drafted(client, "x", "x_thread")
+    saved = _save(client, piece, posts=["Only one post."]).json()
+    assert saved["problems"] == ["A X thread needs at least 2 posts."]
+    saved = _save(client, {**piece, "revision": saved["revision"]},
+                  posts=["Fine.", "y" * 300]).json()  # fmt: skip
+    assert saved["problems"] == ["Post 2 is 300 characters as X counts them; the limit is 280."]
+
+
+def test_an_approved_piece_is_frozen_until_moved_back(client, model):
+    model()
+    piece = _drafted(client, "linkedin", "linkedin_post")
+    client.post(f"/api/pieces/{piece['id']}/approve")
+    frozen = _save(client, piece, text="Late change.")
+    assert frozen.status_code == 409
+    assert "Move it back to draft first" in frozen.json()["error"]["message"]
+    back = client.post(f"/api/pieces/{piece['id']}/back-to-draft").json()
+    assert back["status"] == "draft"
+    assert _save(client, back, text="Late change.").status_code == 200
+
+
+def test_the_planned_day_is_set_and_cleared(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    assert (
+        client.patch(f"/api/pieces/{piece['id']}", json={"planned_for": "2026-12-01"}).json()[
+            "planned_for"
+        ]
+        == "2026-12-01"
+    )
+    assert (
+        client.patch(f"/api/pieces/{piece['id']}", json={"planned_for": None}).json()["planned_for"]
+        is None
+    )
+
+
+def test_a_drafted_piece_knows_when_the_core_text_changed_and_a_redraft_catches_up(client, model):
+    model()
+    piece = _drafted(client, "linkedin", "linkedin_post")
+    core = client.get(f"/api/ideas/{piece['idea_id']}/core-text").json()["core"]
+    client.put(
+        f"/api/ideas/{piece['idea_id']}/core-text",
+        json={"text": CORE + " New ending.", "base_revision": core["revision"]},
+    )
+    assert client.get(f"/api/pieces/{piece['id']}").json()["older_than_core_text"] is True
+    redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Catch up."}).json()
+    assert redrafted["older_than_core_text"] is False
+
+
+# ── Hand-off ──────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("channel", "fmt", "wrong", "right"),
+    [
+        ("x", "x_post", "https://www.youtube.com/shorts/abc", "https://x.com/someone/status/1"),
+        ("youtube", "short", "https://x.com/someone/status/1", "https://youtube.com/shorts/abc"),
+        ("linkedin", "linkedin_post", "https://x.com/a", "https://www.linkedin.com/posts/abc"),
+        ("website", "blog_post", "ftp://example.org/post", "https://example.org/blog/post"),
+    ],
+)
+def test_publishing_checks_the_address_belongs_to_the_channel(client, model, channel, fmt,
+                                                             wrong, right):  # fmt: skip
+    model()
+    piece = _drafted(client, channel, fmt)
+    assert client.post(f"/api/pieces/{piece['id']}/publish", json={"url": right}).status_code == 409
+    client.post(f"/api/pieces/{piece['id']}/approve")
+    refused = client.post(f"/api/pieces/{piece['id']}/publish", json={"url": wrong})
+    assert refused.status_code == 422
+    published = client.post(f"/api/pieces/{piece['id']}/publish", json={"url": right}).json()
+    assert published["status"] == "published"
+    assert published["url"] == right
+    assert published["published_at"]
+
+
+def test_a_blog_post_is_written_as_markdown_into_the_chosen_folder(client, model, tmp_path):
+    model()
+    folder = tmp_path / "site" / "blog"
+    folder.mkdir(parents=True)
+    assert client.put("/api/settings/blog-folder", json={"path": str(folder)}).status_code == 200
+    subject = client.get("/api/subjects").json()[1]
+    piece = _drafted(client, "website", "blog_post")
+    client.patch(f"/api/ideas/{piece['idea_id']}", json={"subject_id": subject["id"]})
+    client.patch(f"/api/pieces/{piece['id']}", json={"planned_for": "2026-12-01"})
+    client.post(f"/api/pieces/{piece['id']}/approve")
+
+    written = client.post(f"/api/pieces/{piece['id']}/export").json()
+    path = folder / "why-ai-agents-leak-data.md"
+    assert written["path"] == str(path)
+    assert path.read_text() == (
+        "---\n"
+        'title: "Why AI agents leak data"\n'
+        'description: "Three things together make an agent leak. Take one away."\n'
+        "pubDate: 2026-12-01\n"
+        'tags: ["AI security"]\n'
+        "---\n\n" + CORE + "\n"
+    )
+    again = client.post(f"/api/pieces/{piece['id']}/export").json()
+    assert again["path"] == str(path)  # written again in the same place
+
+    other = _drafted(client, "website", "blog_post")
+    client.post(f"/api/pieces/{other['id']}/approve")
+    assert client.post(f"/api/pieces/{other['id']}/export").json()["path"] == str(
+        folder / "why-ai-agents-leak-data-2.md"
+    )
+
+
+def test_writing_a_blog_post_without_a_folder_points_to_settings(client, model):
+    model()
+    piece = _drafted(client, "website", "blog_post")
+    client.post(f"/api/pieces/{piece['id']}/approve")
+    response = client.post(f"/api/pieces/{piece['id']}/export")
+    assert response.status_code == 409
+    assert response.json()["error"]["action"] == {"label": "Open Settings", "to": "/settings"}
+
+
+def test_the_blog_folder_must_exist(client, tmp_path):
+    missing = client.put("/api/settings/blog-folder", json={"path": str(tmp_path / "nope")})
+    assert missing.status_code == 422
+    assert "is not a folder that exists" in missing.json()["error"]["message"]
+    assert client.put("/api/settings/blog-folder", json={"path": ""}).json()["blog_folder"] == ""
+
+
+def test_quotes_in_a_title_do_not_break_the_front_matter():
+    from rudcon.pieces import blog_markdown
+
+    text = blog_markdown({"title": 'The "rule of two"', "summary": "A\nB", "body": "Hi"},
+                         published="2026-12-01", tags=[])  # fmt: skip
+    assert 'title: "The \\"rule of two\\""' in text
+    assert 'description: "A B"' in text
+
+
+# ── The Channel page and its rules ────────────────────────────────────────────────────
+
+
+def test_the_channel_page_shows_pieces_in_work_and_waiting(client, model):
+    model()
+    first = _drafted(client, "x", "x_post")
+    second = _drafted(client, "x", "x_thread")
+    client.post(f"/api/pieces/{second['id']}/approve")
+    page = client.get("/api/channels/x").json()
+    assert [f["key"] for f in page["formats"]] == ["x_post", "x_thread"]
+    assert [p["id"] for p in page["in_work"]] == [first["id"]]
+    assert [p["id"] for p in page["waiting"]] == [second["id"]]
+    assert page["in_work"][0]["idea_title"] == "Why agents leak data"
+    assert client.get("/api/channels/tiktok").status_code == 404
+
+
+def test_adaptation_rules_can_be_rewritten_and_reset(client):
+    page = client.get("/api/channels/linkedin").json()
+    default = page["formats"][0]["default_rules"]
+    assert page["formats"][0]["rules"] == default
+    changed = client.put(
+        "/api/channels/linkedin/rules/linkedin_post", json={"rules": "Two lines, then a story."}
+    ).json()
+    assert changed["rules"] == "Two lines, then a story."
+    assert client.delete("/api/channels/linkedin/rules/linkedin_post").status_code == 204
+    assert client.get("/api/channels/linkedin").json()["formats"][0]["rules"] == default
+
+
+# ── Counting ──────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("text", "length"),
+    [("hello", 5), ("https://example.com/a/very/long/address/indeed", 23), ("I 🙂 it", 7),
+     ("日本", 4), ("see https://x.com/a and https://x.com/b", 55)],
+)  # fmt: skip
+def test_x_counts_like_x(text, length):
+    assert lengths.x_length(text) == length

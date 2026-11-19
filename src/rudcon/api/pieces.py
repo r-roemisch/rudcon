@@ -1,0 +1,155 @@
+"""The Channel pages: Pieces in work, waiting for Hand-off, and the Adaptation rules."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from fastapi import APIRouter, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from rudcon import pieces, settings_store
+from rudcon.channels import BY_KEY, find_format, format_data
+from rudcon.db import Database, session_scope
+from rudcon.errors import RudconError
+from rudcon.knowledge.service import NotFound
+from rudcon.tables import APPROVED, DRAFT, Idea, Piece, utcnow
+
+router = APIRouter(prefix="/api")
+
+
+class Redraft(BaseModel):
+    note: str = Field("", max_length=4000)
+
+
+class PieceSave(BaseModel):
+    fields: dict
+    base_revision: int
+
+
+class PieceChange(BaseModel):
+    planned_for: date | None = None
+
+
+class Publish(BaseModel):
+    url: str = Field(max_length=2000)
+
+
+class Rules(BaseModel):
+    rules: str = Field(max_length=8000)
+
+
+def _channel_or_404(key: str):
+    channel = BY_KEY.get(key)
+    if channel is None:
+        raise NotFound(f"Rudcon has no Channel called {key!r}.")
+    return channel
+
+
+@router.get("/channels/{key}")
+def channel_page(key: str, db: Database) -> dict:
+    channel = _channel_or_404(key)
+    rows = db.scalars(
+        select(Piece)
+        .join(Idea, Idea.id == Piece.idea_id)
+        .where(Piece.channel == key, Piece.status.in_((DRAFT, APPROVED)))
+        .order_by(Piece.planned_for.is_(None), Piece.planned_for, Piece.id)
+    ).all()
+    views = [pieces.view(db, piece) for piece in rows]
+    return {
+        "channel": {"key": channel.key, "name": channel.name},
+        "formats": [
+            {
+                **format_data(fmt),
+                "rules": pieces.rules_for(db, fmt),
+                "default_rules": fmt.rules,
+            }
+            for fmt in channel.formats
+        ],
+        "in_work": [v for v in views if v["status"] == DRAFT],
+        "waiting": [v for v in views if v["status"] == APPROVED],
+        "voice_guide_set": bool((settings_store.get(db, pieces.VOICE_KEY) or "").strip()),
+        "blog_folder": settings_store.get(db, pieces.FOLDER_KEY) or "",
+    }
+
+
+@router.put("/channels/{key}/rules/{format_key}")
+def change_rules(key: str, format_key: str, body: Rules, db: Database) -> dict:
+    _channel_or_404(key)
+    found = find_format(key, format_key)
+    if found is None:
+        raise NotFound(f"There is no Format {format_key!r} on this Channel.")
+    rules = body.rules.strip()
+    # Rules equal to Rudcon's default, or empty, mean the default.
+    stored = None if not rules or rules == found[1].rules else rules
+    settings_store.put(db, pieces.rules_key(format_key), stored)
+    return {"rules": pieces.rules_for(db, found[1]), "default_rules": found[1].rules}
+
+
+@router.get("/pieces/{piece_id}")
+def piece(piece_id: int, db: Database) -> dict:
+    return pieces.view(db, pieces.piece_or_404(db, piece_id))
+
+
+@router.post("/pieces/{piece_id}/draft")
+async def draft(piece_id: int, body: Redraft) -> dict:
+    """Draft a Piece, or redraft it following the Author's note. Waits for the Model."""
+    await pieces.draft(piece_id, body.note)
+    with session_scope() as db:
+        return pieces.view(db, pieces.piece_or_404(db, piece_id))
+
+
+@router.put("/pieces/{piece_id}")
+def save(piece_id: int, body: PieceSave, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.save(db, piece, body.fields, body.base_revision)
+    view = pieces.view(db, piece)
+    return {"revision": view["revision"], "problems": view["problems"]}
+
+
+@router.patch("/pieces/{piece_id}")
+def change(piece_id: int, body: PieceChange, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    if piece.status not in (DRAFT, APPROVED):
+        raise RudconError("A published Piece keeps its day.", code="wrong_status", status=409)
+    if "planned_for" in body.model_fields_set:
+        piece.planned_for = body.planned_for
+        piece.updated_at = utcnow()
+    return pieces.view(db, piece)
+
+
+@router.post("/pieces/{piece_id}/approve")
+def approve(piece_id: int, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.approve(piece)
+    return pieces.view(db, piece)
+
+
+@router.post("/pieces/{piece_id}/back-to-draft")
+def back_to_draft(piece_id: int, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.back_to_draft(piece)
+    return pieces.view(db, piece)
+
+
+@router.post("/pieces/{piece_id}/export")
+def export(piece_id: int, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    path = pieces.export(db, piece)
+    return {"path": str(path), "piece": pieces.view(db, piece)}
+
+
+@router.post("/pieces/{piece_id}/publish")
+def publish(piece_id: int, body: Publish, db: Database) -> dict:
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.publish(piece, body.url)
+    return pieces.view(db, piece)
+
+
+@router.delete("/channels/{key}/rules/{format_key}", status_code=204)
+def reset_rules(key: str, format_key: str, db: Database) -> Response:
+    _channel_or_404(key)
+    if find_format(key, format_key) is None:
+        raise NotFound(f"There is no Format {format_key!r} on this Channel.")
+    settings_store.put(db, pieces.rules_key(format_key), None)
+    return Response(status_code=204)

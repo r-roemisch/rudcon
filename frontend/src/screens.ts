@@ -6,7 +6,7 @@
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
 // The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
-export const BUILT_THROUGH_STEP = 6;
+export const BUILT_THROUGH_STEP = 7;
 
 export interface PlannedStep {
   step: number;
@@ -58,7 +58,11 @@ export const CHANNELS: Screen[] = [
     path: "/channels/website",
     name: "Website",
     purpose: "Blog posts made from your Core texts, ready to hand off to your site.",
-    steps: [{ step: 7, what: "Adapt, fine-tune, approve and hand off Blog posts" }],
+    steps: [
+      { step: 12, what: "How strongly each draft reads as AI-written" },
+      { step: 16, what: "Thumbs up or down on each draft" },
+      { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
+    ],
     note: "The Website gets its numbers once the site is live and has an analytics tool.",
     channel: "website",
   },
@@ -67,8 +71,10 @@ export const CHANNELS: Screen[] = [
     name: "X",
     purpose: "X posts and threads made from your Core texts.",
     steps: [
-      { step: 7, what: "Adapt, fine-tune, approve and hand off X posts and threads" },
       { step: 10, what: "The X Connection, off until you turn it on" },
+      { step: 12, what: "How strongly each draft reads as AI-written" },
+      { step: 16, what: "Thumbs up or down on each draft" },
+      { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "x",
   },
@@ -77,8 +83,10 @@ export const CHANNELS: Screen[] = [
     name: "YouTube",
     purpose: "Shorts and Livestreams prepared from your Core texts.",
     steps: [
-      { step: 7, what: "Adapt, fine-tune, approve and hand off Shorts and Livestreams" },
       { step: 9, what: "YouTube's numbers, split into Shorts and Livestreams" },
+      { step: 12, what: "How strongly each draft reads as AI-written" },
+      { step: 16, what: "Thumbs up or down on each draft" },
+      { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
     ],
     channel: "youtube",
   },
@@ -86,7 +94,11 @@ export const CHANNELS: Screen[] = [
     path: "/channels/linkedin",
     name: "LinkedIn",
     purpose: "LinkedIn posts made from your Core texts.",
-    steps: [{ step: 7, what: "Adapt, fine-tune, approve and hand off LinkedIn posts" }],
+    steps: [
+      { step: 12, what: "How strongly each draft reads as AI-written" },
+      { step: 16, what: "Thumbs up or down on each draft" },
+      { step: 17, what: "Drafts that learn from your earlier approved Pieces" },
+    ],
     note: "LinkedIn has no Connection, so this page will show no numbers.",
     channel: "linkedin",
   },
@@ -122,7 +134,6 @@ export const SETTINGS: Screen = {
   name: "Settings",
   purpose: "Your Subjects, Voice guide, Criteria and Lessons.",
   steps: [
-    { step: 7, what: "The Voice guide and the Blog post folder" },
     { step: 11, what: "Demo mode" },
     { step: 12, what: "Criteria" },
     { step: 17, what: "Lessons" },

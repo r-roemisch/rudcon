@@ -1,0 +1,17 @@
+// Settings kept in Rudcon: the Voice guide and the Blog post folder.
+// The server side is src/rudcon/api/settings.py.
+
+import { api } from "./api";
+
+export interface Settings {
+  voice_guide: string;
+  blog_folder: string;
+}
+
+export const readSettings = () => api<Settings>("/api/settings");
+
+export const saveVoiceGuide = (text: string) =>
+  api<Settings>("/api/settings/voice-guide", { method: "PUT", body: { text } });
+
+export const saveBlogFolder = (path: string) =>
+  api<Settings>("/api/settings/blog-folder", { method: "PUT", body: { path } });

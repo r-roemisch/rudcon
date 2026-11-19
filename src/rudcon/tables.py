@@ -7,9 +7,9 @@ checks that the two agree.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -185,10 +185,28 @@ class Piece(Base):
     channel: Mapped[str] = mapped_column(String(20), index=True)
     format: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(20), default=DRAFT, index=True)
-    # Empty until a Model has drafted it (step 7 of docs/PLAN.md).
+    # The Piece as plain text, all parts in order, for copying and searching.
     text: Mapped[str] = mapped_column(Text, default="")
-    # The Core text's revision it was made from.
+    # The Format's parts as JSON, such as {"title": ..., "summary": ...}. Empty until drafted.
+    fields: Mapped[str] = mapped_column(Text, default="{}")
+    # The Model's first draft, kept as it was: Feedback compares it with what was approved.
+    first_draft: Mapped[str] = mapped_column(Text, default="")
+    # The Author's notes asking for a redraft, oldest first, as a JSON list.
+    redraft_notes: Mapped[str] = mapped_column(Text, default="[]")
+    # Goes up with every saved change, so a save from another window cannot overwrite it.
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    # The Core text's revision it was last drafted from.
     made_from_revision: Mapped[int] = mapped_column(Integer, default=0)
+    drafted_by: Mapped[str] = mapped_column(String(120), default="")
+    drafted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # The day the Author plans to post it, if any.
+    planned_for: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Where it was published, recorded at Hand-off.
+    url: Mapped[str] = mapped_column(String(2000), default="")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # For a Blog post: the Markdown file it was last written to.
+    exported_to: Mapped[str] = mapped_column(String(1000), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

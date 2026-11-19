@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from rudcon import channels
+from rudcon import pieces as pieces_service
 from rudcon.api.ideas import idea_or_404
 from rudcon.api.ideas import view as idea_view
 from rudcon.db import Database
@@ -68,22 +69,6 @@ def core_view(core: CoreText) -> dict:
     }
 
 
-def piece_view(piece: Piece, core: CoreText | None) -> dict:
-    found = channels.find_format(piece.channel, piece.format)
-    return {
-        "id": piece.id,
-        "idea_id": piece.idea_id,
-        "channel": piece.channel,
-        "channel_name": found[0].name if found else piece.channel,
-        "format": piece.format,
-        "format_name": found[1].name if found else piece.format,
-        "status": piece.status,
-        "drafted": bool(piece.text.strip()),
-        "older_than_core_text": core is not None and piece.made_from_revision < core.revision,
-        "created_at": _iso(piece.created_at),
-    }
-
-
 def core_or_404(db: Session, idea_id: int) -> CoreText:
     core = db.scalar(select(CoreText).where(CoreText.idea_id == idea_id))
     if core is None:
@@ -96,7 +81,7 @@ def _detail(db: Session, idea: Idea, core: CoreText) -> dict:
     return {
         "idea": idea_view(idea, core.status),
         "core": core_view(core),
-        "pieces": [piece_view(piece, core) for piece in pieces],
+        "pieces": [pieces_service.view(db, piece) for piece in pieces],
         "channels": channels.as_data(),
     }
 
@@ -159,8 +144,8 @@ def save(idea_id: int, body: Save, db: Database) -> dict:
     core = core_or_404(db, idea_id)
     if body.base_revision != core.revision:
         raise RudconError(
-            "The Core text was changed in another window since this one loaded it. Load the "
-            "latest text before writing on; what you typed here is still on this page.",
+            "The Core text was changed in another window since this page loaded it. Keep the "
+            "version on this page, or load the latest instead.",
             code="conflict",
             status=409,
         )

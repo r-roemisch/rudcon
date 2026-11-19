@@ -408,7 +408,7 @@ These were found in documentation on 18 and 19 November 2026 and not tested agai
 - ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.
 - ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
 - Whether X bills a daily read of the Author's own profile at the cheaper rate.
-- The exact length limits per Format.
+- The exact length limits per Format. Set in step 7 from the platforms' published limits (X post 280 as X counts, YouTube title 100 and description 5,000, LinkedIn post 3,000); not yet checked against live accounts.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics.
 - Whether Langfuse still attaches to LangGraph the way the old tool did.
 - ~~Whether embeddings work through OpenRouter.~~ Confirmed in step 2 on 19 November 2026: they work, and OpenRouter reports what each call cost.
@@ -449,6 +449,16 @@ The Author has not confirmed these. Strike any that are wrong.
 30. Sending a finished Core text makes one Piece per ticked Format at once; the same Format can be sent again for a second Piece. A Piece that is still a draft can be withdrawn. (Step 6)
 31. The Workshop lists open Ideas only; an Idea closed with its Core text leaves the Workshop. (Step 6)
 32. The Core text is written in a reading typeface (Source Serif 4); the tool's own words stay in Overpass. (Step 6)
+33. Each Piece is drafted as soon as it is sent, one after another. A failure stops the line; the rest wait with a **Draft it** button. (Step 7)
+34. A Blog post's text is the Core text itself and is changed only in the Content Workshop. The Model proposes the title and summary; a redraft brings in the latest Core text. (Step 7)
+35. A redraft replaces the draft, including the Author's edits. The Model's first draft and every note are kept. A redraft without a note is a fresh attempt. (Step 7)
+36. An approved Piece cannot be edited until it is moved back to draft. Withdrawing a draft asks first. (Step 7)
+37. The Blog post file's header holds title, description (the summary), pubDate (the planned day, otherwise the day it is written) and tags (the Idea's Subject). The file is named after the title; writing it again overwrites it, and a different post with the same title gets "-2". (Step 7)
+38. A Livestream's scheduled time is set by the Author, never by the Model, and is not needed for approval. (Step 7)
+39. Until Connection and statistics are built, a Channel page shows Pieces in work first, then Waiting for Hand-off, then Adaptation rules. (Step 7)
+40. Adaptation rules left empty, or equal to Rudcon's default, mean the default. (Step 7)
+41. A published address must be on the Channel's own site (x.com or twitter.com; youtube.com or youtu.be; linkedin.com). The Website takes any web address until the site is live. (Step 7)
+42. One Voice guide serves all Channels. Without one, the Model is told to write plainly. (Step 7)
 
 ## 17. Confirmed on 19 November 2026
 

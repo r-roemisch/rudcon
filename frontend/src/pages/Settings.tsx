@@ -7,10 +7,12 @@ import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
 import { SETTINGS } from "../screens";
+import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings } from "../settings";
 import { useLoad } from "../useLoad";
 
 export function SettingsPage() {
   const subjects = useLoad(listSubjects, []);
+  const settings = useLoad(readSettings, []);
 
   return (
     <article>
@@ -34,6 +36,18 @@ export function SettingsPage() {
         ) : null}
         <AddSubject onAdded={subjects.reload} />
       </section>
+
+      {settings.state.status === "failed" ? (
+        <section className="section">
+          <ErrorNotice error={settings.state.error} onRetry={settings.reload} />
+        </section>
+      ) : null}
+      {settings.state.status === "ready" ? (
+        <>
+          <VoiceGuide initial={settings.state.data.voice_guide} />
+          <BlogFolder initial={settings.state.data.blog_folder} />
+        </>
+      ) : null}
 
       <PlannedSteps steps={SETTINGS.steps} />
     </article>
@@ -231,5 +245,131 @@ function AddSubject({ onAdded }: { onAdded: () => void }) {
       </div>
       {error ? <ErrorNotice error={error} /> : null}
     </form>
+  );
+}
+
+function VoiceGuide({ initial }: { initial: string }) {
+  const [text, setText] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const changed = text.trim() !== saved;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await saveVoiceGuide(text);
+      setSaved(result.voice_guide);
+      setText(result.voice_guide);
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="section" id="voice-guide" aria-labelledby="voice-heading">
+      <h2 id="voice-heading" className="section-title">
+        Voice guide
+      </h2>
+      <p className="section-lead">
+        How your writing should sound. Every Piece a Model drafts follows it, on every Channel.
+      </p>
+      <form className="stack" onSubmit={(event) => void submit(event)}>
+        <div className="field field-wide">
+          <label htmlFor="voice-guide-text" className="visually-hidden">
+            Voice guide
+          </label>
+          <textarea
+            id="voice-guide-text"
+            className="writing-field"
+            rows={8}
+            maxLength={20000}
+            value={text}
+            placeholder="For example: Short sentences. Plain words, no jargon; when a term is needed, explain it once. I speak to the reader as 'you'. No hype, no exclamation marks. Concrete examples before general rules."
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        <div className="form-actions">
+          <button type="submit" className="button" disabled={busy || !changed}>
+            Save the Voice guide
+          </button>
+          <span className={`save-state ${changed ? "save-unsaved" : "save-saved"}`} role="status">
+            {changed ? "Not saved yet" : saved ? "Saved" : ""}
+          </span>
+        </div>
+        {error ? <ErrorNotice error={error} /> : null}
+      </form>
+    </section>
+  );
+}
+
+function BlogFolder({ initial }: { initial: string }) {
+  const [path, setPath] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result: Settings = await saveBlogFolder(path);
+      setSaved(result.blog_folder);
+      setPath(result.blog_folder);
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="section" id="blog-folder" aria-labelledby="folder-heading">
+      <h2 id="folder-heading" className="section-title">
+        Blog post folder
+      </h2>
+      <p className="section-lead">
+        Where Rudcon writes each approved Blog post as a Markdown file, for your website to publish. Usually
+        the folder of posts inside your website's project.
+      </p>
+      <form className="stack" onSubmit={(event) => void submit(event)}>
+        <div className="field">
+          <label htmlFor="blog-folder-path">Folder</label>
+          <input
+            id="blog-folder-path"
+            value={path}
+            maxLength={1000}
+            spellCheck={false}
+            placeholder="/home/you/website/src/content/blog"
+            aria-describedby="blog-folder-hint"
+            onChange={(event) => setPath(event.target.value)}
+          />
+          <p id="blog-folder-hint" className="hint">
+            The folder must exist. A path that does not start with / starts in Rudcon's own folder. Leave it
+            empty to stop writing files.
+          </p>
+        </div>
+        <div className="form-actions">
+          <button type="submit" className="button" disabled={busy || path.trim() === saved}>
+            Save the folder
+          </button>
+          {saved ? (
+            <span className="save-state save-saved" role="status">
+              Blog posts go to {saved}
+            </span>
+          ) : (
+            <span className="save-state" role="status">
+              No folder chosen
+            </span>
+          )}
+        </div>
+        {error ? <ErrorNotice error={error} /> : null}
+      </form>
+    </section>
   );
 }

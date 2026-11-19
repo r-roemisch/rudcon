@@ -150,15 +150,16 @@ def test_a_format_that_does_not_exist_is_refused(client):
     assert client.post(f"/api/ideas/{idea}/pieces", json={"targets": []}).status_code == 422
 
 
-def test_pieces_say_when_the_core_text_changed_after_them(client):
+def test_a_piece_not_yet_drafted_is_never_older_than_the_core_text(client):
+    """It will be drafted from the latest Core text. (Drafted Pieces: tests/test_pieces.py.)"""
     idea = _finished(client)
     detail = client.post(
-        f"/api/ideas/{idea}/pieces", json={"targets": [{"channel": "linkedin",
-                                                         "format": "linkedin_post"}]}
-    ).json()  # fmt: skip
+        f"/api/ideas/{idea}/pieces",
+        json={"targets": [{"channel": "linkedin", "format": "linkedin_post"}]},
+    ).json()
     _save(client, idea, "Changed after the Piece was made.", detail["core"]["revision"])
     [piece] = client.get(f"/api/ideas/{idea}/core-text").json()["pieces"]
-    assert piece["older_than_core_text"] is True
+    assert piece["older_than_core_text"] is False
 
 
 def test_a_draft_piece_sent_by_mistake_can_be_withdrawn(client):

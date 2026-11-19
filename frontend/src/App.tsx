@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router";
 
 import { Shell } from "./components/Shell";
+import { ChannelPage } from "./pages/ChannelPage";
 import { CoreTextPage } from "./pages/CoreTextPage";
 import { DocumentView } from "./pages/DocumentView";
 import { IdeasPage } from "./pages/Ideas";
@@ -10,10 +11,17 @@ import { NoSuchScreen } from "./pages/NoSuchScreen";
 import { NotBuilt } from "./pages/NotBuilt";
 import { SettingsPage } from "./pages/Settings";
 import { WorkshopPage } from "./pages/Workshop";
-import { ALL_SCREENS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, WORKSHOP } from "./screens";
+import { ALL_SCREENS, CHANNELS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, WORKSHOP } from "./screens";
 
 // Screens with a page of their own; every other screen says it is not built yet.
-const BUILT = new Set([IDEAS.path, WORKSHOP.path, KNOWLEDGE.path, SETTINGS.path, MODELS.path]);
+const BUILT = new Set([
+  IDEAS.path,
+  WORKSHOP.path,
+  ...CHANNELS.map((channel) => channel.path),
+  KNOWLEDGE.path,
+  SETTINGS.path,
+  MODELS.path,
+]);
 
 export function App() {
   return (
@@ -25,6 +33,13 @@ export function App() {
         <Route path="knowledge" element={<KnowledgeBasePage />} />
         <Route path="knowledge/:subjectId" element={<KnowledgeBasePage />} />
         <Route path="knowledge/documents/:documentId" element={<DocumentView />} />
+        {CHANNELS.map((channel) => (
+          <Route
+            key={channel.path}
+            path={channel.path.slice(1)}
+            element={<ChannelPage key={channel.path} screen={channel} />}
+          />
+        ))}
         <Route path="settings" element={<SettingsPage />} />
         <Route path="models" element={<ModelsPage />} />
         {ALL_SCREENS.filter((screen) => !BUILT.has(screen.path)).map((screen) =>

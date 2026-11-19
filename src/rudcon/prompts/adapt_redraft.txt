@@ -1,0 +1,11 @@
+Your previous draft:
+<previous_draft>
+$previous
+</previous_draft>
+
+The author's note on what to change:
+<note>
+$note
+</note>
+
+Write a new draft that follows the note. Keep what the note does not ask to change.

@@ -219,7 +219,7 @@ Write in the large box. Above it you see whether the Core text is in work or fin
 
 If you close the page before a save got through, Rudcon keeps the text in this browser. The next time you open the Core text it says so; press **Restore it** to put it back, or **Discard it**.
 
-If the same Core text was changed in another window, Rudcon refuses to write over it and asks which to keep: **Keep this version**, or **Load the latest text instead**.
+If the same Core text was changed in another window, Rudcon refuses to write over it and asks which to keep: **Keep this version**, or **Load the latest instead**.
 
 **The Idea's note and links** sit folded above the text, for reference.
 
@@ -227,6 +227,47 @@ If the same Core text was changed in another window, Rudcon refuses to write ove
 
 When the Core text says what you want it to say, press **Finish the Core text**. You can still change it afterwards.
 
-A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send**. Send the same Format again for a second Piece.
+A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send**. A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
 
-**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to check it. Drafting the Pieces arrives in step 7.
+**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to it. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to redraft it.
+
+## The Channel pages
+
+Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. A page has three parts now; the Channel's Connection and statistics come in later steps.
+
+### Pieces in work
+
+Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one** and **Remove**. Your edits are saved as you type, as in the Workshop.
+
+The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, an emoji as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty.
+
+- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, for the Feedback that arrives in step 16.
+- **Planned for:** the day you mean to post it. Pieces with a day come first.
+- **Withdraw:** deletes the draft, after asking.
+
+A Blog post's text is your Core text itself. Only its title and summary are drafted. To change the text, change the Core text in the Workshop, then redraft the Blog post to bring it in.
+
+### Waiting for Hand-off
+
+Approved Pieces, ready to post. Rudcon never posts for you.
+
+1. Press **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
+2. For a Blog post, press **Write the Markdown file** instead. Rudcon writes it into the Blog post folder chosen in Settings, with a header your website reads: title, description, date and tags. Writing it again after a change overwrites the same file.
+3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then leaves the page for the Archive, which arrives in step 8.
+
+**Back to draft** makes an approved Piece editable again.
+
+### Adaptation rules
+
+What the Model follows for each Format, beside your Voice guide, with the platform's limits above it. Rudcon starts with its own rules for every Format. Rewrite them and press **Save the rules**; **Go back to Rudcon's default** undoes your change.
+
+### The Voice guide and the Blog post folder
+
+Both are in **Settings**.
+
+- **Voice guide:** how your writing should sound. Every draft on every Channel follows it. Until you write one, drafts are written plainly, and the Channel pages remind you.
+- **Blog post folder:** where Blog posts are written as Markdown files, usually the posts folder of your website's project. The folder must already exist. A path that does not start with `/` starts in the `rudcon` folder.
+
+### What it costs, and what leaves your machine
+
+Drafting uses the Model for Adapting chosen on the Models page, Claude Sonnet 5.5 unless you change it. In the step 7 check, six drafts and two redrafts cost $0.04 together. The Core text, the Idea's title, your Voice guide and the Adaptation rules go to OpenRouter and on to the Model's maker.

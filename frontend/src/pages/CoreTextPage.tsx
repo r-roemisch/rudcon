@@ -4,30 +4,32 @@ import { Link, useParams } from "react-router";
 import { type ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { PlannedSteps } from "../components/PlannedSteps";
+import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
+import { draftPiece, PIECE_STATUS, type Piece, withdrawPiece } from "../pieces";
 import { WORKSHOP } from "../screens";
-import { clearBackup, readBackup, type SaveState, useAutosave } from "../useAutosave";
+import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
 import {
   CORE_STATUS_LABELS,
   type ChannelInfo,
   finishCoreText,
-  type PieceView,
   readCoreText,
+  saveCoreText,
   sendToChannels,
-  withdrawPiece,
   type WorkshopDetail,
 } from "../workshop";
 
 // One Idea in the Content Workshop: its Core text, written by the Author and saved as it is
-// typed; Finish; sending it to Channels; and where each of its Pieces stands.
+// typed; Finish; sending it to Channels, which drafts each new Piece in turn; and where each
+// of its Pieces stands.
+
+const coreBackupKey = (ideaId: number) => `rudcon-core-text-${ideaId}`;
 
 export function CoreTextPage() {
   const { ideaId } = useParams();
   const id = Number(ideaId);
   const detail = useLoad(() => readCoreText(id), [id]);
-  // The editor is keyed by the loaded revision, so loading the latest text starts it afresh.
-  const [loadCount, setLoadCount] = useState(0);
 
   if (detail.state.status === "failed") {
     return (
@@ -43,28 +45,10 @@ export function CoreTextPage() {
   if (detail.state.status === "loading") {
     return <p className="quiet">Loading…</p>;
   }
-  return (
-    <Workbench
-      key={`${id}-${loadCount}`}
-      data={detail.state.data}
-      onReload={() => {
-        detail.reload();
-        setLoadCount((n) => n + 1);
-      }}
-      onChanged={detail.reload}
-    />
-  );
+  return <Workbench key={id} data={detail.state.data} onChanged={detail.reload} />;
 }
 
-function Workbench({
-  data,
-  onReload,
-  onChanged,
-}: {
-  data: WorkshopDetail;
-  onReload: () => void;
-  onChanged: () => void;
-}) {
+function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void }) {
   const { idea, core, pieces, channels } = data;
   const subjects = useLoad(listSubjects, []);
   const subjectName =
@@ -73,11 +57,22 @@ function Workbench({
       : subjects.state.status === "ready"
         ? subjects.state.data.find((s) => s.id === idea.subject_id)?.name ?? ""
         : "";
-  const editor = useAutosave(idea.id, core.text, core.revision);
-  const [backup, setBackup] = useState(() => {
-    const found = readBackup(idea.id);
-    return found && found.text !== core.text ? found : null;
+  const backupKey = coreBackupKey(idea.id);
+  const [words, setWords] = useState(core.words);
+  const editor = useAutosave({
+    backupKey,
+    initial: core.text,
+    revision: core.revision,
+    send: (text: string, base: number) => saveCoreText(idea.id, text, base),
+    sendOnLeave: (text: string, base: number) =>
+      sendOnLeave(`/api/ideas/${idea.id}/core-text`, { text, base_revision: base }),
+    onSaved: (result) => setWords(result.words),
   });
+  const [backup, setBackup] = useState(() => {
+    const found = readBackup<string>(backupKey);
+    return found && found.value !== core.text ? found : null;
+  });
+  const drafting = useDrafting(onChanged);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -96,7 +91,7 @@ function Workbench({
       <p className="core-facts">
         <span className={`status-pill status-${core.status}`}>{CORE_STATUS_LABELS[core.status]}</span>
         {subjectName ? <span>{subjectName}</span> : null}
-        <span>{editor.words === 1 ? "1 word" : `${editor.words.toLocaleString()} words`}</span>
+        <span>{words === 1 ? "1 word" : `${words.toLocaleString()} words`}</span>
         <SaveStatus state={editor.state} />
       </p>
 
@@ -136,7 +131,7 @@ function Workbench({
               type="button"
               className="button button-small"
               onClick={() => {
-                editor.change(backup.text);
+                editor.change(backup.value);
                 setBackup(null);
               }}
             >
@@ -146,7 +141,7 @@ function Workbench({
               type="button"
               className="button button-small button-quiet"
               onClick={() => {
-                clearBackup(idea.id);
+                clearBackup(backupKey);
                 setBackup(null);
               }}
             >
@@ -157,7 +152,16 @@ function Workbench({
       ) : null}
 
       {editor.state.kind === "conflict" ? (
-        <Conflict message={editor.state.message} ideaId={idea.id} keepMine={editor.keepMine} onLoadLatest={onReload} />
+        <SaveConflict
+          message={editor.state.message}
+          keep={async () => editor.keepMine((await readCoreText(idea.id)).core.revision)}
+          loadLatest={async () => {
+            const latest = await readCoreText(idea.id);
+            editor.replace(latest.core.text, latest.core.revision);
+            setWords(latest.core.words);
+            onChanged();
+          }}
+        />
       ) : null}
 
       <label htmlFor="core-text" className="visually-hidden">
@@ -166,7 +170,7 @@ function Workbench({
       <textarea
         id="core-text"
         className="core-editor"
-        value={editor.text}
+        value={editor.value}
         spellCheck
         placeholder="Write the Core text: the whole thought, as long or as short as it deserves. Every Piece for every Channel is made from it."
         onChange={(event) => editor.change(event.target.value)}
@@ -176,15 +180,24 @@ function Workbench({
       {core.status === "in_work" ? (
         <FinishBar
           ideaId={idea.id}
-          canFinish={editor.text.trim().length > 0}
+          canFinish={editor.value.trim().length > 0}
           saveFirst={() => editor.save()}
           onFinished={onChanged}
         />
       ) : (
-        <SendPanel ideaId={idea.id} channels={channels} saveFirst={() => editor.save()} onSent={onChanged} />
+        <SendPanel
+          ideaId={idea.id}
+          channels={channels}
+          saveFirst={() => editor.save()}
+          onSent={(sent) => {
+            const before = new Set(pieces.map((piece) => piece.id));
+            onChanged();
+            void drafting.draftEach(sent.pieces.filter((piece) => !before.has(piece.id)).map((piece) => piece.id));
+          }}
+        />
       )}
 
-      <PiecesList pieces={pieces} onChanged={onChanged} />
+      <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
 
       <PlannedSteps
         steps={[
@@ -193,74 +206,6 @@ function Workbench({
         ]}
       />
     </article>
-  );
-}
-
-function SaveStatus({ state }: { state: SaveState }) {
-  const text: Record<SaveState["kind"], string> = {
-    saved: "Saved",
-    unsaved: "Not saved yet",
-    saving: "Saving…",
-    failed: "Not saved",
-    conflict: "Not saved",
-  };
-  return (
-    <span className={`save-state save-${state.kind}`} role="status" aria-live="polite">
-      {text[state.kind]}
-      {state.kind === "failed" ? (
-        <span className="save-reason">
-          : {state.message} Your text is kept in this browser, and Rudcon tries again.
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function Conflict({
-  message,
-  ideaId,
-  keepMine,
-  onLoadLatest,
-}: {
-  message: string;
-  ideaId: number;
-  keepMine: (latestRevision: number) => Promise<boolean>;
-  onLoadLatest: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ApiError | null>(null);
-  const keep = async () => {
-    setBusy(true);
-    try {
-      const latest = await readCoreText(ideaId);
-      await keepMine(latest.core.revision);
-    } catch (caught) {
-      setError(asApiError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="notice notice-warn" role="alert">
-      <p>{message}</p>
-      <div className="notice-actions">
-        <button type="button" className="button button-small" disabled={busy} onClick={() => void keep()}>
-          Keep this version
-        </button>
-        <button
-          type="button"
-          className="button button-small button-quiet"
-          disabled={busy}
-          onClick={() => {
-            clearBackup(ideaId);
-            onLoadLatest();
-          }}
-        >
-          Load the latest text instead
-        </button>
-      </div>
-      {error ? <p className="row-error">{error.message}</p> : null}
-    </div>
   );
 }
 
@@ -314,7 +259,7 @@ function SendPanel({
   ideaId: number;
   channels: ChannelInfo[];
   saveFirst: () => Promise<boolean>;
-  onSent: () => void;
+  onSent: (detail: WorkshopDetail) => void;
 }) {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -337,9 +282,9 @@ function SendPanel({
           const [channel, format] = key.split(":");
           return { channel: channel!, format: format! };
         });
-        await sendToChannels(ideaId, targets);
+        const sent = await sendToChannels(ideaId, targets);
         setChosen(new Set());
-        onSent();
+        onSent(sent);
       }
     } catch (caught) {
       setError(asApiError(caught));
@@ -354,7 +299,8 @@ function SendPanel({
         Send to Channels
       </h2>
       <p className="section-lead">
-        Tick each Format to make a Piece in. Send the same Format again for a second Piece.
+        Tick each Format to make a Piece in. A Model drafts each new Piece in turn; you fine-tune it on
+        the Channel's page. Send the same Format again for a second Piece.
       </p>
       <div className="send-channels">
         {channels.map((channel) => (
@@ -385,13 +331,56 @@ function SendPanel({
   );
 }
 
-const PIECE_STATUS: Record<PieceView["status"], string> = {
-  draft: "Draft",
-  approved: "Approved",
-  published: "Published",
-};
+// Drafts Pieces one after another, so the Author sees each arrive and a failure stops the
+// line instead of repeating for every Piece.
+function useDrafting(onDrafted: () => void) {
+  const [current, setCurrent] = useState<number | null>(null);
+  const [queued, setQueued] = useState<number[]>([]);
+  const [failed, setFailed] = useState<{ id: number; error: ApiError } | null>(null);
+  const draftEach = async (ids: number[]) => {
+    setFailed(null);
+    for (let index = 0; index < ids.length; index += 1) {
+      const id = ids[index]!;
+      setCurrent(id);
+      setQueued(ids.slice(index + 1));
+      try {
+        await draftPiece(id);
+        onDrafted();
+      } catch (caught) {
+        setFailed({ id, error: asApiError(caught) });
+        break;
+      }
+    }
+    setCurrent(null);
+    setQueued([]);
+  };
+  return { current, queued, failed, busy: current !== null, draftEach };
+}
 
-function PiecesList({ pieces, onChanged }: { pieces: PieceView[]; onChanged: () => void }) {
+type Drafting = ReturnType<typeof useDrafting>;
+
+function pieceState(piece: Piece, drafting: Drafting): string {
+  if (drafting.current === piece.id) {
+    return "A Model is drafting it…";
+  }
+  if (drafting.queued.includes(piece.id)) {
+    return "Drafted next";
+  }
+  if (piece.status === "draft" && !piece.drafted) {
+    return "Waiting for its first draft";
+  }
+  return PIECE_STATUS[piece.status];
+}
+
+function PiecesList({
+  pieces,
+  drafting,
+  onChanged,
+}: {
+  pieces: Piece[];
+  drafting: Drafting;
+  onChanged: () => void;
+}) {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   if (pieces.length === 0) {
@@ -415,34 +404,51 @@ function PiecesList({ pieces, onChanged }: { pieces: PieceView[]; onChanged: () 
         Where its Pieces stand
       </h2>
       <ul className="piece-list">
-        {pieces.map((piece) => (
-          <li key={piece.id} className="piece-row" data-channel={piece.channel}>
-            <span className="channel-dot" aria-hidden="true" />
-            <span className="piece-name">
-              {piece.channel_name}, {piece.format_name}
-            </span>
-            <span className="piece-state">
-              {piece.status === "draft" && !piece.drafted
-                ? "Waiting for its first draft"
-                : PIECE_STATUS[piece.status]}
-              {piece.older_than_core_text ? (
-                <span className="piece-older"> Made before the Core text last changed.</span>
+        {pieces.map((piece) => {
+          const waiting = piece.status === "draft" && !piece.drafted;
+          const inLine = drafting.current === piece.id || drafting.queued.includes(piece.id);
+          return (
+            <li key={piece.id} className="piece-row" data-channel={piece.channel}>
+              <span className="channel-dot" aria-hidden="true" />
+              <span className="piece-name">
+                {piece.channel_name}, {piece.format_name}
+              </span>
+              <span className="piece-state">
+                {pieceState(piece, drafting)}
+                {piece.older_than_core_text ? (
+                  <span className="piece-older"> Made before the Core text last changed.</span>
+                ) : null}
+              </span>
+              {waiting && !inLine ? (
+                <button
+                  type="button"
+                  className="button button-small"
+                  disabled={drafting.busy}
+                  onClick={() => void drafting.draftEach([piece.id])}
+                >
+                  Draft it
+                </button>
               ) : null}
-            </span>
-            {piece.status === "draft" ? (
-              <button
-                type="button"
-                className="button button-small button-quiet"
-                disabled={busyId === piece.id}
-                onClick={() => void withdraw(piece.id)}
-              >
-                Withdraw
-              </button>
-            ) : null}
-          </li>
-        ))}
+              {piece.drafted ? (
+                <Link className="button button-small button-quiet" to={`/channels/${piece.channel}#piece-${piece.id}`}>
+                  Open on {piece.channel_name}
+                </Link>
+              ) : null}
+              {piece.status === "draft" && !inLine ? (
+                <button
+                  type="button"
+                  className="button button-small button-quiet"
+                  disabled={busyId === piece.id}
+                  onClick={() => void withdraw(piece.id)}
+                >
+                  Withdraw
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
-      <p className="hint">Drafting Pieces, and fine-tuning them on each Channel's page, arrives in step 7.</p>
+      {drafting.failed ? <ErrorNotice error={drafting.failed.error} /> : null}
       {error ? <ErrorNotice error={error} /> : null}
     </section>
   );
