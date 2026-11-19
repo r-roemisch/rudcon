@@ -100,6 +100,51 @@ class Document(Base):
     subject: Mapped[Subject] = relationship(back_populates="documents")
 
 
+# What happens to an Idea. "Open" is the start; the Author closes an Idea when nothing more
+# will come of it, and discards one that should not have been captured.
+OPEN = "open"
+CLOSED = "closed"
+DISCARDED = "discarded"
+IDEA_STATUSES = (OPEN, CLOSED, DISCARDED)
+
+
+class Idea(Base):
+    """A captured thought that may become content (CONTEXT.md)."""
+
+    __tablename__ = "idea"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String(300))
+    note: Mapped[str] = mapped_column(Text, default="")
+    # The Subject it belongs to, when the Author has said. Removing the Subject keeps the Idea.
+    subject_id: Mapped[int | None] = mapped_column(
+        ForeignKey("subject.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String(20), default=OPEN, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    links: Mapped[list[IdeaLink]] = relationship(
+        back_populates="idea",
+        cascade="all, delete-orphan",
+        order_by="IdeaLink.position",
+    )
+
+
+class IdeaLink(Base):
+    """A web address that goes with an Idea: where it came from, or what it rests on."""
+
+    __tablename__ = "idea_link"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idea_id: Mapped[int] = mapped_column(ForeignKey("idea.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    url: Mapped[str] = mapped_column(String(2000))
+    title: Mapped[str] = mapped_column(String(300), default="")
+
+    idea: Mapped[Idea] = relationship(back_populates="links")
+
+
 class Passage(Base):
     """A stretch of text small enough to search and to quote.
 

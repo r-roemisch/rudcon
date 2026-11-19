@@ -62,7 +62,8 @@ The sidebar has eight entries. The pipeline comes first and reads from top to bo
 
 ### 4.2 Ideas
 
-- **Capture:** one box and Enter. An Idea is a title, a note and optional links.
+- **Capture:** one box and Enter. An Idea is a title, a note, optional links and an optional Subject.
+- **The list** shows open, closed or discarded Ideas, and can be narrowed to one Subject. An Idea opens in place to be changed, closed, discarded, reopened or restored.
 - **Suggest:** starts a Suggestion run (section 6.2).
 - **Sharpen:** on a vague Idea, a Model offers up to three variants. Accepting one rewrites that same Idea and keeps the original note underneath.
 - **Judge:** on an Idea or a Suggestion, with the Idea Criteria the Author ticks (section 6.3).
@@ -441,6 +442,9 @@ The Author has not confirmed these. Strike any that are wrong.
 23. The default Models: Claude Sonnet 5.5 for Suggestions, Chat and Adapting; Jev 1.14 for the Judge; GPT-6.1 Terra for Second opinions, a different maker from the writing tasks; text-embedding-3-small for search by meaning. (Step 4)
 24. The embedding Model is chosen on the Models page, no longer in `.env`. (Step 4)
 25. Temperature can be set only for Models that accept it. Most current Claude and GPT Models do not. (Step 4)
+26. An Idea may belong to one Subject, chosen when capturing (the last choice is remembered in the browser) or later. Removing a Subject keeps its Ideas, without a Subject. (Step 5)
+27. A web address written into the capture line becomes one of the Idea's links. An Idea has at most 10 links. (Step 5)
+28. A closed Idea can be reopened. A discarded Idea can be restored, or deleted for good after a confirmation; only a discarded Idea can be deleted. (Step 5)
 
 ## 17. Confirmed on 19 November 2026
 

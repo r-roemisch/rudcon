@@ -175,3 +175,26 @@ uv run python scripts/add_sources.py scripts/starter_sources.txt
 ```
 
 It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. A site can refuse Rudcon's requests; download that document in your browser and add it as a file instead.
+
+## Ideas
+
+**Ideas** in the sidebar is where content starts.
+
+### Capturing an Idea
+
+Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row.
+
+- **A web address in the line** is taken out and kept as one of the Idea's links: "Explain the lethal trifecta https://simonwillison.net/… with one picture" becomes the Idea "Explain the lethal trifecta, with one picture" with that link.
+- **The Subject** next to the box goes with each Idea you capture, and is remembered in this browser. Choose **No Subject** if it fits none.
+
+### Looking after your Ideas
+
+The list shows your **Open**, **Closed** or **Discarded** Ideas, newest first, each with its count. **Subject** narrows the list to one Subject.
+
+Click an Idea to open it. There you can:
+
+- change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**;
+- **Close the Idea** when nothing more will come of it. A closed Idea can be reopened;
+- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting.
+
+Removing a Subject in Settings keeps its Ideas; they lose only their Subject.

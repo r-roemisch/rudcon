@@ -9,7 +9,9 @@ from sqlalchemy import inspect, select
 from rudcon import db
 from rudcon.tables import Base, Subject
 
-TABLES = {"setting", "model_call", "subject", "document", "passage", "passage_fts"}
+TABLES = {
+    "setting", "model_call", "subject", "document", "passage", "passage_fts", "idea", "idea_link",
+}  # fmt: skip
 
 
 def _table_names() -> set[str]:

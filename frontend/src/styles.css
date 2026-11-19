@@ -628,8 +628,9 @@ input[type="file"] {
   cursor: pointer;
 }
 
-.segmented span {
+.segmented label > span {
   display: block;
+  white-space: nowrap;
   padding: 0.35rem 0.85rem 0.25rem;
   border-radius: 0.4rem;
   color: var(--muted);
@@ -1195,6 +1196,182 @@ mark {
 .check-failed {
   color: var(--alert);
   font-size: 0.875rem;
+}
+
+/* ── Ideas ─────────────────────────────────────────────────────────────────────────── */
+
+.capture {
+  max-width: 52rem;
+  margin-top: 2rem;
+}
+
+.capture-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.capture-input {
+  flex: 1 1 22rem;
+  font-size: 1.125rem;
+  padding: 0.65rem 0.85rem 0.55rem;
+}
+
+.capture-row select {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.capture .hint {
+  margin-top: 0.45rem;
+}
+
+.idea-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.idea-filters .segmented {
+  margin: 0;
+}
+
+.segmented .tab-count {
+  display: inline-block;
+  margin-left: 0.4rem;
+}
+
+.inline-select {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.inline-select select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.idea-list {
+  max-width: 52rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea {
+  border-top: 1px solid var(--rule);
+}
+
+.idea:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.idea-head {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.85rem 0.5rem;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.idea-head:hover {
+  background: var(--hover);
+}
+
+.idea-open .idea-head {
+  background: var(--well);
+}
+
+.idea-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.idea-facts {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.idea-note {
+  max-width: 44em;
+  overflow: hidden;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.idea-editor {
+  padding: 0.5rem 0.5rem 1.25rem;
+  background: var(--well);
+}
+
+.field-label {
+  font-weight: 650;
+}
+
+.link-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+}
+
+.link-list .source {
+  display: inline;
+  margin: 0;
+}
+
+.link-list .link-button {
+  margin-left: 0;
+}
+
+.add-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 36rem;
+}
+
+.add-link input {
+  flex: 1 1 16rem;
+  width: auto;
+}
+
+.idea-moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.idea-editor > .notice {
+  margin: 0.9rem 0 0;
 }
 
 /* ── Narrow windows: the sidebar becomes a menu ────────────────────────────────────── */
