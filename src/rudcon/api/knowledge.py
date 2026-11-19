@@ -11,6 +11,7 @@ from rudcon.config import get_settings
 from rudcon.errors import RudconError
 from rudcon.knowledge import reading, service
 from rudcon.knowledge.fetch import FetchDoor, get_door
+from rudcon.llm import embeddings
 
 router = APIRouter(prefix="/api")
 
@@ -51,7 +52,7 @@ def status() -> dict:
     return {
         "meaning_search": not because,
         "words_only_because": because,
-        "embedding_model": get_settings().embedding_model,
+        "embedding_model": embeddings.current_model(),
     }
 
 

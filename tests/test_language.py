@@ -1,0 +1,111 @@
+"""Language Models: what a call sends, what it counts, and how it fails."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import select
+
+from rudcon import settings_store, spending
+from rudcon.db import session_scope
+from rudcon.llm import language, openrouter, tasks
+from rudcon.llm.openrouter import ModelError, NoKey
+from rudcon.tables import ModelCall
+from tests.fakes import FakeOpenRouter, chat_answer
+
+MESSAGES = [{"role": "user", "content": "Say hello."}]
+
+
+@pytest.fixture
+def router(with_key, migrated, monkeypatch):
+    def install(*answers) -> FakeOpenRouter:
+        fake = FakeOpenRouter({"/v1/chat/completions": list(answers)})
+        monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
+        return fake
+
+    return install
+
+
+def _calls() -> list[ModelCall]:
+    with session_scope() as db:
+        return list(db.scalars(select(ModelCall).order_by(ModelCall.id)))
+
+
+async def test_a_task_runs_on_its_model_and_the_call_is_counted(router):
+    fake = router(chat_answer("Hello.", cost=0.00031, tokens_in=40, tokens_out=5))
+    answer = await language.complete("chat", MESSAGES, purpose="test")
+    assert answer.text == "Hello."
+    assert answer.truncated is False
+    [body] = fake.bodies()
+    assert body["model"] == "anthropic/claude-sonnet-5.5"
+    assert body["messages"] == MESSAGES
+    assert body["usage"] == {"include": True}
+    assert body["max_tokens"] == 3000
+    assert "temperature" not in body  # Claude Sonnet 5.5 takes none
+    [call] = _calls()
+    assert (call.task, call.purpose, call.model, call.ok) == (
+        "chat", "test", "anthropic/claude-sonnet-5.5", True,
+    )  # fmt: skip
+    assert call.cost_usd == pytest.approx(0.00031)
+
+
+async def test_the_tasks_temperature_and_json_are_sent_where_they_apply(router):
+    fake = router(chat_answer('{"ok": true}'))
+    with session_scope() as db:
+        tasks.change(db, "suggest", model="google/gemini-3.8-flash", temperature=0.4)
+    await language.complete("suggest", MESSAGES, purpose="test", json_mode=True)
+    [body] = fake.bodies()
+    assert body["temperature"] == 0.4
+    assert body["response_format"] == {"type": "json_object"}
+
+
+async def test_without_a_reported_cost_the_catalogue_price_counts(router):
+    router(chat_answer("Hi", cost=None, tokens_in=1_000_000, tokens_out=100_000))
+    await language.complete("chat", MESSAGES, purpose="test")
+    assert _calls()[0].cost_usd == pytest.approx(2.0 + 1.0)  # Sonnet 5.5: $2 in, $10 out
+
+
+async def test_an_answer_cut_off_at_the_limit_is_marked(router):
+    router(chat_answer("Hello, and then", finish="length"))
+    answer = await language.complete("chat", MESSAGES, purpose="test")
+    assert answer.truncated is True
+
+
+async def test_no_answer_within_the_limit_says_to_raise_it(router):
+    router(chat_answer("", finish="length"))
+    with pytest.raises(ModelError) as caught:
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert caught.value.code == "too_short"
+    assert "length limit on the Models page" in caught.value.message
+    assert _calls()[0].ok is False
+
+
+async def test_a_failed_call_is_counted_without_a_cost(router):
+    import httpx2 as httpx
+
+    router(httpx.Response(402, json={"error": {"message": "insufficient credits"}}))
+    with pytest.raises(ModelError) as caught:
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert caught.value.code == "no_credit"
+    [call] = _calls()
+    assert call.ok is False
+    assert call.cost_usd is None
+
+
+async def test_nothing_is_sent_once_the_cap_is_reached(router):
+    fake = router(chat_answer())
+    with session_scope() as db:
+        settings_store.put(db, spending.CAP_KEY, 0.0)
+    with pytest.raises(spending.SpendingCapReached):
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert fake.requests == []
+
+
+async def test_without_the_key_the_message_names_the_model(migrated):
+    with pytest.raises(NoKey) as caught:
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert "Calling Claude Sonnet 5.5 needs your OpenRouter key" in caught.value.message
+
+
+async def test_a_task_done_by_another_kind_of_model_is_refused(router):
+    with pytest.raises(ModelError, match="not done by a language Model"):
+        await language.complete("judge", MESSAGES, purpose="test")

@@ -51,7 +51,8 @@ class OpenRouter:
         self._timeout = timeout
 
     async def post(self, path: str, payload: dict, *, model: str) -> dict:
-        """POST one request; returns the parsed answer or raises ModelError."""
+        """POST one request to a path under OpenRouter's /api, such as /v1/embeddings;
+        returns the parsed answer or raises ModelError."""
         waits = RETRY_WAITS
         last: ModelError | None = None
         for attempt in range(len(waits) + 1):
@@ -91,7 +92,7 @@ class OpenRouter:
                 retry=True,
             ) from exc
         if resp.status_code >= 400:
-            raise explain(resp.status_code, _detail(resp), model)
+            raise explain(resp.status_code, *_detail(resp), model=model)
         try:
             data = resp.json()
         except ValueError as exc:
@@ -102,25 +103,44 @@ class OpenRouter:
         if isinstance(data, dict) and isinstance(data.get("error"), dict):
             error = data["error"]
             status = error.get("code") if isinstance(error.get("code"), int) else 502
-            raise explain(status, str(error.get("message", ""))[:300], model)
+            raise explain(status, *_error_detail(error), model=model)
         if not isinstance(data, dict):
             raise ModelError("OpenRouter answered with something unexpected.", code="bad_answer")
         return data
 
 
-def _detail(resp: httpx.Response) -> str:
+def _error_detail(error: dict) -> tuple[str, list[str], str]:
+    """(message, reasons, settings address) from OpenRouter's error object. The reasons say
+    why OpenRouter found no provider for a Model, such as a guardrail blocking it."""
+    message = str(error.get("message", ""))[:600]
+    metadata = error.get("metadata") if isinstance(error.get("metadata"), dict) else {}
+    reasons, where = [], ""
+    for item in metadata.get("ineligibility_reasons") or []:
+        if isinstance(item, dict):
+            reasons.append(str(item.get("reason", "")))
+            url = str(item.get("configure_url", ""))
+            if url.startswith("https://openrouter.ai/") and not where:
+                where = url
+    return message, reasons, where
+
+
+def _detail(resp: httpx.Response) -> tuple[str, list[str], str]:
     try:
         body = resp.json()
     except ValueError:
-        return ""
+        return "", [], ""
     if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        return str(body["error"].get("message", ""))[:300]
-    return ""
+        return _error_detail(body["error"])
+    return "", [], ""
 
 
-def explain(status: int, detail: str, model: str) -> ModelError:
+def explain(
+    status: int, detail: str, reasons: list[str] | None = None, where: str = "", *, model: str
+) -> ModelError:
     """A ModelError in plain words for an error answer from OpenRouter."""
     detail = redact(detail, get_settings().secret_values())
+    lowered = detail.lower()
+    reasons = reasons or []
     if status == 401:
         return ModelError(
             "OpenRouter refused the key in RUDCON_OPENROUTER_API_KEY. Check it at "
@@ -132,7 +152,14 @@ def explain(status: int, detail: str, model: str) -> ModelError:
             "Your OpenRouter account has no credit left. Add credit at openrouter.ai/credits.",
             code="no_credit",
         )
-    if "data policy" in detail.lower() or "guardrail" in detail.lower():
+    if any("guardrail" in reason for reason in reasons) or "blocked by guardrail" in lowered:
+        place = where.removeprefix("https://") or "openrouter.ai/settings/guardrails"
+        return ModelError(
+            f"A guardrail in your OpenRouter workspace blocks {model}. Choose another Model, "
+            f"or allow it at {place}.",
+            code="model_blocked",
+        )
+    if "data policy" in lowered or any("data" in r or "privacy" in r for r in reasons):
         return ModelError(
             f"Your OpenRouter privacy settings allow no provider of {model}. Choose another "
             "Model, or change them at openrouter.ai/settings/privacy.",
@@ -154,7 +181,7 @@ def explain(status: int, detail: str, model: str) -> ModelError:
             code="provider_down",
             retry=True,
         )
-    suffix = f": {detail}" if detail else "."
+    suffix = f": {detail[:300]}" if detail else "."
     return ModelError(
         f"OpenRouter refused the request for {model} (HTTP {status}){suffix}", code="refused"
     )

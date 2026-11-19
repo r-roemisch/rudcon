@@ -106,7 +106,9 @@ One Core text can yield several Pieces of the same Format.
 - **The Council's seats:** up to six, each with a Model, a one-sentence stance and a mark for the chair (section 6.5).
 - **Spending:** the month's total and the monthly cap.
 - **Thumbs per Model and seat:** how often each one's answers were marked up or down, so the Author can see which earn their place.
-- The catalogue is a file. Every Model is reached through OpenRouter in v1. The design leaves room for a local Model later.
+- The catalogue is a file, `models.toml`. Every Model is reached through OpenRouter in v1. The design leaves room for a local Model later.
+- **Search by meaning** is a row of its own, so its cost shows and its embedding Model can be changed. Changing it asks first, because every document then has to be made searchable by meaning again.
+- **The Model check** sends each Model in the catalogue one very short request and shows whether the OpenRouter account may use it, and if not, why.
 
 ### 4.6 Archive
 
@@ -401,9 +403,9 @@ Posting by API. Feed intake and a trend radar. A publishing schedule. A second-m
 
 These were found in documentation on 18 and 19 November 2026 and not tested against a live account.
 
-- The decisions endpoint is alpha and the web search tool is beta; their shapes may have changed.
-- OpenRouter's prices for Jev and GPT-6 Luna Decisions could not be confirmed, because its model pages did not load. Third-party figures were about 0.04 and 0.10 USD per million input tokens, with output free.
-- Whether the OpenRouter account allows a Chinese maker's Models. Notes from 13 November say DeepSeek yes and Qwen no.
+- The web search tool is beta; its shape may have changed. The decisions endpoint is alpha: it answered for both decision Models in step 4's Model check on 19 November 2026.
+- ~~OpenRouter's prices for Jev and GPT-6 Luna Decisions.~~ Confirmed in step 4 from what OpenRouter charged: 0.042 and 0.10 USD per million input tokens, output free.
+- ~~Whether the OpenRouter account allows a Chinese maker's Models.~~ Checked in step 4: DeepSeek's Models answer; Qwen and Kimi are blocked by a guardrail in the Author's OpenRouter workspace, as are Claude Opus 5.5, Claude Fable 5.2, GPT-6.2 Sol, Gemini 4 Argon and Gemini Embedding 001.
 - Whether X bills a daily read of the Author's own profile at the cheaper rate.
 - The exact length limits per Format.
 - YouTube's rule that an app re-checks the owner's authorisation every 30 days for stored statistics.
@@ -436,6 +438,9 @@ The Author has not confirmed these. Strike any that are wrong.
 20. When the embedding Model changes, the meaning index starts again: every document can be found by words only until the Author makes it searchable by meaning again. (Step 2)
 21. Search by words leaves out common words such as "a", "into" and "its", unless the question has nothing else. (Step 2)
 22. A search shows at most 20 passages, of which at most 10 are found by meaning only. (Step 2)
+23. The default Models: Claude Sonnet 5.5 for Suggestions, Chat and Adapting; Jev 1.14 for the Judge; GPT-6.1 Terra for Second opinions, a different maker from the writing tasks; text-embedding-3-small for search by meaning. (Step 4)
+24. The embedding Model is chosen on the Models page, no longer in `.env`. (Step 4)
+25. Temperature can be set only for Models that accept it. Most current Claude and GPT Models do not. (Step 4)
 
 ## 17. Confirmed on 19 November 2026
 

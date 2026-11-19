@@ -159,9 +159,11 @@ async def read_web_page(url: str, door: FetchDoor) -> Reading:
     if media_type == "application/pdf" or fetched.body.startswith(b"%PDF"):
         reading = await read_pdf(fetched.body, _name_from_url(fetched.url, ".pdf"))
     elif media_type in _TEXT_TYPES:
-        reading = _text_reading(
-            fetched.body, _TEXT_TYPES[media_type], "the page", _name_from_url(fetched.url, "")
-        )
+        kind = _TEXT_TYPES[media_type]
+        # Code hosts serve Markdown files as plain text; the address says what they are.
+        if urlsplit(fetched.url).path.lower().endswith((".md", ".markdown")):
+            kind = "text/markdown"
+        reading = _text_reading(fetched.body, kind, "the page", _name_from_url(fetched.url, ""))
     elif media_type in _HTML_TYPES or (not media_type and b"<html" in fetched.body[:2000].lower()):
         html = fetched.text()
         text = _checked(page_text(html), "the page")

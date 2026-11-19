@@ -52,6 +52,8 @@ After phase B the whole route from Idea to Archive works by hand and with adapti
 |---|---|---|
 | 1 | Built and committed on 19 November 2026. | 65 backend tests; type check and build of the screens; the start command run with no `.env`; 14 requests against the running app; the menu, colours switch, keyboard focus, server-unreachable notice and unknown address driven in headless Chromium, with no browser errors |
 | 2 | Built and committed on 19 November 2026. | 157 backend tests; a real web page, a real 64-page PDF from the web, a Markdown file and a note added in the running app with the real OpenRouter key; real searches by words and by meaning; refusals of a private address and a duplicate; the ledger read back (16 calls, $0.0007); the Knowledge base, a document and Settings driven in headless Chromium at desktop and phone width, light and dark |
+| 3 | Sources researched on 19 November 2026: lists for the Author to strike from. Nothing added yet. | Every address opened with a plain GET by the research |
+| 4 | Built and committed on 19 November 2026. | 190 backend tests; the real Model check against OpenRouter for all 20 catalogue Models (13 answer, 7 blocked by a workspace guardrail; 20 calls, $0.0006); both decision Models answer on the alpha decisions endpoint; the Models page driven in headless Chromium at desktop and phone width |
 
 ## What the Author needs to have ready
 

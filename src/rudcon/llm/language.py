@@ -1,0 +1,144 @@
+"""Language Models: the ones that write.
+
+`complete` runs one task's Model on a list of messages. Every call checks the monthly cap
+first and is written to the spending ledger afterwards, failed or not.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from rudcon import spending
+from rudcon.db import session_scope
+from rudcon.llm import providers, tasks
+from rudcon.llm.catalogue import ModelSpec
+from rudcon.llm.openrouter import ModelError
+
+Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
+
+
+@dataclass(frozen=True, slots=True)
+class Completion:
+    text: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    # True when the Model stopped at the length limit.
+    truncated: bool
+
+
+async def complete(
+    task: str,
+    messages: list[Message],
+    *,
+    purpose: str,
+    json_mode: bool = False,
+    max_tokens: int | None = None,
+) -> Completion:
+    """Run a task's Model on these messages."""
+    with session_scope() as db:
+        current = tasks.setting(db, task)
+    if current.task.kind != "language":
+        raise ModelError(f"{current.task.name} is not done by a language Model.", code="wrong_kind")
+    return await call(
+        current.model,
+        messages,
+        task=task,
+        purpose=purpose,
+        temperature=current.temperature,
+        max_tokens=max_tokens or current.max_tokens,
+        json_mode=json_mode,
+    )
+
+
+async def call(
+    spec: ModelSpec,
+    messages: list[Message],
+    *,
+    task: str,
+    purpose: str,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+    json_mode: bool = False,
+) -> Completion:
+    """One call to a language Model from the catalogue."""
+    with session_scope() as db:
+        spending.ensure_within_cap(db)
+    gateway = providers.gateway(spec, what=f"Calling {spec.name}")
+    payload: dict = {
+        "model": spec.id,
+        "messages": messages,
+        # Ask OpenRouter to report what the call cost.
+        "usage": {"include": True},
+    }
+    if temperature is not None and spec.temperature:
+        payload["temperature"] = temperature
+    if max_tokens:
+        payload["max_tokens"] = max_tokens
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+
+    def failed(error: ModelError) -> ModelError:
+        with session_scope() as db:
+            spending.record_call(
+                db, task=task, purpose=purpose, model=spec.id, provider=spec.provider,
+                ok=False, error=error.message,
+            )  # fmt: skip
+        return error
+
+    try:
+        data = await gateway.post("/v1/chat/completions", payload, model=spec.id)
+    except ModelError as error:
+        raise failed(error) from None
+
+    choices = data.get("choices") or []
+    choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+    text = _text(choice.get("message", {}).get("content"))
+    finish = choice.get("finish_reason")
+    usage = data.get("usage") or {}
+    input_tokens = int(usage.get("prompt_tokens") or 0)
+    output_tokens = int(usage.get("completion_tokens") or 0)
+    cost = usage.get("cost")
+    with session_scope() as db:
+        call_row = spending.record_call(
+            db,
+            task=task,
+            purpose=purpose,
+            model=spec.id,
+            provider=spec.provider,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cost_usd=float(cost) if isinstance(cost, int | float) else None,
+            price_in_per_mtok=spec.price_in,
+            price_out_per_mtok=spec.price_out,
+            ok=bool(text),
+            error="" if text else f"empty answer ({finish or 'no reason given'})",
+        )
+        cost_usd = call_row.cost_usd
+    if not text:
+        if finish == "length":
+            raise ModelError(
+                f"{spec.name} used up its length limit before it answered. Raise the task's "
+                "length limit on the Models page.",
+                code="too_short",
+            )
+        raise ModelError(f"{spec.name} answered with nothing.", code="empty_answer", retry=True)
+    return Completion(
+        text=text,
+        model=spec.id,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost_usd=cost_usd,
+        truncated=finish == "length",
+    )
+
+
+def _text(content) -> str:
+    """The text of an answer, which some Models give as a list of parts."""
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = [part.get("text", "") for part in content if isinstance(part, dict)]
+        return "".join(parts).strip()
+    return ""

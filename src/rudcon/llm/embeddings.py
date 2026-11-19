@@ -10,9 +10,8 @@ import math
 from typing import Protocol
 
 from rudcon import spending
-from rudcon.config import get_settings
 from rudcon.db import session_scope
-from rudcon.llm.openrouter import ModelError, OpenRouter, get_openrouter
+from rudcon.llm.openrouter import ModelError, OpenRouter
 
 
 class Embedder(Protocol):
@@ -22,10 +21,13 @@ class Embedder(Protocol):
 
 
 class OpenRouterEmbedder:
-    def __init__(self, gateway: OpenRouter, model: str, price_per_mtok: float) -> None:
+    def __init__(
+        self, gateway: OpenRouter, model: str, price_per_mtok: float, *, task: str = "embedding"
+    ) -> None:
         self._gateway = gateway
         self.model = model
         self._price = price_per_mtok
+        self._task = task
 
     async def embed(self, texts: list[str], *, purpose: str) -> list[list[float]]:
         if not texts:
@@ -34,13 +36,13 @@ class OpenRouterEmbedder:
             spending.ensure_within_cap(db)
         try:
             data = await self._gateway.post(
-                "/embeddings", {"model": self.model, "input": texts}, model=self.model
+                "/v1/embeddings", {"model": self.model, "input": texts}, model=self.model
             )
             vectors = _vectors(data, len(texts))
         except ModelError as error:
             with session_scope() as db:
                 spending.record_call(
-                    db, task="embedding", purpose=purpose, model=self.model,
+                    db, task=self._task, purpose=purpose, model=self.model,
                     provider="openrouter", ok=False, error=error.message,
                 )  # fmt: skip
             raise
@@ -50,7 +52,7 @@ class OpenRouterEmbedder:
         with session_scope() as db:
             spending.record_call(
                 db,
-                task="embedding",
+                task=self._task,
                 purpose=purpose,
                 model=self.model,
                 provider="openrouter",
@@ -85,11 +87,21 @@ def _vectors(data: dict, expected: int) -> list[list[float]]:
     return vectors
 
 
+def current_model() -> str:
+    """The embedding Model chosen on the Models page."""
+    from rudcon.llm import tasks
+
+    with session_scope() as db:
+        return tasks.setting(db, "embedding").model.id
+
+
 def get_embedder() -> Embedder:
-    """The embedding Model from the settings. Raises NoKey without the OpenRouter key."""
-    settings = get_settings()
+    """The embedding Model chosen on the Models page. Raises NoKey without the OpenRouter
+    key."""
+    from rudcon.llm import providers, tasks
+
+    with session_scope() as db:
+        spec = tasks.setting(db, "embedding").model
     return OpenRouterEmbedder(
-        get_openrouter("Search by meaning"),
-        settings.embedding_model,
-        settings.embedding_price_per_mtok,
+        providers.gateway(spec, what="Search by meaning"), spec.id, spec.price_in
     )

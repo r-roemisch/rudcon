@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from rudcon import db, logs
 from rudcon.config import get_settings
 from rudcon.knowledge.fetch import FetchDoor, get_door
-from rudcon.llm import embeddings, openrouter
+from rudcon.llm import catalogue, embeddings, openrouter
 from tests.fakes import ConceptEmbedder, FakeWeb
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -26,6 +26,7 @@ def _forget() -> None:
     db.reset()
     logs.reset()
     get_settings.cache_clear()
+    catalogue.load.cache_clear()
 
 
 @pytest.fixture(autouse=True)
@@ -69,10 +70,17 @@ def with_key(monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 @pytest.fixture
+def fake_embedding_model(with_key, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The fake embedding Models count as the one chosen on the Models page."""
+    monkeypatch.setattr(embeddings, "current_model", lambda: "test/concepts")
+
+
+@pytest.fixture
 def concepts(with_key, monkeypatch: pytest.MonkeyPatch) -> ConceptEmbedder:
     """Search by meaning with a fake embedding Model."""
     embedder = ConceptEmbedder()
     monkeypatch.setattr(embeddings, "get_embedder", lambda: embedder)
+    monkeypatch.setattr(embeddings, "current_model", lambda: embedder.model)
     return embedder
 
 

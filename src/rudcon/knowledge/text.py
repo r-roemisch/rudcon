@@ -123,7 +123,9 @@ def html_title(html: str) -> str:
         finder.close()
     except Exception:
         return ""
-    return " ".join((finder.shared or finder.title).split())[:300]
+    # Some sites put markup inside the title they give for sharing.
+    title = re.sub(r"<[^>]{0,500}>", " ", finder.shared or finder.title)
+    return " ".join(title.split())[:300]
 
 
 def clean(text: str) -> str:

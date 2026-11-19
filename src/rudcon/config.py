@@ -28,12 +28,10 @@ class Settings(BaseSettings):
     dev: bool = False
 
     openrouter_api_key: SecretStr = SecretStr("")
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_base_url: str = "https://openrouter.ai/api"
     spending_cap_usd: float = Field(25.0, ge=0)
-
-    # Search by meaning. The price is used only when OpenRouter reports no cost for a call.
-    embedding_model: str = "openai/text-embedding-3-small"
-    embedding_price_per_mtok: float = Field(0.02, ge=0)
+    # The Model catalogue. Empty means models.toml in the repository.
+    models_file: Path | None = None
 
     # Limits on what the Knowledge base takes in.
     fetch_max_bytes: int = 25_000_000

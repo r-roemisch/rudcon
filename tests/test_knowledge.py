@@ -190,6 +190,49 @@ def test_a_pdf_at_a_web_address_is_read_as_a_pdf(client, web):
     assert document["title"] == "AI risk framework"
 
 
+def test_markup_inside_a_page_title_is_left_out():
+    from rudcon.knowledge.text import html_title
+
+    page = (
+        "<html><head><meta property='og:title' content='&lt;span class=\"mw-page-title-main\""
+        "&gt;Use of AI in enterprises&lt;/span&gt;'></head><body></body></html>"
+    )
+    assert html_title(page) == "Use of AI in enterprises"
+
+
+def test_markdown_served_as_plain_text_is_read_as_markdown(client, web):
+    subject = _subject(client)
+    web.add(
+        "https://raw.example/repo/main/LLM01_PromptInjection.md",
+        "## LLM01:2026 Prompt Injection\n\n### Description\n\nUser prompts alter behaviour.",
+        **{"content-type": "text/plain; charset=utf-8"},
+    )
+    response = client.post(
+        f"/api/subjects/{subject}/documents/web-page",
+        json={"url": "https://raw.example/repo/main/LLM01_PromptInjection.md"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["document"]["title"] == "LLM01:2026 Prompt Injection"
+    assert response.json()["document"]["media_type"] == "text/markdown"
+    hit = _search(client, subject, "prompts alter behaviour")["hits"][0]
+    assert hit["heading"] == "LLM01:2026 Prompt Injection > Description"
+
+
+def test_a_pdf_served_as_unknown_bytes_is_still_read_as_a_pdf(client, web):
+    subject = _subject(client)
+    web.add(
+        "https://raw.example/repo/main/top10.pdf",
+        make_pdf(["Goal hijack and tool misuse."], title="Agentic Top 10"),
+        **{"content-type": "application/octet-stream"},
+    )
+    response = client.post(
+        f"/api/subjects/{subject}/documents/web-page",
+        json={"url": "https://raw.example/repo/main/top10.pdf"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["document"]["media_type"] == "application/pdf"
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -327,7 +370,9 @@ def test_search_by_meaning_keeps_to_the_subject_and_the_mark(client, concepts):
     assert _search(client, security, "injection", "mine")["hits"][0]["found_by"] == ["meaning"]
 
 
-def test_a_failed_embedding_keeps_the_document_searchable_by_words(client, with_key, monkeypatch):
+def test_a_failed_embedding_keeps_the_document_searchable_by_words(
+    client, fake_embedding_model, monkeypatch
+):
     subject = _subject(client)
     monkeypatch.setattr(embeddings, "get_embedder", FailingEmbedder)
     added = _note(client, subject)
@@ -349,7 +394,9 @@ def test_a_failed_embedding_keeps_the_document_searchable_by_words(client, with_
     assert listed["meaning_error"] == ""
 
 
-def test_a_whole_subject_can_be_made_searchable_by_meaning_at_once(client, with_key, monkeypatch):
+def test_a_whole_subject_can_be_made_searchable_by_meaning_at_once(
+    client, fake_embedding_model, monkeypatch
+):
     subject = _subject(client)
     monkeypatch.setattr(embeddings, "get_embedder", FailingEmbedder)
     _note(client, subject, text_="Benchmarks measure model quality.")
@@ -389,6 +436,7 @@ def test_a_new_embedding_model_needs_the_documents_made_searchable_again(client,
     concepts.model = "test/another-model"
     found = _search(client, subject, "automobile")
     assert "embedding Model has changed" in found["words_only_because"]
+    assert _documents(client, subject)[0]["searchable_by_meaning"] is False
     assert client.post(f"/api/subjects/{subject}/meaning").json()["ready"] is True
     assert _search(client, subject, "automobile")["hits"][0]["found_by"] == ["meaning"]
 

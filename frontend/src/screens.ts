@@ -5,6 +5,9 @@
 
 export type ChannelKey = "website" | "x" | "youtube" | "linkedin";
 
+// The last step of docs/PLAN.md that is built. Screens say "used from step N" for later ones.
+export const BUILT_THROUGH_STEP = 4;
+
 export interface PlannedStep {
   step: number;
   what: string;
@@ -104,7 +107,6 @@ export const MODELS: Screen = {
   name: "Models",
   purpose: "Which Model does each task, and what it costs you this month.",
   steps: [
-    { step: 4, what: "A Model per task, this month's spending, and the monthly cap" },
     { step: 14, what: "The Council's seats" },
     { step: 16, what: "How often each Model's answers got a thumbs up" },
   ],

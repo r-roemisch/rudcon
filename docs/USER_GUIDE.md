@@ -123,3 +123,43 @@ The list shows each document with whose text it is, its kind, when it was added,
 Making a document searchable by meaning sends its text once, through OpenRouter, to the embedding Model, OpenAI's text-embedding-3-small. A 64-page PDF costs about a twentieth of a cent. Each search by meaning sends your question the same way, for far less. Every call is counted toward the monthly cap.
 
 The originals of files and PDFs are kept in `data/documents`. Web pages are kept as text only.
+
+## The Models page
+
+**Models** in the sidebar shows which Model does each task, what the month has cost, and every Model Rudcon can use.
+
+### Spending and the cap
+
+The top shows what this month has cost so far, against your monthly cap. The bar turns amber at 80% and red when the cap is reached. From then on Rudcon calls no Model until you raise the cap or the month ends. Change the cap in the box below it and press **Save cap**.
+
+### Which Model does what
+
+Each task has its own Model:
+
+| Task | What the Model does | Used from |
+|---|---|---|
+| Suggestions and Sharpen | Proposes Ideas, and sharpens vague ones | Step 15 |
+| Chat | Talks with you beside the Core text | Step 13 |
+| Adapting | Drafts each Piece from a Core text | Step 7 |
+| Judge | Assesses Ideas, finished Core texts and Pieces | Step 12 |
+| Second opinions | Gives a level and a written reason for one Criterion | Step 12 |
+| Search by meaning | Turns the Knowledge base and your searches into vectors | In use now |
+
+- **Change a task's Model** by picking another in its list. Each option shows its price per million tokens, in and out. **Back to …** returns to the default.
+- **Length limit** is the longest answer a writing task may give, in tokens. If a Model stops with "used up its length limit", raise it here.
+- **Temperature** only appears for Models that accept it. Most current Claude and GPT Models do not.
+- **Changing the Model for search by meaning** asks first. Every document can then be found by words only, until you press **Make searchable by meaning** on each Knowledge base.
+- **This month** shows each task's calls, cost and tokens.
+
+### All Models, and the check
+
+The list shows every Model in the catalogue with its maker, what it does, and its price. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
+
+| The check says | What to do |
+|---|---|
+| A guardrail in your OpenRouter workspace blocks … | Allow the Model in your OpenRouter workspace's guardrails, at the address in the message, or pick another Model. |
+| Your OpenRouter privacy settings allow no provider of … | Change them at openrouter.ai/settings/privacy, or pick another Model. |
+| OpenRouter does not offer … | The Model has been retired. Remove it from `models.toml`. |
+| Your OpenRouter account has no credit left | Add credit at openrouter.ai/credits. |
+
+To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rudcon again. A mistake in that file stops Rudcon at start with a message that says where it is.

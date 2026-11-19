@@ -10,6 +10,7 @@ import sys
 
 from rudcon import db, frontend, logs
 from rudcon.config import get_settings
+from rudcon.llm import catalogue
 
 SRC_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,6 +57,12 @@ def serve(port: int | None, dev: bool) -> int:
             file=sys.stderr,
             flush=True,
         )
+        return 1
+
+    try:
+        catalogue.load()
+    except catalogue.CatalogueError as exc:
+        print(exc.message, file=sys.stderr, flush=True)
         return 1
 
     log_path = logs.setup(settings)

@@ -87,3 +87,60 @@ class FailingEmbedder:
             code="provider_down",
             retry=True,
         )
+
+
+class FakeOpenRouter:
+    """OpenRouter, faked per endpoint. `answers` maps a path ending, such as
+    "/v1/chat/completions", to the answers given there in turn; the last one repeats. An
+    answer is a response, an exception to raise, or a function of the request."""
+
+    def __init__(self, answers: dict[str, list]) -> None:
+        self.answers = {path: list(given) for path, given in answers.items()}
+        self.requests: list[httpx.Request] = []
+        self.transport = httpx.MockTransport(self._handle)
+
+    def bodies(self, path: str = "") -> list[dict]:
+        import json
+
+        return [json.loads(r.content) for r in self.requests if r.url.path.endswith(path)]
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        for path, given in self.answers.items():
+            if request.url.path.endswith(path):
+                answer = given.pop(0) if len(given) > 1 else given[0]
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer(request) if callable(answer) else answer
+        return httpx.Response(404, json={"error": {"message": "no such endpoint"}})
+
+
+def chat_answer(text: str = "OK", *, finish: str = "stop", cost: float | None = 0.0002,
+                tokens_in: int = 12, tokens_out: int = 3) -> httpx.Response:  # fmt: skip
+    usage = {"prompt_tokens": tokens_in, "completion_tokens": tokens_out}
+    if cost is not None:
+        usage["cost"] = cost
+    return httpx.Response(
+        200,
+        json={
+            "choices": [{"message": {"role": "assistant", "content": text},
+                         "finish_reason": finish}],
+            "usage": usage,
+        },
+    )  # fmt: skip
+
+
+def embedding_answer(count: int = 1) -> httpx.Response:
+    data = [{"index": i, "embedding": [1.0, 0.5, 0.25]} for i in range(count)]
+    return httpx.Response(200, json={"data": data, "usage": {"prompt_tokens": 2, "cost": 0.0}})
+
+
+def decision_answer() -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "answers": {"check": {"noul": 0.93}},
+            "model": "typesafe/jev-1.14-20261014",
+            "usage": {"input_tokens": 30, "output_tokens": 0, "cost": 0.0000012},
+        },
+    )

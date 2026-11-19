@@ -261,6 +261,11 @@ def remove_document(document_id: int) -> None:
 # ── Reading back ──────────────────────────────────────────────────────────────────────
 
 
+def _counts(counted: tuple[int, int], current: bool) -> tuple[int, int]:
+    total, embedded = counted
+    return total, embedded if current else 0
+
+
 def _summary(row, total: int, embedded: int) -> dict:
     return {
         "id": row.id,
@@ -287,9 +292,17 @@ _SUMMARY_COLUMNS = (
 )  # fmt: skip
 
 
+def _index_is_current(db: Session) -> bool:
+    """Whether the meaning index was made with the embedding Model in use now. When it was
+    not, no document counts as searchable by meaning until it is made so again."""
+    state = index.vector_state(db)
+    return state is None or state.get("model") == embeddings.current_model()
+
+
 def list_documents(subject_id: int) -> list[dict]:
     with session_scope() as db:
         subject_or_404(db, subject_id)
+        current = _index_is_current(db)
         counted = {
             row.source_id: (int(row.total), int(row.embedded or 0))
             for row in db.execute(
@@ -307,7 +320,7 @@ def list_documents(subject_id: int) -> list[dict]:
             .where(Document.subject_id == subject_id)
             .order_by(Document.created_at.desc(), Document.id.desc())
         ).all()
-        return [_summary(row, *counted.get(row.id, (0, 0))) for row in rows]
+        return [_summary(row, *_counts(counted.get(row.id, (0, 0)), current)) for row in rows]
 
 
 def document_summary(document_id: int) -> dict:
@@ -315,7 +328,9 @@ def document_summary(document_id: int) -> dict:
         row = db.execute(select(*_SUMMARY_COLUMNS).where(Document.id == document_id)).one_or_none()
         if row is None:
             raise NotFound("That document is not in the Knowledge base. It may have been removed.")
-        return _summary(row, *index.counts(db, index.DOCUMENT, document_id))
+        return _summary(
+            row, *_counts(index.counts(db, index.DOCUMENT, document_id), _index_is_current(db))
+        )
 
 
 def document_with_text(document_id: int) -> dict:

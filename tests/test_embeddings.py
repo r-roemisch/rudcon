@@ -129,6 +129,35 @@ async def test_a_blocked_provider_says_where_to_change_it(fake):
     assert "openrouter.ai/settings/privacy" in caught.value.message
 
 
+async def test_a_guardrail_that_blocks_the_model_is_named_with_its_settings_page(fake):
+    fake(
+        httpx.Response(
+            404,
+            json={
+                "error": {
+                    "message": "0 endpoints out of 5 requested are available matching your "
+                    "guardrail restrictions and data policy. Model blocked by guardrail: 5 "
+                    "endpoints excluded",
+                    "code": 404,
+                    "metadata": {
+                        "ineligibility_reasons": [
+                            {
+                                "reason": "model-ignored-by-guardrail",
+                                "configure_url": "https://openrouter.ai/workspaces/default/guardrails",
+                            }
+                        ]
+                    },
+                }
+            },
+        )
+    )
+    with pytest.raises(ModelError) as caught:
+        await embeddings.get_embedder().embed(["text"], purpose="search")
+    assert caught.value.code == "model_blocked"
+    assert "guardrail in your OpenRouter workspace blocks" in caught.value.message
+    assert "openrouter.ai/workspaces/default/guardrails" in caught.value.message
+
+
 async def test_a_rate_limit_is_waited_out(fake):
     router = fake(httpx.Response(429, json={"error": {"message": "slow down"}}), vectors_answer(1))
     assert await embeddings.get_embedder().embed(["text"], purpose="search")
