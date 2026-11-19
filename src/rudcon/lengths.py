@@ -1,26 +1,68 @@
 """How long a Piece is, as each platform counts it, and what is wrong with it (docs/SPEC.md,
 section 9, rule 11: a Piece over its limit cannot be approved until it fits).
 
-Plain code with no Model behind it. X's counting is lifted from the first Rudcon.
+Plain code with no Model behind it. X's counting follows its own (twitter-text), including
+addresses written without https://. frontend/src/pieces.ts counts the same way, tested with
+the same cases (tests/length_cases.json).
 """
 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from rudcon.channels import CHARS, WORDS, X_CHARS, Format, Part
 
 X_URL_LENGTH = 23
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+# An address written without https://, as X links it (after twitter-text): a name ending
+# in a top-level domain, perhaps a port, perhaps a path to the next space. Not after a
+# letter, digit, @, $, #, -, _, . or /, and its ending must end the name.
+BARE_RE = re.compile(
+    r"(?<![A-Za-z0-9@＠$#＃\-_./])"
+    r"((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+([A-Za-z]{2,63}))"
+    r"(?::[0-9]{1,5})?"
+    r"(/\S*)?"
+    r"(?![A-Za-z0-9@_-])"
+)
+TLDS = frozenset(
+    line
+    for line in (Path(__file__).with_name("x_tlds.txt")).read_text(encoding="utf-8").split()
+    if not line.startswith("#")
+)
+
+
+def _linked(match: re.Match[str]) -> bool:
+    name, ending, path = match.group(1).lower(), match.group(2).lower(), match.group(3)
+    if ending not in TLDS:
+        return False
+    # A short name with a country's two-letter ending, such as README.md, is linked only
+    # with a path; X's own t.co always is.
+    return bool(path) or name == "t.co" or not (len(ending) == 2 and name.count(".") == 1)
+
+
+def addresses(text: str) -> list[tuple[int, int]]:
+    """Where X sees web addresses in a text: (start, end) of each."""
+    found: list[tuple[int, int]] = []
+    position = 0
+    for match in [*URL_RE.finditer(text), None]:
+        gap_end = match.start() if match else len(text)
+        gap = text[position:gap_end]
+        found += [(position + m.start(), position + m.end()) for m in BARE_RE.finditer(gap)
+                  if _linked(m)]  # fmt: skip
+        if match:
+            found.append(match.span())
+            position = match.end()
+    return found
 
 
 def x_length(text: str) -> int:
     """Length as X counts it: an address is 23, most characters 1, emoji and CJK 2."""
     total = 0
     position = 0
-    for match in URL_RE.finditer(text):
-        total += _weighted(text[position : match.start()]) + X_URL_LENGTH
-        position = match.end()
+    for start, end in addresses(text):
+        total += _weighted(text[position:start]) + X_URL_LENGTH
+        position = end
     return total + _weighted(text[position:])
 
 

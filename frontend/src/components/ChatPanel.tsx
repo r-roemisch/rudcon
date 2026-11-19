@@ -17,6 +17,7 @@ import { safeHref } from "../knowledge";
 import { ErrorNotice } from "./ErrorNotice";
 import { KeepSource } from "./KeepSource";
 import { Thumbs } from "./Thumbs";
+import { Words } from "./Words";
 
 // The chat beside the Core text (docs/SPEC.md, section 6.4). It reads the Idea, the Core
 // text, the Voice guide and the Subjects, and uses the Tools switched on. It never changes
@@ -240,40 +241,6 @@ export function ChatPanel({
         </button>
       </div>
     </aside>
-  );
-}
-
-// A safe rendering of the Model's words: paragraphs, "- " lists and **bold**, nothing else.
-export function Words({ text }: { text: string }) {
-  const bold = (line: string): ReactNode[] =>
-    line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-      part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-    );
-  return (
-    <>
-      {text.split(/\n{2,}/).map((block, i) => {
-        const lines = block.split("\n");
-        if (lines.every((line) => /^\s*([-*]|\d+\.)\s/.test(line))) {
-          return (
-            <ul key={i}>
-              {lines.map((line, j) => (
-                <li key={j}>{bold(line.replace(/^\s*([-*]|\d+\.)\s/, ""))}</li>
-              ))}
-            </ul>
-          );
-        }
-        return (
-          <p key={i}>
-            {lines.map((line, j) => (
-              <span key={j}>
-                {j > 0 ? <br /> : null}
-                {bold(line)}
-              </span>
-            ))}
-          </p>
-        );
-      })}
-    </>
   );
 }
 

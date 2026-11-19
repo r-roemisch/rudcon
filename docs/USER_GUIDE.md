@@ -327,7 +327,7 @@ Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **Li
 
 Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one** and **Remove**. Your edits are saved as you type, as in the Workshop.
 
-The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, an emoji as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
+The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
 - **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, including your edits. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
 - **Planned for:** the day you mean to post it. Pieces with a day come first.
@@ -515,6 +515,7 @@ Beside the Core text in the Content Workshop (below it on a narrow window) is th
 
 ### What comes back
 
+- The answer keeps its paragraphs, headings and lists, bulleted or numbered, and **bold**. Nothing else in it is formatted, so a page the Model read cannot slip anything onto the screen.
 - Under the Model's name, a line says what it looked up: "Searched the Knowledge base for …".
 - Passages it relied on are listed at the end, numbered as it cites them: P1 for your Knowledge base and Archive, W1 for the web. Each opens its document, its place in the Archive, or the web page.
 - Wording it proposes comes with **Insert**. The chat never changes the Core text itself: Insert puts the passage where your cursor is, or after the passage you selected, never in its place; with neither, it adds it at the end. Your text is then saved as usual.

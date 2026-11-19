@@ -104,6 +104,96 @@
       "length": 23
     },
     {
+      "why": "An address written without https:// counts 23 too, as X links it.",
+      "unit": "x",
+      "text": "Read example.com today",
+      "length": 34
+    },
+    {
+      "why": "Its path goes with it, up to the next space.",
+      "unit": "x",
+      "text": "See github.com/rudcon/README.md.",
+      "length": 27
+    },
+    {
+      "why": "So do a port and a path.",
+      "unit": "x",
+      "text": "example.com:8080/x",
+      "length": 23
+    },
+    {
+      "why": "Capitals make no difference.",
+      "unit": "x",
+      "text": "EXAMPLE.COM",
+      "length": 23
+    },
+    {
+      "why": "With and without https:// in one text.",
+      "unit": "x",
+      "text": "https://a.example and example.com",
+      "length": 51
+    },
+    {
+      "why": "A comma or a full stop after the name is not part of it.",
+      "unit": "x",
+      "text": "Two: a.com, b.org.",
+      "length": 54
+    },
+    {
+      "why": "An email address is not a web address.",
+      "unit": "x",
+      "text": "Mail me@example.com",
+      "length": 19
+    },
+    {
+      "why": "A short name with a country's two-letter ending and no path is not linked, as on X.",
+      "unit": "x",
+      "text": "Write README.md and setup.py",
+      "length": 28
+    },
+    {
+      "why": "A longer name with a two-letter ending is linked.",
+      "unit": "x",
+      "text": "www.example.de",
+      "length": 23
+    },
+    {
+      "why": "And so is a short one with a path.",
+      "unit": "x",
+      "text": "abc.de/page",
+      "length": 23
+    },
+    {
+      "why": "X's own short domain always is.",
+      "unit": "x",
+      "text": "t.co",
+      "length": 23
+    },
+    {
+      "why": "Endings that are no top-level domain, such as .js and .txt, are plain text.",
+      "unit": "x",
+      "text": "node.js and notes.txt",
+      "length": 21
+    },
+    {
+      "why": "A known ending has to end the name.",
+      "unit": "x",
+      "text": "example.comfy",
+      "length": 13
+    },
+    {
+      "why": "Not after an underscore, hyphen, dot or slash.",
+      "unit": "x",
+      "text": "_example.com",
+      "length": 12
+    },
+    {
+      "why": "Nor in a hashtag.",
+      "unit": "x",
+      "text": "#example.com",
+      "length": 12
+    },
+    {
       "why": "No words.",
       "unit": "words",
       "text": "",

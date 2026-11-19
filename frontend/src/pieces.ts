@@ -3,6 +3,7 @@
 // counting here mirrors lengths.py exactly, so the counters on screen agree with the check
 // that decides whether a Piece can be approved.
 
+import tldList from "../../src/rudcon/x_tlds.txt?raw";
 import { api } from "./api";
 import type { ChannelKey } from "./screens";
 import type { CriterionResult } from "./judge";
@@ -133,6 +134,16 @@ const X_URL_LENGTH = 23;
 const SPACE = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 const URL_RE = new RegExp(`https?://[^${SPACE}]+`, "gi");
 const WORD_RE = new RegExp(`[^${SPACE}]+`, "g");
+// An address written without https://, as X links it: see BARE_RE in rudcon.lengths.
+const BARE_RE = new RegExp(
+  "(?<![A-Za-z0-9@＠$#＃\\-_./])" +
+    "((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+([A-Za-z]{2,63}))" +
+    "(?::[0-9]{1,5})?" +
+    `(/[^${SPACE}]*)?` +
+    "(?![A-Za-z0-9@_-])",
+  "g",
+);
+const TLDS = new Set(tldList.split(/\s+/).filter((line) => line && !line.startsWith("#")));
 
 // Numbers as the server writes them, whatever the browser's language.
 const thousands = (n: number) => n.toLocaleString("en-US");
@@ -151,13 +162,44 @@ function weighted(text: string): number {
   return total;
 }
 
+function linked(match: RegExpMatchArray): boolean {
+  const name = (match[1] ?? "").toLowerCase();
+  const ending = (match[2] ?? "").toLowerCase();
+  if (!TLDS.has(ending)) {
+    return false;
+  }
+  // A short name with a country's two-letter ending, such as README.md, is linked only
+  // with a path; X's own t.co always is.
+  return Boolean(match[3]) || name === "t.co" || !(ending.length === 2 && name.split(".").length === 2);
+}
+
+// Where X sees web addresses in a text: [start, end] of each.
+export function addresses(text: string): [number, number][] {
+  const found: [number, number][] = [];
+  let position = 0;
+  for (const match of [...text.matchAll(URL_RE), null]) {
+    const gapEnd = match ? match.index : text.length;
+    const gap = text.slice(position, gapEnd);
+    for (const bare of gap.matchAll(BARE_RE)) {
+      if (linked(bare)) {
+        found.push([position + bare.index, position + bare.index + bare[0].length]);
+      }
+    }
+    if (match) {
+      found.push([match.index, match.index + match[0].length]);
+      position = match.index + match[0].length;
+    }
+  }
+  return found;
+}
+
 // Length as X counts it: an address is 23, most characters 1, emoji and CJK 2.
 export function xLength(text: string): number {
   let total = 0;
   let position = 0;
-  for (const match of text.matchAll(URL_RE)) {
-    total += weighted(text.slice(position, match.index)) + X_URL_LENGTH;
-    position = match.index + match[0].length;
+  for (const [start, end] of addresses(text)) {
+    total += weighted(text.slice(position, start)) + X_URL_LENGTH;
+    position = end;
   }
   return total + weighted(text.slice(position));
 }

@@ -2844,7 +2844,8 @@ code {
 }
 
 .chat-words p,
-.chat-words ul {
+.chat-words ul,
+.chat-words ol {
   margin: 0 0 0.5rem;
 }
 
@@ -2852,8 +2853,15 @@ code {
   margin-bottom: 0;
 }
 
-.chat-words ul {
+.chat-words ul,
+.chat-words ol {
   padding-left: 1.2rem;
+}
+
+/* A heading in a Model's words: as strong as a heading, no bigger than the text. */
+.words-heading {
+  margin-top: 0.75rem;
+  font-weight: 700;
 }
 
 .chat-insert {
@@ -3038,11 +3046,13 @@ code {
 }
 
 .council-card-text p,
-.council-card-text ul {
+.council-card-text ul,
+.council-card-text ol {
   margin: 0 0 0.5rem;
 }
 
-.council-card-text ul {
+.council-card-text ul,
+.council-card-text ol {
   padding-left: 1.2rem;
 }
 

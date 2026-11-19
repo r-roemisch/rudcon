@@ -17,7 +17,7 @@ import {
   usd,
 } from "../council";
 import { usePoll } from "../usePoll";
-import { Words } from "./ChatPanel";
+import { Words } from "./Words";
 import { ConfirmButton } from "./ConfirmButton";
 import { ErrorNotice } from "./ErrorNotice";
 import { Thumbs } from "./Thumbs";
