@@ -80,7 +80,8 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
   // Finishing the Core text runs the Judge on it (docs/SPEC.md, section 6.3).
   const [justFinished, setJustFinished] = useState(false);
 
-  // Where the cursor is, and what is selected, for the chat's Insert and Tighten selection.
+  // Where the cursor is, and what is selected: for Insert, Tighten selection, and a chat
+  // message the Author sends with the selected passage.
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [range, setRange] = useState<{ start: number; end: number } | null>(null);
   const selection = range && range.end > range.start ? editor.value.slice(range.start, range.end) : "";
@@ -95,10 +96,11 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
     let next: string;
     let caret: number;
     if (range) {
-      const start = Math.min(range.start, value.length);
-      const end = Math.min(range.end, value.length);
-      next = value.slice(0, start) + text + value.slice(end);
-      caret = start + text.length;
+      // At the cursor, or after the selected passage: inserting never replaces the Author's
+      // words, even a passage selected long ago and no longer shown as selected.
+      const at = Math.min(range.end, value.length);
+      next = value.slice(0, at) + text + value.slice(at);
+      caret = at + text.length;
     } else {
       // No place chosen yet: the passage goes at the end.
       const gap = value.trim() ? "\n\n" : "";

@@ -39,7 +39,10 @@ export function ChatPanel({
   const [model, setModel] = useState("");
   const [tools, setTools] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  // Whether the next message goes with the passage selected in the Core text: only when the
+  // Author ticks it, so a passage selected long ago never steers an unrelated question.
+  const [attach, setAttach] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let current = true;
@@ -71,8 +74,13 @@ export function ChatPanel({
     return () => window.clearInterval(timer);
   }, [working, ideaId]);
 
+  // The newest message comes into view inside the chat's own scrolling box. Where the chat
+  // sits below the Core text and has no box of its own, nothing moves: the page stays put.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    const messages = box.current;
+    if (messages && messages.scrollHeight > messages.clientHeight) {
+      messages.scrollTop = messages.scrollHeight;
+    }
   }, [data?.messages.length, pending]);
 
   const run = async (work: () => Promise<Conversation>) => {
@@ -90,6 +98,7 @@ export function ChatPanel({
     }
     setPending(message);
     setText("");
+    setAttach(false);
     await saveFirst();
     await run(() => sendChat(ideaId, message, model, [...tools], withSelection));
     setPending(null);
@@ -98,7 +107,7 @@ export function ChatPanel({
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      void send(text, selection);
+      void send(text, attach ? selection : "");
     }
   };
 
@@ -157,7 +166,7 @@ export function ChatPanel({
         ))}
       </fieldset>
 
-      <div className="chat-messages" aria-live="polite">
+      <div className="chat-messages" aria-live="polite" ref={box}>
         {data.messages.length === 0 && pending === null ? (
           <p className="quiet chat-empty">
             Ask for ideas, other angles, or what would make the text more valuable. The chat reads your Idea, the Core
@@ -178,7 +187,6 @@ export function ChatPanel({
             <p className="chat-thinking">Thinking…</p>
           </>
         ) : null}
-        <div ref={end} />
       </div>
 
       {error ? <ErrorNotice error={error} /> : null}
@@ -200,6 +208,15 @@ export function ChatPanel({
           Tighten selection
         </button>
       </div>
+      {selection.trim() ? (
+        <label className="chat-attach">
+          <input type="checkbox" checked={attach} onChange={() => setAttach(!attach)} />
+          <span>
+            Send with the passage selected in the Core text:{" "}
+            <q>{selection.length > 90 ? `${selection.slice(0, 90).trimEnd()}…` : selection}</q>
+          </span>
+        </label>
+      ) : null}
       <div className="chat-compose">
         <label htmlFor={`chat-${ideaId}`} className="visually-hidden">
           Message
@@ -213,7 +230,12 @@ export function ChatPanel({
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button type="button" className="button" disabled={busy || !text.trim()} onClick={() => void send(text, selection)}>
+        <button
+          type="button"
+          className="button"
+          disabled={busy || !text.trim()}
+          onClick={() => void send(text, attach ? selection : "")}
+        >
           Send
         </button>
       </div>

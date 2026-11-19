@@ -2938,6 +2938,19 @@ code {
   gap: 0.4rem;
 }
 
+.chat-attach {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.chat-attach q {
+  color: var(--ink);
+  font-family: var(--writing);
+}
+
 .chat-compose {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
