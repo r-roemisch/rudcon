@@ -90,7 +90,7 @@ uv run rudcon serve
 
 Then open http://127.0.0.1:8000. The first start takes a minute longer, because it builds the screens.
 
-- **With no keys at all**, Rudcon starts and everything that needs no Model works: Ideas, writing Core texts, the Channel pages' Hand-off, the Archive, the Knowledge base by words.
+- **With no keys at all**, Rudcon starts and everything that needs no Model works: Ideas, writing Core texts, writing each Piece yourself with **Write it myself** and handing it off, the Archive, the Knowledge base by words.
 - **For a demonstration**, switch on **Demo mode** in Settings. Every screen fills with clearly labelled sample data about AI security, kept in a database of its own; your own data is untouched.
 - **To use the Models**, copy `.env.example` to `.env` and put in your [OpenRouter](https://openrouter.ai/keys) key. One key reaches every Model: Claude, GPT, Gemini, DeepSeek and the decision models Jev and GPT-6 Luna Decisions. A monthly spending cap (25 USD by default) stops every call when it is reached.
 - **Optional:** a Google sign-in client for YouTube's numbers, an X app's credentials for X's numbers, and Langfuse keys for tracing. `.env.example` says where to get each.
@@ -103,7 +103,7 @@ A tour in ten minutes, with no keys:
 
 1. `uv run rudcon serve`, then open http://127.0.0.1:8000.
 2. **Settings → Demo mode**: switch it on. Every screen fills with sample data about AI security.
-3. **Ideas**: open "Why AI agents leak data, and the one question that stops it", then **Open in the Workshop**. The Core text, the chat beside it, and a Council round with its summary.
+3. **Ideas**: open "Why AI agents leak data, and the one question that stops it", then **Open in the Workshop**. The Core text, the chat beside it with an answer that cites the Knowledge base, and a Council round with its summary. On a window narrower than about 1350 pixels, the chat sits at the bottom of the page.
 4. **X** in the sidebar: a draft, a post waiting for Hand-off, and published posts with their numbers, each counted as X counts it.
 5. **Archive** and **Start page**: what was published, with its numbers.
 6. **Models**: which Model does each task, and the Council's seats. Its spending is your own, not a sample: $0.00 until you add a key and use a Model.

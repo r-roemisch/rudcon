@@ -142,9 +142,18 @@ def change(piece_id: int, body: PieceChange, db: Database) -> dict:
 def approve(piece_id: int, db: Database) -> dict:
     piece = pieces.piece_or_404(db, piece_id)
     pieces.approve(piece)
-    _channel, fmt = pieces.channel_format(piece)
-    first = json.loads(piece.first_draft or "{}")
-    feedback.draft_edited(db, piece, fmt, first, pieces.fields_of(piece))
+    if piece.first_draft:  # a Piece the Author wrote alone holds no Model's draft to compare
+        _channel, fmt = pieces.channel_format(piece)
+        first = json.loads(piece.first_draft)
+        feedback.draft_edited(db, piece, fmt, first, pieces.fields_of(piece))
+    return pieces.view(db, piece)
+
+
+@router.post("/pieces/{piece_id}/write-myself")
+def write_myself(piece_id: int, db: Database) -> dict:
+    """Start the Piece by hand instead of having a Model draft it."""
+    piece = pieces.piece_or_404(db, piece_id)
+    pieces.write_myself(db, piece)
     return pieces.view(db, piece)
 
 

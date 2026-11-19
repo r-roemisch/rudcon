@@ -1,10 +1,11 @@
 """Backups of the Author's own data: the database and the Knowledge base's original files,
 in one zip file per backup (docs/USER_GUIDE.md, "Backups").
 
-A backup is made at start when the last one is more than a day old, and whenever the
-Author asks. The newest 14 are kept. The database is copied with SQLite's own backup, so a
-copy taken while Rudcon runs is whole. Demo mode's samples are not backed up, and neither
-is the YouTube sign-in, which is a secret: connect again after a restore.
+A backup is made at start when the last one is more than a day old, again once a day while
+Rudcon runs, and whenever the Author asks. The newest 14 are kept. The database is copied
+with SQLite's own backup, so a copy taken while Rudcon runs is whole. Demo mode's samples
+are not backed up, and neither is the YouTube sign-in, which is a secret: connect again
+after a restore.
 
 `restore` puts a backup back while Rudcon is stopped; what it replaces is moved aside
 first, never deleted.
@@ -12,6 +13,7 @@ first, never deleted.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import shutil
 import sqlite3
@@ -28,6 +30,7 @@ log = logging.getLogger("rudcon.backup")
 
 KEEP = 14
 DUE_AFTER_SECONDS = 24 * 3600
+CHECK_EVERY = 3600  # seconds between looks at whether a backup is due, while Rudcon runs
 DATABASE = "rudcon.db"
 DOCUMENTS = "documents"
 
@@ -98,14 +101,26 @@ def make() -> Backup:
 
 
 def make_if_due() -> Backup | None:
-    """At start. A backup that fails is logged and does not stop Rudcon."""
+    """At start, and from the daily loop. A backup that fails is logged and does not stop
+    Rudcon."""
     if not due():
         return None
     try:
         return make()
     except RudconError as failure:
-        log.warning("no backup at start: %s", failure.message)
+        log.warning("no backup made: %s", failure.message)
         return None
+
+
+async def daily_loop() -> None:
+    """Runs while Rudcon runs (started in rudcon.app), so a Rudcon left running for days
+    is still backed up once a day."""
+    while True:
+        await asyncio.sleep(CHECK_EVERY)
+        try:
+            await asyncio.to_thread(make_if_due)
+        except Exception:
+            log.exception("the daily backup failed")
 
 
 def restore(backup: Path) -> Path:

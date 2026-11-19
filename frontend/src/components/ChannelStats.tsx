@@ -104,6 +104,20 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
       window.location.assign(url);
     });
 
+  if (connection.demo) {
+    return (
+      <section className="section connection-block" aria-labelledby="connection-heading">
+        <h2 id="connection-heading" className="section-title">
+          Connection
+        </h2>
+        <p>
+          Demo mode: the numbers below are samples. Nothing is read from {channel === "x" ? "X" : "YouTube"} while
+          Demo mode is on.
+        </p>
+      </section>
+    );
+  }
+
   let state;
   if (channel === "x" && !connection.on) {
     state = connection.credentials ? (
@@ -162,6 +176,12 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
             <button type="button" className="button" disabled={busy !== null} onClick={() => void run("refresh", () => refreshConnection(channel))}>
               {busy === "refresh" ? "Reading the numbers…" : "Refresh now"}
             </button>
+            {channel === "youtube" && connection.set_up && connection.last_error ? (
+              // Google may have stopped accepting Rudcon's access: signing in again renews it.
+              <button type="button" className="button" disabled={busy !== null} onClick={() => void signIn()}>
+                {busy === "signing" ? "Opening Google…" : "Connect again"}
+              </button>
+            ) : null}
             {channel === "youtube" ? (
               <button type="button" className="button button-quiet" disabled={busy !== null} onClick={() => void run("off", disconnectYoutube)}>
                 Disconnect

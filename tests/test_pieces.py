@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from rudcon import lengths, running
 from rudcon.db import session_scope
-from rudcon.tables import Piece
+from rudcon.tables import Feedback, Piece
 from tests.fakes import DRAFTS, adapter, chat_answer
 
 CORE = (
@@ -131,6 +131,36 @@ def test_a_redraft_follows_the_note_and_keeps_the_first_draft(client, model):
     assert redrafted["redraft_notes"][0]["note"] == "Make it funnier."
     assert redrafted["revision"] > piece["revision"]
     assert _stored(piece["id"]).first_draft == first
+
+
+def test_without_a_key_the_author_writes_a_piece_and_hands_it_off(client):
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    written = client.post(f"/api/pieces/{piece['id']}/write-myself")
+    assert written.status_code == 200, written.text
+    written = written.json()
+    assert written["drafted"] is True and written["drafted_by"] == ""
+    assert written["fields"]["text"] == "" and written["problems"]  # empty: not yet approvable
+    assert (
+        _save(client, written, text="Remove one of the three. Any two are fine.").status_code == 200
+    )
+    approved = client.post(f"/api/pieces/{piece['id']}/approve")
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    # Nothing a Model wrote, so nothing to learn from as edits to a Model's draft.
+    with session_scope() as db:
+        assert db.scalars(select(Feedback).where(Feedback.kind == "edit")).all() == []
+
+
+def test_a_blog_post_written_by_hand_starts_with_its_core_text(client):
+    [piece] = _sent(client, _finished(client), ("website", "blog_post"))
+    written = client.post(f"/api/pieces/{piece['id']}/write-myself").json()
+    assert written["fields"]["body"] == CORE and written["fields"]["title"] == ""
+
+
+def test_a_drafted_piece_is_not_started_again_by_hand(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    assert client.post(f"/api/pieces/{piece['id']}/write-myself").status_code == 409
 
 
 def test_a_redraft_keeps_the_authors_version_so_it_can_be_brought_back(client, model):

@@ -12,6 +12,7 @@ from fastapi import APIRouter
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
+from rudcon import demo
 from rudcon.channels import BY_KEY
 from rudcon.config import get_settings
 from rudcon.db import Database, session_scope
@@ -31,7 +32,8 @@ def view(db, channel: str) -> dict:
         raise NotFound(f"Rudcon has no Channel called {channel!r}.")
     kind = KINDS[channel]
     link = db.get(Connection, channel)
-    connection = {"kind": kind, **store.connection_view(link)}
+    # In Demo mode the numbers are samples and nothing is read: the screens say so.
+    connection = {"kind": kind, **store.connection_view(link), "demo": demo.is_on()}
     if kind == "youtube":
         connection["set_up"] = get_settings().google_configured
         connection["signed_in"] = youtube.read_token() is not None

@@ -4,16 +4,20 @@ kept aside."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sqlite3
 import time
 import zipfile
 
 import pytest
+from fastapi.testclient import TestClient
 
 from rudcon import backup, cli, db, demo
+from rudcon.app import create_app
 from rudcon.config import get_settings
 from rudcon.errors import RudconError
+from rudcon.stats import service as stats_service
 
 
 def _ideas_in(database) -> list[str]:
@@ -59,6 +63,35 @@ def test_a_backup_is_due_once_a_day(client):
     a_day_ago = time.time() - 25 * 3600
     os.utime(made.path, (a_day_ago, a_day_ago))
     assert backup.due() and backup.make_if_due() is not None
+
+
+def test_a_rudcon_left_running_backs_up_once_a_day(client, monkeypatch):
+    made = backup.make()
+    yesterday = made.path.rename(made.path.with_name("rudcon-2026-01-01-000000.zip"))
+    a_day_ago = time.time() - 25 * 3600
+    os.utime(yesterday, (a_day_ago, a_day_ago))
+    monkeypatch.setattr(backup, "CHECK_EVERY", 0.01)
+
+    async def a_while() -> None:
+        loop = asyncio.create_task(backup.daily_loop())
+        while len(backup.all_backups()) < 2:
+            await asyncio.sleep(0.01)
+        await asyncio.sleep(0.1)  # a newest backup is fresh: no third one
+        loop.cancel()
+
+    asyncio.run(asyncio.wait_for(a_while(), timeout=10))
+    assert len(backup.all_backups()) == 2
+
+
+def test_the_running_app_starts_the_daily_backup(monkeypatch):
+    started = []
+    monkeypatch.setenv("RUDCON_BACKGROUND_JOBS", "true")
+    get_settings.cache_clear()
+    monkeypatch.setattr(backup, "daily_loop", lambda: started.append("backup") or asyncio.sleep(0))
+    monkeypatch.setattr(stats_service, "daily_loop", lambda: asyncio.sleep(0))
+    with TestClient(create_app()):
+        pass
+    assert started == ["backup"]
 
 
 def test_a_backup_is_put_back_and_what_it_replaces_is_kept(client):

@@ -408,8 +408,9 @@ async def _draft(piece_id: int, note: str) -> None:
         if not piece.first_draft:
             piece.first_draft = piece.fields
         if note:
-            # Feedback on the draft being replaced, by the Model that wrote it.
-            feedback.redraft_noted(db, piece, note.strip())
+            # Feedback on the draft being replaced, by the Model that wrote it, if one did.
+            if piece.drafted_by:
+                feedback.redraft_noted(db, piece, note.strip())
             notes = json.loads(piece.redraft_notes or "[]")
             notes.append({"note": note.strip(), "at": _iso(now)})
             piece.redraft_notes = json.dumps(notes, ensure_ascii=False)
@@ -462,6 +463,33 @@ def save(db: Session, piece: Piece, fields: dict, base_revision: int) -> None:
         piece.text = render(fmt, cleaned)
         piece.revision += 1
         piece.updated_at = utcnow()
+
+
+def write_myself(db: Session, piece: Piece) -> None:
+    """The Author writes the Piece instead of a Model: with no key, at the cap, or by
+    choice. It starts empty, except a Blog post's text, which is its Core text."""
+    _must_be(piece, DRAFT, "started by hand")
+    if piece.drafted_at:
+        raise RudconError("This Piece has a draft already; edit it there.", code="drafted",
+                          status=409)  # fmt: skip
+    if running.is_running("draft", piece.id):
+        raise RudconError(DRAFTING, code="busy", status=409)
+    _channel, fmt = channel_format(piece)
+    core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
+    fields: dict = {}
+    for part in fmt.parts:
+        if part.key == "body" and not part.by_model:
+            fields["body"] = core.text if core else ""
+        else:
+            fields[part.key] = [""] if part.kind == "posts" else ""
+    now = utcnow()
+    piece.fields = json.dumps(fields, ensure_ascii=False)
+    piece.text = render(fmt, fields)
+    piece.made_from_revision = core.revision if core else 0
+    piece.drafted_by = ""  # no Model: the Author's own
+    piece.drafted_at = now
+    piece.revision += 1
+    piece.updated_at = now
 
 
 BEFORE_REDRAFT, REDRAFT = "before_redraft", "redraft"

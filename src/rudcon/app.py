@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 
-from rudcon import __version__, errors, frontend, logs, tracing
+from rudcon import __version__, backup, errors, frontend, logs, tracing
 from rudcon.api import (
     archive,
     chat,
@@ -42,10 +42,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        # The Connections' numbers are refreshed once a day while Rudcon runs.
-        task = asyncio.create_task(stats_service.daily_loop()) if settings.auto_refresh else None
+        # Once a day while Rudcon runs: the Connections' numbers are read, and a backup made.
+        tasks = (
+            [
+                asyncio.create_task(stats_service.daily_loop()),
+                asyncio.create_task(backup.daily_loop()),
+            ]
+            if settings.background_jobs
+            else []
+        )
         yield
-        if task is not None:
+        for task in tasks:
             task.cancel()
         tracing.flush()
 

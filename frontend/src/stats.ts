@@ -11,6 +11,8 @@ export interface ConnectionState {
   last_refresh_at: string | null;
   last_success_at: string | null;
   last_error: string;
+  // Demo mode: the numbers are samples, and nothing is read from the platform.
+  demo: boolean;
   // YouTube: whether the Google sign-in client is in .env, and whether Rudcon holds a sign-in.
   set_up?: boolean;
   signed_in?: boolean;

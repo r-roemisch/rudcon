@@ -35,6 +35,7 @@ from rudcon.tables import (
     MINE,
     PUBLISHED,
     SOMEONE_ELSE,
+    ChatMessage,
     CoreText,
     CouncilRound,
     Document,
@@ -48,7 +49,7 @@ from rudcon.tables import (
 
 log = logging.getLogger("rudcon.demo")
 
-SAMPLE_VERSION = 4
+SAMPLE_VERSION = 5
 VERSION_KEY = "demo_sample_version"
 
 
@@ -250,8 +251,9 @@ def build() -> None:
         session.execute(delete(Subject).where(Subject.name != "AI security"))
         subject = session.scalar(select(Subject).where(Subject.name == "AI security"))
 
+        documents: dict[str, Document] = {}
         for title, origin, text in DOCUMENTS:
-            document = Document(
+            document = documents[title] = Document(
                 subject_id=subject.id, kind="note", media_type="text/markdown", title=title,
                 origin=origin, url="", filename="", stored_path="", text=text,
                 content_hash=content_hash(text), page_count=None, meaning_error="",
@@ -315,6 +317,7 @@ def build() -> None:
         _statistics(session, now, numbers)
         _verdicts(session, now, ideas)
         _council(session, now, ideas[0])
+        _chat(session, now, ideas[0], documents["The rule of two for AI agents"])
         settings_store.put(session, VERSION_KEY, SAMPLE_VERSION)
     log.info("built the Demo mode samples")
 
@@ -427,6 +430,41 @@ def _verdicts(session, now: datetime, ideas: list[Idea]) -> None:
             {"ai_written": {"type": "noul", "noul": probability}},
             [crit.AI_WRITTEN],
         )
+
+
+def _chat(session, now: datetime, idea: Idea, document: Document) -> None:
+    """One sample exchange in the first Idea's chat: a search of the Knowledge base, an
+    answer that cites what it found, and a passage to insert."""
+    asked = now - timedelta(days=55)
+    found = {
+        "id": "P1", "kind": "document", "title": document.title, "where": "",
+        "document_id": document.id, "idea_id": None, "url": "", "origin": document.origin,
+        "text": document.text.split("\n\n", 1)[-1][:600],
+    }  # fmt: skip
+    session.add_all([
+        ChatMessage(
+            idea_id=idea.id, role="author", status="done", created_at=asked, updated_at=asked,
+            text="Is there a recognised name for the three conditions? I would like readers to "
+                 "be able to check it.",
+            request=json.dumps({"tools": ["knowledge_base", "archive", "statistics", "ideas"]}),
+        ),
+        ChatMessage(
+            idea_id=idea.id, role="model", status="done", model="anthropic/claude-sonnet-5.5",
+            created_at=asked + timedelta(seconds=9), updated_at=asked + timedelta(seconds=9),
+            text="Yes. Your Knowledge base has it as the rule of two: an agent should have at most "
+                 "two of the three, and a person approves the step that would combine them [P1]. "
+                 "Naming it gives a sceptical manager something to look up. You could add one "
+                 "sentence after your list of three.",
+            trail=json.dumps(["Searched the Knowledge base for “agent three conditions name”"],
+                             ensure_ascii=False),
+            sources=json.dumps([found], ensure_ascii=False),
+            inserts=json.dumps([{
+                "label": "A sentence that names the rule",
+                "text": "Security people call this the rule of two: an agent may have any two "
+                        "of these, never all three at once.",
+            }], ensure_ascii=False),
+        ),
+    ])  # fmt: skip
 
 
 def _council(session, now: datetime, idea: Idea) -> None:

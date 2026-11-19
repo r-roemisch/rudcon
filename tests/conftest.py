@@ -37,7 +37,7 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
             monkeypatch.delenv(name)
     monkeypatch.setenv("RUDCON_ENV_FILE", str(tmp_path / "no-such.env"))
     monkeypatch.setenv("RUDCON_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("RUDCON_AUTO_REFRESH", "false")
+    monkeypatch.setenv("RUDCON_BACKGROUND_JOBS", "false")
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<!doctype html><title>Rudcon</title><div id=root>")

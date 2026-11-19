@@ -40,7 +40,7 @@ None of it goes into version control. The log never contains keys or tokens: Rud
 
 ### Backups
 
-Rudcon backs up your own data once a day, when it starts: the database and the original files of the Knowledge base, in one zip file named after the day and time. It keeps the newest 14. **Settings → Backups** shows the last one and has **Back up now**; `uv run rudcon backup` does the same from a terminal.
+Rudcon backs up your own data once a day: when it starts, if the last backup is more than a day old, and again each day while it keeps running. A backup holds the database and the original files of the Knowledge base, in one zip file named after the day and time. It keeps the newest 14. **Settings → Backups** shows the last one and has **Back up now**; `uv run rudcon backup` does the same from a terminal.
 
 - The backups sit in `data/backups`, on the same disk as your data. If that disk fails, they go with it. Set `RUDCON_BACKUP_DIR` in `.env` to a folder your cloud storage copies, such as one in OneDrive or Dropbox.
 - Demo mode's samples are not backed up, and neither is the YouTube sign-in, which is a secret. After putting a backup back, connect YouTube again.
@@ -318,7 +318,7 @@ When the Core text says what you want it to say, press **Finish the Core text**.
 
 A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
 
-**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to it. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to redraft it.
+**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to it. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on its Channel's page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to redraft it.
 
 ## The Channel pages
 
@@ -326,7 +326,7 @@ Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **Li
 
 ### Pieces in work
 
-Every draft for this Channel, with the Idea it came from and the Model that drafted it. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
+Every draft for this Channel, with the Idea it came from and the Model that drafted it. A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
 
 The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
@@ -400,7 +400,7 @@ Connecting needs a Google sign-in client of your own. It takes about fifteen min
 
 - Rudcon reads the numbers again once a day while it runs. **Refresh now** reads them at once.
 - If a refresh fails, the last numbers stay on the page with their date, and the reason is shown above them.
-- If Google no longer accepts Rudcon's access, the page says so; press **Connect again**.
+- If Google no longer accepts Rudcon's access, the page says so and shows **Connect again** beside **Refresh now**; press it and sign in once more.
 - **Disconnect** withdraws Rudcon's access at Google. You can also withdraw it at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - YouTube's rules allow keeping its numbers only while Rudcon can re-check its access. Numbers that could not be re-checked for 30 days are deleted.
 - YouTube's numbers per day arrive two to three days late, so the 28 days end a few days back. Subscribers and the numbers per video are current.

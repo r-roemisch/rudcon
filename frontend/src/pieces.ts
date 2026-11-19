@@ -102,6 +102,8 @@ export const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;
 export const draftPiece = (id: number, note = "") =>
   api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note } });
 
+export const writeMyself = (id: number) => api<Piece>(`/api/pieces/${id}/write-myself`, { method: "POST" });
+
 export const bringBackOtherVersion = (id: number) =>
   api<Piece>(`/api/pieces/${id}/other-version`, { method: "POST" });
 

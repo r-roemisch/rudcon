@@ -242,7 +242,7 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
             onChanged();
           }}
         />
-      ) : (
+      ) : idea.status === "open" ? (
         <SendPanel
           ideaId={idea.id}
           channels={channels}
@@ -253,6 +253,16 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
             void drafting.draftEach(sent.pieces.filter((piece) => !before.has(piece.id)).map((piece) => piece.id));
           }}
         />
+      ) : (
+        <section className="send-panel" aria-labelledby="send-heading">
+          <h2 id="send-heading" className="section-title">
+            Send to Channels
+          </h2>
+          <p className="section-lead">
+            This Idea is closed, so its Core text goes to no more Channels. To send it again, reopen the Idea on{" "}
+            <Link to="/ideas">Ideas</Link>.
+          </p>
+        </section>
       )}
 
       {core.status === "finished" ? (

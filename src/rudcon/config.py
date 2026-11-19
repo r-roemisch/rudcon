@@ -57,8 +57,9 @@ class Settings(BaseSettings):
     langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_host: str = "https://cloud.langfuse.com"
-    # Refresh the Connections' numbers once a day while Rudcon runs.
-    auto_refresh: bool = True
+    # Once a day while Rudcon runs: read the Connections' numbers, and make a backup. Only
+    # the tests switch this off.
+    background_jobs: bool = True
 
     # The built screens. Empty means frontend/dist in the repository.
     frontend_dist: Path | None = None

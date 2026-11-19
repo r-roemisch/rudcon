@@ -126,6 +126,14 @@ def test_demo_mode_shows_samples_and_leaves_the_real_data_alone(client):
 
     assert "document" in kinds("support bot")  # the sample Knowledge base
     assert "core_text" in kinds("spreadsheet")  # the sample Archive
+    # The reviewer's tour: the first Idea's chat holds an answer that cites a passage.
+    leaks = next(i for i in ideas if i["title"].startswith("Why AI agents leak data"))
+    author, answer = client.get(f"/api/ideas/{leaks['id']}/chat").json()["messages"]
+    assert author["role"] == "author" and answer["status"] == "done"
+    [source] = answer["sources"]
+    assert source["id"] == "P1" and "[P1]" in answer["text"] and answer["inserts"]
+    document = client.get(f"/api/documents/{source['document_id']}")
+    assert document.status_code == 200 and document.json()["title"] == source["title"]
 
     assert client.put("/api/settings/demo", json={"on": False}).json() == {"demo": False}
     assert client.get("/api/health").json()["demo"] is False
@@ -144,6 +152,11 @@ def test_demo_mode_never_reads_the_real_platforms(client):
     assert client.post("/api/connections/youtube/sign-in").json()["error"]["code"] == "demo"
     asyncio.run(service.refresh_due())  # nothing to do, and no failure recorded
     assert client.get("/api/statistics/youtube").json()["connection"]["last_error"] == ""
+    # The screens say so, rather than "Connected" or "Not set up".
+    for channel in ("youtube", "x"):
+        assert client.get(f"/api/statistics/{channel}").json()["connection"]["demo"] is True
+    client.put("/api/settings/demo", json={"on": False})
+    assert client.get("/api/statistics/x").json()["connection"]["demo"] is False
 
 
 def test_money_spent_in_demo_mode_counts_toward_the_real_cap(client, model):

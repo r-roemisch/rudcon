@@ -33,6 +33,7 @@ import {
   pieceBackupKey,
   savePiece,
   withdrawPiece,
+  writeMyself,
 } from "../pieces";
 import type { Screen } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
@@ -244,32 +245,35 @@ function Counter({ part, value, id }: { part: Part; value: string; id: string })
 
 
 function DraftCard({ piece, format, onChanged }: { piece: Piece; format: Format; onChanged: () => void }) {
-  const [drafting, setDrafting] = useState(false);
+  const [starting, setStarting] = useState<"draft" | "write" | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
-  const draft = async () => {
-    setDrafting(true);
+  const start = async (how: "draft" | "write") => {
+    setStarting(how);
     setError(null);
     try {
-      await draftPiece(piece.id);
+      await (how === "draft" ? draftPiece : writeMyself)(piece.id);
       onChanged();
     } catch (caught) {
       setError(asApiError(caught));
     } finally {
-      setDrafting(false);
+      setStarting(null);
     }
   };
 
   if (!piece.drafted) {
-    const busy = drafting || piece.drafting;
+    const busy = starting !== null || piece.drafting;
     return (
       <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy}>
         <CardHead piece={piece}>
-          <span>{busy ? "A Model is drafting it…" : "Not drafted yet"}</span>
+          <span>{piece.drafting || starting === "draft" ? "A Model is drafting it…" : "Not drafted yet"}</span>
         </CardHead>
         <div className="form-actions">
-          <button type="button" className="button" disabled={busy} onClick={() => void draft()}>
+          <button type="button" className="button" disabled={busy} onClick={() => void start("draft")}>
             Draft it
+          </button>
+          <button type="button" className="button button-quiet" disabled={busy} onClick={() => void start("write")}>
+            Write it myself
           </button>
           <Withdraw piece={piece} disabled={busy} onWithdrawn={onChanged} />
         </div>
@@ -377,8 +381,14 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
   return (
     <article className="piece-card" id={`piece-${piece.id}`} aria-busy={busy === "redrafting" || elsewhere}>
       <CardHead piece={piece}>
-        <span>Drafted by {piece.drafted_by_name}</span>
-        <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
+        {piece.drafted_by ? (
+          <>
+            <span>Drafted by {piece.drafted_by_name}</span>
+            <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
+          </>
+        ) : (
+          <span>Written by you</span>
+        )}
         {piece.redraft_notes.length > 0 ? (
           <span>{piece.redraft_notes.length === 1 ? "Redrafted once" : `Redrafted ${piece.redraft_notes.length} times`}</span>
         ) : null}

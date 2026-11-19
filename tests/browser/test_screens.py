@@ -12,6 +12,7 @@ from tests.browser.conftest import INSERT
 pytestmark = pytest.mark.browser
 
 LEAKS = "Why AI agents leak data"  # finished Core text, a Council round, published Pieces
+LEAKS_ANSWERS = 1  # its sample chat already holds one answer
 CHEAPEST = "The cheapest fix for prompt injection"  # a LinkedIn Piece in draft
 RED_TEAM = "Red-teaming a support bot"  # finished Core text, no LinkedIn Piece yet
 CHECKLIST = "A one-page checklist"  # no Core text yet
@@ -204,13 +205,13 @@ def test_a_selected_passage_goes_with_a_message_only_when_ticked(page, rudcon):
     attach = page.locator(".chat-attach input")
     expect(attach).not_to_be_checked()
     _send(page, "Make it sharper.")
-    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(1)
+    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(LEAKS_ANSWERS + 1)
     assert "the passage the author selected" not in _last_chat_message(rudcon)
 
     _select(page, 0, 40)
     page.locator(".chat-attach input").check()
     _send(page, "And this part?")
-    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(2)
+    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(LEAKS_ANSWERS + 2)
     assert "the passage the author selected" in _last_chat_message(rudcon)
 
 
@@ -237,7 +238,7 @@ def test_below_the_wide_layout_an_answer_does_not_move_the_page(page, rudcon):
     _send(page, "Anything to cut?")
     page.evaluate("window.scrollTo(0, 0)")
     gate.set()
-    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(1)
+    expect(page.locator(".chat-answer[data-status=done]")).to_have_count(LEAKS_ANSWERS + 1)
     assert page.evaluate("window.scrollY") == 0
 
 
@@ -264,6 +265,15 @@ def test_a_draft_asked_for_elsewhere_shows_on_the_channel_page_and_arrives(page,
     gate.set()
     assert drafting.result(timeout=30).status_code == 200
     expect(_button(page, "Approve", card)).to_be_visible()  # the page looks again by itself
+
+
+def test_a_piece_can_be_written_without_a_model(page, rudcon):
+    page.goto("/channels/youtube")
+    card = page.locator(".piece-card", has_text=CHEAPEST).filter(has_text="Not drafted yet")
+    _button(page, "Write it myself", card).click()
+    written = page.locator(".piece-card", has_text=CHEAPEST).filter(has_text="Written by you")
+    expect(written.get_by_label("Title", exact=True)).to_have_value("")
+    assert rudcon.models.chats() == [], "no Model was asked"
 
 
 def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
