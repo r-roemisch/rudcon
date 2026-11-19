@@ -11,7 +11,7 @@ from typing import Protocol
 
 from rudcon import spending
 from rudcon.db import ledger_scope, session_scope
-from rudcon.llm.openrouter import ModelError, OpenRouter
+from rudcon.llm.openrouter import Charge, ModelError, OpenRouter
 
 
 class Embedder(Protocol):
@@ -34,10 +34,12 @@ class OpenRouterEmbedder:
             return []
         with ledger_scope() as db:
             spending.ensure_within_cap(db)
+        likely = spending.likely_cost(sum(map(len, texts)), 0, self._price, None)
+        charge = Charge(self._task, purpose, "openrouter", likely)
+        data = await self._gateway.post(
+            "/v1/embeddings", {"model": self.model, "input": texts}, model=self.model, charge=charge
+        )
         try:
-            data = await self._gateway.post(
-                "/v1/embeddings", {"model": self.model, "input": texts}, model=self.model
-            )
             vectors = _vectors(data, len(texts))
         except ModelError as error:
             with ledger_scope() as db:

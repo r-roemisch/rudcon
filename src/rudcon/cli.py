@@ -7,11 +7,13 @@ import ipaddress
 import os
 import socket
 import sys
+from pathlib import Path
 
-from rudcon import archive, db, frontend, logs
+from rudcon import archive, backup, db, frontend, logs, runs
 from rudcon.chat import service as chat_service
 from rudcon.config import get_settings
 from rudcon.council import flow as council_flow
+from rudcon.errors import RudconError
 from rudcon.llm import catalogue
 from rudcon.suggest import service as suggest_service
 
@@ -70,10 +72,12 @@ def serve(port: int | None, dev: bool) -> int:
 
     log_path = logs.setup(settings)
     db.migrate()
+    backup.make_if_due()
     archive.index_missing()
     chat_service.recover_interrupted()
     council_flow.recover_interrupted()
     suggest_service.recover_interrupted()
+    runs.forget_finished()
     if not dev and frontend.FRONTEND_DIR.is_dir() and frontend.needs_build():
         try:
             frontend.build()
@@ -118,10 +122,44 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="For working on Rudcon itself: reload on code changes, accept the Vite dev server.",
     )
+    commands.add_parser("backup", help="Back up your data now.")
+    put_back = commands.add_parser(
+        "restore", help="Put a backup back, with Rudcon stopped. What it replaces is kept."
+    )
+    put_back.add_argument("file", help="The backup, a rudcon-….zip file.")
     args = parser.parse_args(argv)
     if args.command == "serve":
         return serve(args.port, args.dev)
+    if args.command == "backup":
+        return back_up()
+    if args.command == "restore":
+        return restore(args.file)
     return 2
+
+
+def back_up() -> int:
+    try:
+        made = backup.make()
+    except RudconError as failure:
+        print(failure.message, file=sys.stderr, flush=True)
+        return 1
+    print(f"Backed up to {made.path.resolve()}", flush=True)
+    return 0
+
+
+def restore(file: str) -> int:
+    settings = get_settings()
+    if not port_free(settings.host, settings.port):
+        print("Stop Rudcon first (Ctrl+C where it runs), then restore.", file=sys.stderr,
+              flush=True)  # fmt: skip
+        return 1
+    try:
+        aside = backup.restore(Path(file))
+    except RudconError as failure:
+        print(failure.message, file=sys.stderr, flush=True)
+        return 1
+    print(f"Restored {file}. The data it replaced is in {aside.resolve()}.", flush=True)
+    return 0
 
 
 def run() -> None:

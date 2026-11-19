@@ -117,6 +117,7 @@ _WORK = (
     ("/start/refresh", "a statistics refresh"),
     ("/connect/", "the YouTube sign-in"),
     ("/documents", "a document being added"),
+    ("/backups", "a backup"),
 )
 
 

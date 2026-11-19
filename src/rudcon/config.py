@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     )
 
     data_dir: Path = Path("data")
+    # Where backups go. Empty means data/backups; a folder your cloud storage copies is safer.
+    backup_dir: Path | None = None
     port: int = Field(8000, ge=1, le=65535)
     # Rudcon listens on this machine only. Anything else is refused at start (rudcon.cli).
     host: str = "127.0.0.1"

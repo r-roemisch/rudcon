@@ -3,6 +3,9 @@
 A Knowledge base takes PDFs, Markdown and text files, web pages, and typed notes, and
 nothing else (docs/SPEC.md, section 16, item 10). Anything that cannot be read raises
 Unreadable with the reason, and nothing is added.
+
+Reading a long text into passages takes a while, so it runs in a worker thread: nothing
+else waits for it, autosave included.
 """
 
 from __future__ import annotations
@@ -97,6 +100,16 @@ def _text_reading(data: bytes, media_type: str, name: str, fallback_title: str) 
     )
 
 
+def _html_reading(html: str, url: str) -> Reading:
+    text = _checked(page_text(html), "the page")
+    return Reading(
+        title=html_title(html) or urlsplit(url).netloc,
+        text=text,
+        drafts=passage_drafts(text),
+        media_type="text/html",
+    )
+
+
 async def read_pdf(data: bytes, name: str) -> Reading:
     if not data.startswith(b"%PDF"):
         raise Unreadable(f"{name} is not a PDF.")
@@ -114,7 +127,7 @@ async def read_pdf(data: bytes, name: str) -> Reading:
     return Reading(
         title=(pdf.title or Path(name).stem)[:300],
         text=text,
-        drafts=page_drafts(pdf.pages, pdf.outline),
+        drafts=await run_in_threadpool(page_drafts, pdf.pages, pdf.outline),
         media_type="application/pdf",
         page_count=len(pdf.pages),
         original=data,
@@ -133,7 +146,7 @@ async def read_file(filename: str, data: bytes) -> Reading:
         raise Unreadable(f"{name} is empty.")
     if media_type == "application/pdf":
         return await read_pdf(data, name)
-    reading = _text_reading(data, media_type, name, Path(name).stem)
+    reading = await run_in_threadpool(_text_reading, data, media_type, name, Path(name).stem)
     reading.original = data
     reading.filename = name
     return reading
@@ -163,16 +176,11 @@ async def read_web_page(url: str, door: FetchDoor) -> Reading:
         # Code hosts serve Markdown files as plain text; the address says what they are.
         if urlsplit(fetched.url).path.lower().endswith((".md", ".markdown")):
             kind = "text/markdown"
-        reading = _text_reading(fetched.body, kind, "the page", _name_from_url(fetched.url, ""))
-    elif media_type in _HTML_TYPES or (not media_type and b"<html" in fetched.body[:2000].lower()):
-        html = fetched.text()
-        text = _checked(page_text(html), "the page")
-        reading = Reading(
-            title=html_title(html) or urlsplit(fetched.url).netloc,
-            text=text,
-            drafts=passage_drafts(text),
-            media_type="text/html",
+        reading = await run_in_threadpool(
+            _text_reading, fetched.body, kind, "the page", _name_from_url(fetched.url, "")
         )
+    elif media_type in _HTML_TYPES or (not media_type and b"<html" in fetched.body[:2000].lower()):
+        reading = await run_in_threadpool(_html_reading, fetched.text(), fetched.url)
     else:
         raise Unreadable(
             f"The address gave {media_type or 'something'} that Rudcon cannot read. It reads "

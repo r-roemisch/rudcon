@@ -16,7 +16,7 @@ from rudcon.errors import RudconError
 from rudcon.llm import language, providers
 from rudcon.llm.catalogue import ModelSpec, load
 from rudcon.llm.embeddings import OpenRouterEmbedder
-from rudcon.llm.openrouter import ModelError
+from rudcon.llm.openrouter import Charge, ModelError
 from rudcon.tables import utcnow
 
 RESULTS_KEY = "model_checks"
@@ -59,13 +59,8 @@ async def _check_decision(spec: ModelSpec) -> str:
         "state": "Rudcon is checking that this Model answers.",
         "questions": {"check": {"type": "noul", "instructions": "Is this text a check message?"}},
     }
-    try:
-        data = await gateway.post("/alpha/decisions", payload, model=spec.id)
-    except ModelError as error:
-        with ledger_scope() as db:
-            spending.record_call(db, task="check", purpose="model check", model=spec.id,
-                                 provider=spec.provider, ok=False, error=error.message)  # fmt: skip
-        raise
+    charge = Charge("check", "model check", spec.provider)
+    data = await gateway.post("/alpha/decisions", payload, model=spec.id, charge=charge)
     usage = data.get("usage") or {}
     cost = usage.get("cost")
     with ledger_scope() as db:

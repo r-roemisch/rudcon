@@ -3,14 +3,18 @@ the rule that a document is never half-added."""
 
 from __future__ import annotations
 
+import asyncio
+import time
 from pathlib import Path
 
+import httpx2 as httpx
 import pytest
 from sqlalchemy import func, select, text
 
 from rudcon import db
 from rudcon.knowledge import index
 from rudcon.llm import embeddings
+from tests.conftest import BASE_URL, OWN_ORIGIN
 from tests.fakes import ConceptEmbedder, FailingEmbedder
 from tests.pdfs import make_pdf
 
@@ -473,3 +477,31 @@ def test_passage_counts_are_listed(client):
     with db.session_scope() as session:
         stored = session.scalar(select(func.count()).select_from(index.Passage))
     assert listed["passages"] == stored > 1
+
+
+# ── Adding a long document ────────────────────────────────────────────────────────────
+
+
+async def test_adding_a_long_document_keeps_the_rest_of_rudcon_answering(app, monkeypatch):
+    real = index.index_passages
+
+    def slow(*args, **kwargs):
+        time.sleep(0.8)  # as long as the passages of a long book take
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(index, "index_passages", slow)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url=BASE_URL,
+                                 headers={"Origin": OWN_ORIGIN}) as client:  # fmt: skip
+        subject = (await client.get("/api/subjects")).json()[0]["id"]
+        note = {"title": "A long note", "text": "Agents read the web. " * 200, "origin": "mine"}
+        started = time.monotonic()
+        adding = asyncio.create_task(
+            client.post(f"/api/subjects/{subject}/documents/note", json=note)
+        )
+        await asyncio.sleep(0.2)  # the note is being stored now
+        health = await client.get("/api/health")
+        answered = time.monotonic() - started
+        added = await adding
+    assert health.status_code == 200 and added.status_code == 201
+    assert answered < 0.6, f"the server answered after {answered:.2f}s, not at once"

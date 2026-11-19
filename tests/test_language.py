@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import httpx2 as httpx
 import pytest
 from sqlalchemy import select
 
 from rudcon import settings_store, spending
 from rudcon.db import session_scope
-from rudcon.llm import language, openrouter, tasks
+from rudcon.llm import catalogue, language, openrouter, tasks
 from rudcon.llm.openrouter import ModelError, NoKey
 from rudcon.tables import ModelCall
 from tests.fakes import FakeOpenRouter, chat_answer
@@ -80,8 +81,6 @@ async def test_no_answer_within_the_limit_says_to_raise_it(router):
 
 
 async def test_a_failed_call_is_counted_without_a_cost(router):
-    import httpx2 as httpx
-
     router(httpx.Response(402, json={"error": {"message": "insufficient credits"}}))
     with pytest.raises(ModelError) as caught:
         await language.complete("chat", MESSAGES, purpose="test")
@@ -89,6 +88,34 @@ async def test_a_failed_call_is_counted_without_a_cost(router):
     [call] = _calls()
     assert call.ok is False
     assert call.cost_usd is None
+
+
+async def test_each_attempt_of_a_call_is_counted(router):
+    fake = router(httpx.Response(503), httpx.ConnectError("no route"), chat_answer(cost=0.0004))
+    assert (await language.complete("chat", MESSAGES, purpose="test")).text == "OK"
+    assert len(fake.requests) == 3
+    assert [(c.ok, c.cost_usd) for c in _calls()] == [(False, None), (False, None), (True, 0.0004)]
+
+
+@pytest.mark.parametrize("cut", [httpx.ReadTimeout("slow"), httpx.RemoteProtocolError("gone")])
+async def test_a_call_that_may_still_be_running_is_not_sent_again(router, cut):
+    fake = router(cut, chat_answer())
+    with pytest.raises(ModelError) as caught:
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert caught.value.retry is True  # the Author may try again
+    assert len(fake.requests) == 1
+    [call] = _calls()
+    # Counted as if it wrote its whole length limit, so the monthly cap holds.
+    assert call.ok is False and "may still be charged" in call.error
+    spec = catalogue.load().models["anthropic/claude-sonnet-5.5"]
+    assert call.cost_usd >= 3000 * spec.price_out / 1_000_000 > 0
+
+
+async def test_a_long_answer_has_three_minutes(router):
+    router(httpx.ReadTimeout("slow"))
+    with pytest.raises(ModelError) as caught:
+        await language.complete("chat", MESSAGES, purpose="test")
+    assert "did not answer within 3 minutes" in caught.value.message
 
 
 async def test_nothing_is_sent_once_the_cap_is_reached(router):

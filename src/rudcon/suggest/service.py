@@ -18,9 +18,9 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, settings_store, tracing
+from rudcon import feedback, lessons, runs, settings_store, tracing
 from rudcon.chat import tools
-from rudcon.chat.service import TOOLS_KEY, checkpoints_file
+from rudcon.chat.service import TOOLS_KEY
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
@@ -28,6 +28,7 @@ from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
 from rudcon.pieces import PROMPTS, json_object
+from rudcon.runs import checkpoints_file
 from rudcon.suggest import agent
 from rudcon.tables import Idea, IdeaLink, Subject, Suggestion, SuggestionRun, utcnow
 
@@ -196,6 +197,7 @@ async def _run(run_id: int, payload) -> None:
             db.flush()
             ids.append(suggestion.id)
     _close(run_id, status="done", trail=trail)
+    await runs.forget(thread)
     if judged:
         from rudcon.judge import service as judge
 

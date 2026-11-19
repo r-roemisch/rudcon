@@ -82,6 +82,14 @@ def ensure_within_cap(db: Session, now: datetime | None = None) -> None:
         )
 
 
+def likely_cost(
+    chars_in: int, tokens_out: int, price_in: float | None, price_out: float | None
+) -> float:
+    """What a call probably costs at most, from its length (about four characters a token)
+    and its answer's length limit: for calls that got no answer but may be charged."""
+    return ((chars_in / 4) * (price_in or 0.0) + tokens_out * (price_out or 0.0)) / 1_000_000
+
+
 def record_call(
     db: Session,
     *,

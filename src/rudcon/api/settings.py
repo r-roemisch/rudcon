@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from rudcon import demo, settings_store, tracing
+from rudcon import backup, demo, settings_store, tracing
 from rudcon.config import PROJECT_ROOT
 from rudcon.db import Database
 from rudcon.errors import RudconError
@@ -74,6 +74,33 @@ def blog_folder(body: Folder, db: Database) -> dict:
         raise RudconError(f"Rudcon may not write into {path}.", code="invalid_input", status=422)
     settings_store.put(db, FOLDER_KEY, str(path))
     return _view(db)
+
+
+def _backups() -> dict:
+    found = backup.all_backups()
+    newest = found[0] if found else None
+    return {
+        "folder": str(backup.folder().resolve()),
+        "count": len(found),
+        "keep": backup.KEEP,
+        "latest": {
+            "name": newest.path.name,
+            "made_at": newest.made_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "size": newest.size,
+        } if newest else None,
+    }  # fmt: skip
+
+
+@router.get("/backups")
+def backups() -> dict:
+    return _backups()
+
+
+@router.post("/backups")
+def back_up_now() -> dict:
+    """Back up the Author's own data now, even in Demo mode."""
+    backup.make()
+    return _backups()
 
 
 @router.put("/demo")

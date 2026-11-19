@@ -173,12 +173,12 @@ async def test_a_provider_that_stays_down_is_tried_three_times(fake):
     assert len(router.requests) == 3
 
 
-async def test_a_timeout_is_retried_then_explained(fake):
+async def test_a_timeout_is_explained_and_not_sent_again(fake):
     router = fake(httpx.ReadTimeout("slow"))
     with pytest.raises(ModelError) as caught:
         await embeddings.get_embedder().embed(["text"], purpose="search")
-    assert caught.value.code == "timeout"
-    assert len(router.requests) == 3
+    assert caught.value.code == "timeout" and "did not send it again" in caught.value.message
+    assert len(router.requests) == 1
 
 
 async def test_an_error_inside_a_successful_answer_is_caught(fake):

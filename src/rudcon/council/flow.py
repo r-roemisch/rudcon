@@ -29,8 +29,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sqlalchemy import select
 
-from rudcon import feedback, running, settings_store, tracing
-from rudcon.chat.service import checkpoints_file
+from rudcon import feedback, running, runs, settings_store, tracing
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -39,6 +38,7 @@ from rudcon.knowledge.service import NotFound
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.pieces import PROMPTS, VOICE_KEY, json_object
+from rudcon.runs import checkpoints_file
 from rudcon.tables import ChatMessage, CoreText, CouncilRound, Idea, utcnow
 
 log = logging.getLogger("rudcon.council")
@@ -414,6 +414,17 @@ async def _run(round_id: int, given, config: dict) -> None:
             await graph.ainvoke(given, config)
 
     await _guarded(round_id, invoke())
+    await _forget_if_done(round_id)
+
+
+async def _forget_if_done(round_id: int) -> None:
+    """A round that is done needs its saved steps no more: a seat or the summary asked
+    again works on the round itself."""
+    with session_scope() as db:
+        found = _round(db, round_id)
+        status, thread = found.status, found.thread
+    if status == "done":
+        await runs.forget(thread)
 
 
 async def _guarded[T](round_id: int, work: Awaitable[T]) -> T:
@@ -506,6 +517,7 @@ async def resume(round_id: int) -> int:
     elif stage == "discussing":
         # Cut off inside the discussion: its own steps skip what is already there.
         await _guarded(round_id, discuss({"round_id": round_id}))
+        await _forget_if_done(round_id)
     elif saved.values and saved.next:
         await _run(round_id, None, config)
     else:

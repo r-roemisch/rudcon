@@ -19,9 +19,8 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, settings_store, tracing
+from rudcon import feedback, lessons, runs, settings_store, tracing
 from rudcon.chat import agent, tools
-from rudcon.config import get_settings
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -29,6 +28,7 @@ from rudcon.knowledge.service import NotFound
 from rudcon.llm import tasks
 from rudcon.llm.catalogue import load
 from rudcon.pieces import VOICE_KEY
+from rudcon.runs import checkpoints_file
 from rudcon.tables import ChatMessage, CoreText, Idea, utcnow
 
 log = logging.getLogger("rudcon.chat")
@@ -36,12 +36,6 @@ log = logging.getLogger("rudcon.chat")
 TOOLS_KEY = "tools:defaults"
 MESSAGE_CHARS = 8000
 INTERRUPTED = "Rudcon stopped while answering. Resume it from where it stopped, or discard it."
-
-
-def checkpoints_file() -> str:
-    path = get_settings().data_dir / "runs.db"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return str(path)
 
 
 @asynccontextmanager
@@ -255,6 +249,7 @@ async def _run(answer_id: int, payload) -> None:
         return
     _close(answer_id, status="done", text=result.get("reply", ""), trail=trail,
            sources=result.get("sources", []), inserts=result.get("inserts", []))  # fmt: skip
+    await runs.forget(thread)
 
 
 def _close(answer_id: int, *, status: str, text: str = "", error: str = "",

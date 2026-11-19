@@ -14,7 +14,7 @@ from rudcon import spending
 from rudcon.db import ledger_scope
 from rudcon.llm import providers
 from rudcon.llm.catalogue import load
-from rudcon.llm.openrouter import ModelError
+from rudcon.llm.openrouter import Charge, ModelError
 
 SEARCH_USD = 0.007
 RESULTS = 5
@@ -48,13 +48,11 @@ async def search(query: str, model_id: str) -> list[dict]:
         "max_tokens": READ_TOKENS_OUT,
         "usage": {"include": True},
     }
-    try:
-        data = await gateway.post("/v1/chat/completions", payload, model=spec.id)
-    except ModelError as error:
-        with ledger_scope() as db:
-            spending.record_call(db, task="web_search", purpose="web search", model=spec.id,
-                                 provider=spec.provider, ok=False, error=error.message)  # fmt: skip
-        raise
+    likely = SEARCH_USD + spending.likely_cost(
+        len(query), READ_TOKENS_OUT, spec.price_in, spec.price_out
+    )
+    charge = Charge("web_search", "web search", spec.provider, likely)
+    data = await gateway.post("/v1/chat/completions", payload, model=spec.id, charge=charge)
     usage = data.get("usage") or {}
     tokens_in = int(usage.get("prompt_tokens") or 0)
     tokens_out = int(usage.get("completion_tokens") or 0)

@@ -30,12 +30,22 @@ Rudcon reads its settings from a file called `.env` in the `rudcon` folder. To c
 |---|---|
 | The database | `data/rudcon.db` |
 | The original files of the Knowledge base | `data/documents` |
-| Saved runs of the chat, the Council and Suggestions | `data/runs.db` |
+| Saved runs of the chat, the Council and Suggestions, until they finish | `data/runs.db` |
+| Backups | `data/backups`, or the folder set as `RUDCON_BACKUP_DIR` |
 | The YouTube sign-in, readable only by you | `data/connections/youtube.json` |
 | Demo mode's sample data | `data/demo` |
 | The log | `data/logs/rudcon.log`, at most four files of 1 MB each |
 
-Neither goes into version control. The log never contains keys or tokens: Rudcon replaces them with `[redacted]` before writing.
+None of it goes into version control. The log never contains keys or tokens: Rudcon replaces them with `[redacted]` before writing.
+
+### Backups
+
+Rudcon backs up your own data once a day, when it starts: the database and the original files of the Knowledge base, in one zip file named after the day and time. It keeps the newest 14. **Settings → Backups** shows the last one and has **Back up now**; `uv run rudcon backup` does the same from a terminal.
+
+- The backups sit in `data/backups`, on the same disk as your data. If that disk fails, they go with it. Set `RUDCON_BACKUP_DIR` in `.env` to a folder your cloud storage copies, such as one in OneDrive or Dropbox.
+- Demo mode's samples are not backed up, and neither is the YouTube sign-in, which is a secret. After putting a backup back, connect YouTube again.
+
+To put a backup back: stop Rudcon with Ctrl+C, then run `uv run rudcon restore data/backups/rudcon-….zip` with the backup's name, and start Rudcon again. Nothing is deleted: what the backup replaces is moved to a folder `data/before-restore-…`, which you can remove once you are sure.
 
 ### When something goes wrong
 
@@ -49,6 +59,8 @@ Neither goes into version control. The log never contains keys or tokens: Rudcon
 | What you wrote here is not saved yet. Leave without saving it? | You are leaving a form you changed but did not save: an Idea, the Voice guide, adaptation rules or the Council's seats. Choose Cancel to stay and save. The Core text and Pieces need no saving: they are kept as you type. |
 | A Model is drafting this Piece already | The draft was asked for on another screen. It appears on its own when it is ready. |
 | Rudcon will not listen on … | `RUDCON_HOST` in `.env` points beyond this machine. Remove that line. |
+| … did not answer within 3 minutes. Rudcon did not send it again | The Model may still be working on it, and OpenRouter may charge for it, so Rudcon does not ask twice on its own. It is counted toward your cap at its likely cost. Try again when you are ready, or choose a faster Model. |
+| Stop Rudcon first, then restore | A backup is put back only while Rudcon is stopped. Press Ctrl+C where it runs. |
 | Rudcon's screens need building, and that needs Node.js | Install Node.js 22, then start Rudcon again. |
 
 Messages from the Knowledge base are listed in its own section below.

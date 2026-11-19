@@ -6,13 +6,14 @@ first and is written to the spending ledger afterwards, failed or not.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from rudcon import spending, tracing
 from rudcon.db import ledger_scope, session_scope
 from rudcon.llm import providers, tasks
 from rudcon.llm.catalogue import ModelSpec
-from rudcon.llm.openrouter import ModelError
+from rudcon.llm.openrouter import Charge, ModelError
 
 Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
 
@@ -26,6 +27,10 @@ class Completion:
     cost_usd: float | None
     # True when the Model stopped at the length limit.
     truncated: bool
+
+
+# A call sent without a length limit that got no answer is counted as if it wrote this much.
+UNSET_LIMIT = 4000
 
 
 async def complete(
@@ -103,19 +108,15 @@ async def call(
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
 
-    def failed(error: ModelError) -> ModelError:
-        with ledger_scope() as db:
-            spending.record_call(
-                db, task=task, purpose=purpose, model=spec.id, provider=spec.provider,
-                ok=False, error=error.message,
-            )  # fmt: skip
-        tracing.record_call(task, purpose, spec.id, messages, "", 0, 0, None, error.message)
-        return error
-
+    likely = spending.likely_cost(
+        len(json.dumps(messages)), max_tokens or UNSET_LIMIT, spec.price_in, spec.price_out
+    )
+    charge = Charge(task, purpose, spec.provider, likely)
     try:
-        data = await gateway.post("/v1/chat/completions", payload, model=spec.id)
+        data = await gateway.post("/v1/chat/completions", payload, model=spec.id, charge=charge)
     except ModelError as error:
-        raise failed(error) from None
+        tracing.record_call(task, purpose, spec.id, messages, "", 0, 0, None, error.message)
+        raise
 
     choices = data.get("choices") or []
     choice = choices[0] if choices and isinstance(choices[0], dict) else {}

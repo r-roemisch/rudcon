@@ -10,7 +10,15 @@ import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } 
 import { readToolDefaults, saveToolDefaults } from "../chat";
 import { addCriterion, readCriteria, removeCriterion } from "../judge";
 import { SETTINGS } from "../screens";
-import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings, switchDemoMode } from "../settings";
+import {
+  backUpNow,
+  readBackups,
+  readSettings,
+  saveBlogFolder,
+  saveVoiceGuide,
+  type Settings,
+  switchDemoMode,
+} from "../settings";
 import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 
@@ -54,6 +62,7 @@ export function SettingsPage() {
           <ToolsSection />
           <LessonsSection />
           <DemoMode on={settings.state.data.demo} />
+          <BackupsSection />
           <section className="section" id="tracing" aria-labelledby="tracing-heading">
             <h2 id="tracing-heading" className="section-title">
               Tracing
@@ -421,6 +430,57 @@ function DemoMode({ on }: { on: boolean }) {
         <button type="button" className={on ? "button" : "button button-quiet"} disabled={busy} onClick={() => void flip()}>
           {busy ? "Switching…" : on ? "Switch Demo mode off" : "Switch Demo mode on"}
         </button>
+      </div>
+      {error ? <ErrorNotice error={error} /> : null}
+    </section>
+  );
+}
+
+function BackupsSection() {
+  const backups = useLoad(readBackups, []);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const now = async () => {
+    setBusy(true);
+    setDone(false);
+    setError(null);
+    try {
+      await backUpNow();
+      setDone(true);
+      backups.reload();
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const data = backups.state.status === "ready" ? backups.state.data : null;
+  return (
+    <section className="section" id="backups" aria-labelledby="backups-heading">
+      <h2 id="backups-heading" className="section-title">
+        Backups
+      </h2>
+      {backups.state.status === "failed" ? <ErrorNotice error={backups.state.error} onRetry={backups.reload} /> : null}
+      {data ? (
+        <>
+          <p className="section-lead">
+            Rudcon backs up your own data once a day when it starts: the database and the files in your Knowledge
+            bases, never Demo mode&rsquo;s samples. It keeps the newest {data.keep}, in <code>{data.folder}</code>. The
+            user guide says how to put one back.
+          </p>
+          <p>
+            {data.latest
+              ? `Last backup: ${new Date(data.latest.made_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}, ${(data.latest.size / 1_000_000).toFixed(1)} MB.`
+              : "No backup yet."}
+          </p>
+        </>
+      ) : null}
+      <div className="form-actions">
+        <button type="button" className="button button-quiet" disabled={busy} onClick={() => void now()}>
+          {busy ? "Backing up…" : "Back up now"}
+        </button>
+        {done ? <span className="save-state save-saved">Backed up</span> : null}
       </div>
       {error ? <ErrorNotice error={error} /> : null}
     </section>

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from sqlalchemy import Integer, cast, func, select, text
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from rudcon.channels import find_format
 from rudcon.config import get_settings
@@ -96,6 +97,14 @@ async def add_document(
 ) -> tuple[int, Meaning]:
     """Add what was read to a Subject's Knowledge base. Returns the document's id and
     whether it can be found by meaning yet."""
+    # Storing a long document's passages takes a while: in a worker thread, so that nothing
+    # else waits for it.
+    document_id = await run_in_threadpool(_store, subject_id, reading, kind, origin)
+    log.info("added document %d to subject %d (%s)", document_id, subject_id, kind)
+    return document_id, await make_searchable([document_id])
+
+
+def _store(subject_id: int, reading: Reading, kind: str, origin: str) -> int:
     documents_dir = get_settings().documents_dir
     written: Path | None = None
     try:
@@ -149,8 +158,7 @@ async def add_document(
         if written is not None:
             written.unlink(missing_ok=True)
         raise
-    log.info("added document %d to subject %d (%s)", document_id, subject_id, kind)
-    return document_id, await make_searchable([document_id])
+    return document_id
 
 
 async def embed_passages(
@@ -169,16 +177,7 @@ async def embed_passages(
     if embedder is None:
         return reason
 
-    with session_scope() as db:
-        state = index.vector_state(db)
-        if state and state.get("model") != embedder.model:
-            # Vectors of two Models cannot be compared: the meaning index starts again, and
-            # every passage waits to be made searchable with the new Model.
-            log.info(
-                "the embedding Model is now %s; the meaning index starts again", embedder.model
-            )
-            index.reset_vectors(db)
-        rows = pick(db)
+    rows = await run_in_threadpool(_to_embed, embedder.model, pick)
     for start in range(0, len(rows), BATCH):
         batch = rows[start : start + BATCH]
         inputs = [index.embedding_input(text_, heading) for _id, text_, heading in batch]
@@ -189,9 +188,24 @@ async def embed_passages(
         except Exception:
             log.exception("making passages searchable by meaning failed")
             return "Search by meaning failed unexpectedly. The details are in Rudcon's log."
-        with session_scope() as db:
-            index.store_vectors(db, embedder.model, batch, vectors)
+        await run_in_threadpool(_store_vectors, embedder.model, batch, vectors)
     return ""
+
+
+def _to_embed(model: str, pick: Callable[[Session], list[tuple[int, str, str]]]) -> list:
+    with session_scope() as db:
+        state = index.vector_state(db)
+        if state and state.get("model") != model:
+            # Vectors of two Models cannot be compared: the meaning index starts again, and
+            # every passage waits to be made searchable with the new Model.
+            log.info("the embedding Model is now %s; the meaning index starts again", model)
+            index.reset_vectors(db)
+        return pick(db)
+
+
+def _store_vectors(model: str, batch: list, vectors: list[list[float]]) -> None:
+    with session_scope() as db:
+        index.store_vectors(db, model, batch, vectors)
 
 
 async def make_searchable(document_ids: list[int]) -> Meaning:

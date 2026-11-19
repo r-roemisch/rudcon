@@ -17,12 +17,13 @@ Every call checks the monthly cap first and is written to the spending ledger af
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from rudcon import spending
 from rudcon.db import ledger_scope, session_scope
 from rudcon.llm import providers, tasks
-from rudcon.llm.openrouter import ModelError
+from rudcon.llm.openrouter import Charge, ModelError
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,13 +44,9 @@ async def decide(task: str, state, questions: dict[str, dict], *, purpose: str) 
         spending.ensure_within_cap(db)
     gateway = providers.gateway(spec, what=f"The Judge ({spec.name})")
     payload = {"model": spec.id, "state": state, "questions": questions}
-    try:
-        data = await gateway.post("/alpha/decisions", payload, model=spec.id)
-    except ModelError as error:
-        with ledger_scope() as db:
-            spending.record_call(db, task=task, purpose=purpose, model=spec.id,
-                                 provider=spec.provider, ok=False, error=error.message)  # fmt: skip
-        raise
+    likely = spending.likely_cost(len(json.dumps(payload)), 0, spec.price_in, None)
+    charge = Charge(task, purpose, spec.provider, likely)
+    data = await gateway.post("/alpha/decisions", payload, model=spec.id, charge=charge)
     usage = data.get("usage") or {}
     cost = usage.get("cost")
     answers = data.get("answers")

@@ -20,3 +20,15 @@ export const saveBlogFolder = (path: string) =>
 
 export const switchDemoMode = (on: boolean) =>
   api<{ demo: boolean }>("/api/settings/demo", { method: "PUT", body: { on } });
+
+// Backups of the Author's own data: where they go, and the newest.
+export interface Backups {
+  folder: string;
+  count: number;
+  keep: number;
+  latest: { name: string; made_at: string; size: number } | null;
+}
+
+export const readBackups = () => api<Backups>("/api/settings/backups");
+
+export const backUpNow = () => api<Backups>("/api/settings/backups", { method: "POST" });
