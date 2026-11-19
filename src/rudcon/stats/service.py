@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+from rudcon import running
 from rudcon.config import get_settings
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -59,6 +60,12 @@ async def refresh(channel: str) -> None:
     """Read a Channel's numbers now. Raises the platform's error after recording it."""
     _no_reading_in_demo()
     lock = _running.setdefault(channel, asyncio.Lock())
+    # Counted as running work: Demo mode is not switched under a refresh writing its numbers.
+    with running.job("statistics refresh", channel):
+        await _refresh(channel, lock)
+
+
+async def _refresh(channel: str, lock: asyncio.Lock) -> None:
     async with lock:
         try:
             reading = await _read(channel)

@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 
-from rudcon import archive, db, settings_store
+from rudcon import archive, db, running, settings_store
 from rudcon.channels import find_format
 from rudcon.config import get_settings
 from rudcon.knowledge import index
@@ -57,17 +57,20 @@ def is_on() -> bool:
 
 
 def switch(on: bool) -> None:
-    """Switch Demo mode on or off. The Author's own data is never touched."""
-    settings = get_settings()
-    if on:
-        settings.demo_dir.mkdir(parents=True, exist_ok=True)
-        settings.demo_flag.touch()
-    else:
-        settings.demo_flag.unlink(missing_ok=True)
-    db.reset()
-    db.migrate()
-    if on:
-        _build_if_needed()
+    """Switch Demo mode on or off. The Author's own data is never touched. Waits for no
+    work: while anything runs, such as a draft or a chat answer, switching is refused, and
+    nothing starts while it switches, so no work writes into the other database."""
+    with running.alone("Switching Demo mode"):
+        settings = get_settings()
+        if on:
+            settings.demo_dir.mkdir(parents=True, exist_ok=True)
+            settings.demo_flag.touch()
+        else:
+            settings.demo_flag.unlink(missing_ok=True)
+        db.reset()
+        db.migrate()
+        if on:
+            _build_if_needed()
     log.info("Demo mode switched %s", "on" if on else "off")
 
 

@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import text
 
-from rudcon import demo
+from rudcon import demo, pieces, running
 from rudcon.config import get_settings
 from rudcon.db import ledger_scope, session_scope
 from rudcon.stats import service, store
@@ -182,3 +182,40 @@ def test_the_samples_are_built_once_and_anew_when_they_change(client, monkeypatc
         i["title"] for i in client.get("/api/ideas", params={"status": "open"}).json()["ideas"]
     ]
     assert "Added during the demo" not in titles and len(titles) == 8
+
+
+def test_demo_mode_is_switched_only_when_no_work_runs(client, model):
+    model()
+    piece = _sent(client, _finished(client), ("x", "x_post"))[-1]
+    # As if a Piece were being drafted for the Author's own data.
+    with running.job("draft", piece["id"]):
+        refused = client.put("/api/settings/demo", json={"on": True})
+        assert refused.status_code == 409
+        message = refused.json()["error"]["message"]
+        assert message == ("Switching Demo mode has to wait until Rudcon has finished a Piece "
+                           "being drafted.")  # fmt: skip
+        assert get_settings().demo_on is False
+    assert client.put("/api/settings/demo", json={"on": True}).json() == {"demo": True}
+
+
+def test_a_request_that_writes_counts_as_running_work(client, model, monkeypatch):
+    model()
+    piece = _sent(client, _finished(client), ("x", "x_post"))[-1]
+    seen = []
+
+    async def draft(piece_id, note=""):
+        seen.extend(running.what_runs())
+
+    monkeypatch.setattr(pieces, "draft", draft)
+    client.post(f"/api/pieces/{piece['id']}/draft", json={})
+    assert seen == ["a Piece being drafted"]
+    assert running.what_runs() == []
+
+
+def test_no_request_is_let_in_while_demo_mode_is_switched(client):
+    with running.alone("Switching Demo mode"):
+        for refused in (client.post("/api/ideas", json={"title": "Now"}),
+                        client.get("/api/ideas")):  # fmt: skip
+            assert refused.status_code == 503
+            assert refused.json()["error"]["code"] == "switching"
+    assert client.get("/api/ideas").status_code == 200
