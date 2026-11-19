@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
 import { SharpenPanel, SuggestPanel } from "../components/SuggestPanel";
 import { PlannedSteps } from "../components/PlannedSteps";
@@ -19,6 +20,7 @@ import {
 } from "../ideas";
 import { addedOn, listSubjects, safeHref, sourceLabel, type Subject } from "../knowledge";
 import { IDEAS } from "../screens";
+import { mayDropUnsaved, useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 import { startCoreText } from "../workshop";
 
@@ -111,6 +113,7 @@ export function IdeasPage() {
         </div>
 
         {ideas.state.status === "failed" ? <ErrorNotice error={ideas.state.error} onRetry={ideas.reload} /> : null}
+        {ideas.state.status === "ready" ? <ReloadFailed error={ideas.state.reloadError} onRetry={ideas.reload} /> : null}
         {ideas.state.status === "ready" ? (
           <IdeaList
             ideas={ideas.state.data.ideas}
@@ -245,7 +248,7 @@ function IdeaList({
           subjects={subjects}
           subjectName={idea.subject_id === null ? "" : names.get(idea.subject_id) ?? ""}
           open={openId === idea.id}
-          onToggle={() => setOpenId(openId === idea.id ? null : idea.id)}
+          onToggle={() => mayDropUnsaved() && setOpenId(openId === idea.id ? null : idea.id)}
           onChanged={() => {
             setOpenId(null);
             onChanged();
@@ -310,6 +313,18 @@ function IdeaEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
+  const edited =
+    title !== idea.title ||
+    note !== idea.note ||
+    subjectId !== idea.subject_id ||
+    JSON.stringify(links) !== JSON.stringify(idea.links);
+  const release = useLeaveGuard(edited || newLink.trim() !== "");
+  // Moving the Idea on (to the Workshop, closed, discarded) keeps what was typed here first.
+  const keepEdits = async () => {
+    if (edited) {
+      await changeIdea(idea.id, { title, note, subject_id: subjectId, links });
+    }
+  };
 
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -327,7 +342,9 @@ function IdeaEditor({
     setBusy(true);
     setError(null);
     try {
+      await keepEdits();
       await startCoreText(idea.id);
+      release();
       navigate(`/workshop/${idea.id}`);
     } catch (caught) {
       setError(asApiError(caught));
@@ -354,7 +371,11 @@ function IdeaEditor({
     void act(() => changeIdea(idea.id, { title, note, subject_id: subjectId, links }));
   };
 
-  const move = (status: IdeaStatus) => act(() => changeIdea(idea.id, { status }));
+  const move = (status: IdeaStatus) =>
+    act(async () => {
+      await keepEdits();
+      await changeIdea(idea.id, { status });
+    });
 
   return (
     <div className="idea-editor">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
+import { LeaveGuard } from "../useLeaveGuard";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { ServerStatus } from "./ServerStatus";
 import { Sidebar } from "./Sidebar";
@@ -26,6 +27,7 @@ export function Shell() {
 
   return (
     <div className="shell" data-menu={menuOpen ? "open" : "closed"}>
+      <LeaveGuard />
       <a className="skip-link" href="#screen">
         Skip to the screen
       </a>

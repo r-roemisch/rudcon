@@ -489,6 +489,14 @@ a {
   margin-top: 0.8rem;
 }
 
+.reload-failed > p {
+  margin: 0 0 0.35rem;
+}
+
+.reload-failed .notice {
+  margin-bottom: 1.5rem;
+}
+
 .notice-done {
   border-left: 4px solid var(--done);
   background: var(--done-bg);

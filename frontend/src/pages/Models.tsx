@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { CouncilSeats } from "../components/CouncilSeats";
 import { ThumbsByModel } from "../components/ThumbsByModel";
 import { PlannedSteps } from "../components/PlannedSteps";
@@ -34,6 +35,7 @@ export function ModelsPage() {
       <p className="purpose">{MODELS.purpose}</p>
       {page.state.status === "failed" ? <ErrorNotice error={page.state.error} onRetry={page.reload} /> : null}
       {page.state.status === "loading" ? <p className="quiet">Loading…</p> : null}
+      {page.state.status === "ready" ? <ReloadFailed error={page.state.reloadError} onRetry={page.reload} /> : null}
       {page.state.status === "ready" ? <ModelsBody data={page.state.data} reload={page.reload} /> : null}
       <CouncilSeats />
       <ThumbsByModel />

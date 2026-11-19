@@ -70,6 +70,22 @@ After phase B the whole route from Idea to Archive works by hand and with adapti
 | 18 | Built and committed on 19 November 2026. Not tried against a Langfuse project: the Author has no Langfuse keys in `.env`. | 374 backend tests, 4 of them for tracing with Langfuse 5.2 writing into memory: off without keys, a chat turn traced as its LangGraph run with its nodes and its Model call as a generation, adapting not traced, and a tracing failure leaving the answer intact |
 | 19 | Done and committed on 19 November 2026, except the ChatGPT critique, which is the Author's to run: its prompt is ready in docs/critique.md. | The README rewritten; the user guide brought up to the finished tool, with nine walk-throughs checked against the screens; ADR 0003 on Demo mode's database; the course requirements (spec 13) and the to-verify list (spec 15) passed over; 374 backend tests, lint, type check and build |
 
+### After the build: fixing what the review found
+
+A review of the finished tool listed 37 possible improvements; the first 15 were bugs. They were fixed in seven commits, called Fix A1 to A7 (the first group of fixes; not this plan's phase A), each with tests written to fail first. Decisions taken while fixing are spec 16, items 106 to 113.
+
+| Fix | What changed | Checked |
+|---|---|---|
+| A1 | X's follower change survives later refreshes; a web page wrapped in a form or header is read; the Models page accepts a length of 4000 and a cap with cents | 4 new tests; the two fields in headless Chromium |
+| A2 | The chat and Suggestion runs keep the Models page's length limit; a seat whose Model left the catalogue is empty and says why | 4 new tests |
+| A3 | A Piece is drafted once at a time and other screens show it; a Council round that breaks waits to be resumed; a failed summary can be asked for again; panels follow work still running after a reload | 4 new tests, each seen failing without the fix; in headless Chromium with real Models: a draft asked for elsewhere shown and arriving on the Channel page by itself, a Council round followed after a reload |
+| A4 | Demo mode switches only when no work runs, and lets nothing in while it switches | 3 new tests; refused in the running app while a real draft ran |
+| A5 | Verdicts go with what they judged; Feedback on something removed is kept but marked, so a new record with the same number starts clean (migration 0013) | 2 new tests, seen failing without the fix |
+| A6 | Insert never replaces text; the selected passage goes with a chat message only when ticked; the chat no longer moves the page below the wide layout | in headless Chromium |
+| A7 | A failed reload keeps the screen; the start page can be tried again; forms with unsaved text ask before they are left; five removals ask first | in headless Chromium: 16 checks, no browser errors |
+
+All 391 backend tests, lint, type check and build pass after A7. The browser checks with real Models cost $0.014.
+
 ## What the Author needs to have ready
 
 | Before step | What | Why |

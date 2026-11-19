@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { type ApiError, asApiError } from "../api";
 import { type ArchivedPiece, type ArchiveGroup, makeArchiveSearchable, readArchive } from "../archive";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { safeHref } from "../knowledge";
@@ -58,9 +59,11 @@ export function ArchivePage() {
     body = <p className="quiet">Loading…</p>;
   } else {
     const { groups, counts, search } = archive.state.data;
+    const stale = <ReloadFailed error={archive.state.reloadError} onRetry={archive.reload} />;
     const channelName = CHANNELS.find((c) => c.channel === channel)?.name;
     body = (
       <>
+        {stale}
         {counts.all > 0 ? (
           <fieldset className="segmented archive-filter">
             <legend className="visually-hidden">Which Channel to show</legend>

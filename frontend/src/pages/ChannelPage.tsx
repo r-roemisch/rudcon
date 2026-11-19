@@ -3,7 +3,9 @@ import { Link, useLocation } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ChannelStats } from "../components/ChannelStats";
+import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { ScreenTitle } from "../components/ScreenTitle";
@@ -34,6 +36,7 @@ import {
 } from "../pieces";
 import type { Screen } from "../screens";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
+import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
 
@@ -73,6 +76,7 @@ export function ChannelPage({ screen }: { screen: Screen }) {
     const formats = new Map(data.formats.map((format) => [format.key, format]));
     body = (
       <>
+        <ReloadFailed error={page.state.reloadError} onRetry={page.reload} />
         <ChannelStats channel={key} />
 
         {data.voice_guide_set ? null : (
@@ -944,6 +948,7 @@ function RulesEditor({ channel, format }: { channel: string; format: Format }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const changed = rules.trim() !== saved;
+  useLeaveGuard(changed);
   const isDefault = saved === format.default_rules;
 
   const run = async (work: () => Promise<string>) => {
@@ -1000,19 +1005,18 @@ function RulesEditor({ channel, format }: { channel: string; format: Format }) {
           {isDefault && !changed ? (
             <span className="hint">Rudcon's default</span>
           ) : (
-            <button
-              type="button"
-              className="button button-small button-quiet"
+            <ConfirmButton
+              label="Go back to Rudcon's default"
+              question="Replace your rules with Rudcon's default? Yours are not kept."
+              confirm="Replace them"
               disabled={busy}
-              onClick={() =>
+              onConfirm={() =>
                 void run(async () => {
                   await resetRules(channel, format.key);
                   return format.default_rules;
                 })
               }
-            >
-              Go back to Rudcon's default
-            </button>
+            />
           )}
         </div>
         {error ? <ErrorNotice error={error} /> : null}

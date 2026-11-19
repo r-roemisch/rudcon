@@ -4,7 +4,9 @@ import { Link, useParams } from "react-router";
 import { type ApiError, asApiError } from "../api";
 import { ChatPanel } from "../components/ChatPanel";
 import { CouncilPanel } from "../components/CouncilPanel";
+import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
 import { PlannedSteps } from "../components/PlannedSteps";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
@@ -49,7 +51,12 @@ export function CoreTextPage() {
   if (detail.state.status === "loading") {
     return <p className="quiet">Loading…</p>;
   }
-  return <Workbench key={id} data={detail.state.data} onChanged={detail.reload} />;
+  return (
+    <>
+      <ReloadFailed error={detail.state.reloadError} onRetry={detail.reload} />
+      <Workbench key={id} data={detail.state.data} onChanged={detail.reload} />
+    </>
+  );
 }
 
 function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void }) {
@@ -508,14 +515,13 @@ function PiecesList({
                 </Link>
               ) : null}
               {piece.status === "draft" && !inLine ? (
-                <button
-                  type="button"
-                  className="button button-small button-quiet"
+                <ConfirmButton
+                  label="Withdraw"
+                  question={piece.drafted ? "Withdraw it? Its draft is deleted." : "Withdraw it?"}
+                  confirm="Withdraw it"
                   disabled={busyId === piece.id}
-                  onClick={() => void withdraw(piece.id)}
-                >
-                  Withdraw
-                </button>
+                  onConfirm={() => void withdraw(piece.id)}
+                />
               ) : null}
             </li>
           );

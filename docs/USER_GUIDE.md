@@ -45,6 +45,9 @@ Neither goes into version control. The log never contains keys or tokens: Rudcon
 | Rudcon's server is not answering | The terminal running Rudcon was closed, or Rudcon was stopped. Start it again, then press Try again on the screen. |
 | Something went wrong inside Rudcon | A failure nobody foresaw. The message names the log file; the details are at its end. |
 | This screen failed to show | A screen broke in the browser. Press Show the screen again. The error was also sent to Rudcon's log. |
+| What is shown here may be out of date | Rudcon could not load the screen again after a change, so it shows what it had. Your work on the screen is kept; press Try again. |
+| What you wrote here is not saved yet. Leave without saving it? | You are leaving a form you changed but did not save: an Idea, the Voice guide, adaptation rules or the Council's seats. Choose Cancel to stay and save. The Core text and Pieces need no saving: they are kept as you type. |
+| A Model is drafting this Piece already | The draft was asked for on another screen. It appears on its own when it is ready. |
 | Rudcon will not listen on … | `RUDCON_HOST` in `.env` points beyond this machine. Remove that line. |
 | Rudcon's screens need building, and that needs Node.js | Install Node.js 22, then start Rudcon again. |
 
@@ -98,7 +101,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 2. Tick the seats that should answer. The estimate shows the cost; tick **Strong Models** if the question deserves them.
 3. Press **Ask the Council**. The opinions appear side by side.
 4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages.
-5. Press **Insert** under a proposal to put it into the Core text at your cursor.
+5. Press **Insert** under a proposal to put it into the Core text at your cursor, or after the passage you last selected.
 
 ### 5. Finishing a Core text and sending it to Channels
 
@@ -266,7 +269,7 @@ The list shows your **Open**, **Closed** or **Discarded** Ideas, newest first, e
 
 Click an Idea to open it. There you can:
 
-- change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**;
+- change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**. **Write the Core text**, **Close the Idea** and **Discard** save your changes first; opening another Idea asks before dropping them;
 - **Close the Idea** when nothing more will come of it. A closed Idea can be reopened;
 - **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting.
 
@@ -444,6 +447,7 @@ Opening the start page reads YouTube's numbers again when they are more than an 
 Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and about three months of numbers on YouTube and X.
 
 - While it is on, a striped band at the top of every screen says so.
+- It switches only when nothing is running: while a draft, a chat answer or a Council round is being written, the switch says what it waits for. Try again once it is done.
 - The sample data lives in a database of its own, in `data/demo`. Your own data is not touched, and it is all back as it was when you switch Demo mode off.
 - What you change in Demo mode stays in the sample data until you switch it on again.
 - Models work on the sample data if your key is set, and what they cost counts toward your real monthly cap.
@@ -493,13 +497,14 @@ Beside the Core text in the Content Workshop (below it on a narrow window) is th
 - **The Model** at the top is used for your next message; pick another for any message. The default is set on the Models page.
 - **The Tools** below it are switched on or off for your next message: **Knowledge base** (your Subject's documents and your published texts), **Archive**, **Channel statistics**, **Ideas** and **Web search**. The defaults are in **Settings → Tools**; Web search is off by default.
 - **Outline**, **Critique** and **Tighten selection** post a ready-made request. For Tighten selection, select a passage in the Core text first.
+- While a passage is selected in the Core text, **Send with the passage selected** appears above the message box, showing the passage. Tick it to send the passage with your message; it is never sent otherwise, so a passage selected long ago cannot steer an unrelated question.
 - **Ctrl+Enter** sends a message.
 
 ### What comes back
 
 - Under the Model's name, a line says what it looked up: "Searched the Knowledge base for …".
 - Passages it relied on are listed at the end, numbered as it cites them: P1 for your Knowledge base and Archive, W1 for the web. Each opens its document, its place in the Archive, or the web page.
-- Wording it proposes comes with **Insert**. The chat never changes the Core text itself: Insert puts the passage where your cursor is, replaces your selection if you made one, or adds it at the end. Your text is then saved as usual.
+- Wording it proposes comes with **Insert**. The chat never changes the Core text itself: Insert puts the passage where your cursor is, or after the passage you selected, never in its place; with neither, it adds it at the end. Your text is then saved as usual.
 
 ### Web search waits for you
 
@@ -522,13 +527,13 @@ Under the Core text in the Content Workshop is **The Council**: several Models, 
 3. **Let them discuss** (optional): each member reads all the answers and says where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text.
 4. A follow-up question starts another round; the members know the summary of the round before.
 
-A member that fails shows why, with **Ask … again**; the others stand. A round cut off by a restart offers **Resume** or **Discard**.
+A member that fails shows why, with **Ask … again**; the others stand. A summary that fails offers **Ask the chair again**. A round cut off by a restart, or one that stopped with an error, offers **Resume** or **Discard**. A round still answering when you reload the page says so and shows the answers when they are in.
 
 The members use no Tools. They read the Idea, the Core text, your Voice guide, and what the chat already holds, including the passages it found.
 
 ### The seats
 
-On the **Models** page, under **The Council's seats**: up to six seats, each a Model and a stance with its one sentence. One seat is the chair. Four come filled, one per maker: **The Reader** (Claude Haiku 5.5, the chair), **The Skeptic** (GPT-6 Luna), **The Spark** (Gemini 3.1 Flash Lite) and **The Editor** (DeepSeek V4.1 Flash). Two start empty. Change any of them and **Save the seats**.
+On the **Models** page, under **The Council's seats**: up to six seats, each a Model and a stance with its one sentence. One seat is the chair. Four come filled, one per maker: **The Reader** (Claude Haiku 5.5, the chair), **The Skeptic** (GPT-6 Luna), **The Spark** (Gemini 3.1 Flash Lite) and **The Editor** (DeepSeek V4.1 Flash). Two start empty. Change any of them and **Save the seats**. If a seat's Model is taken out of `models.toml`, the seat shows as empty with the reason, keeps its stance, and waits for another Model.
 
 ### Small or strong Models
 

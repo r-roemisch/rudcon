@@ -16,9 +16,10 @@ import {
   type Said,
   usd,
 } from "../council";
-import { Words } from "./ChatPanel";
-import { ErrorNotice } from "./ErrorNotice";
 import { usePoll } from "../usePoll";
+import { Words } from "./ChatPanel";
+import { ConfirmButton } from "./ConfirmButton";
+import { ErrorNotice } from "./ErrorNotice";
 import { Thumbs } from "./Thumbs";
 
 // The Council in the Content Workshop (docs/SPEC.md, section 6.5): ask a question, see each
@@ -241,9 +242,13 @@ function RoundView({
             <button type="button" className="button button-small" onClick={() => onAct("resume", () => resumeRound(round.id))}>
               Resume
             </button>
-            <button type="button" className="button button-small button-quiet" onClick={() => onAct("discard", () => discardRound(round.id))}>
-              Discard
-            </button>
+            <ConfirmButton
+              label="Discard"
+              question="Discard this round? What the members said is deleted."
+              confirm="Discard it"
+              disabled={busy !== null}
+              onConfirm={() => onAct("discard", () => discardRound(round.id))}
+            />
           </div>
         </div>
       ) : null}
@@ -336,9 +341,16 @@ function RoundView({
         </div>
       ) : null}
       {round.status === "done" || round.status === "ready" ? (
-        <button type="button" className="link-button council-discard" disabled={busy !== null} onClick={() => onAct("discard", () => discardRound(round.id))}>
-          Remove this round
-        </button>
+        <span className="council-discard">
+          <ConfirmButton
+            label="Remove this round"
+            className="link-button"
+            question="Remove this round? What the members said is deleted."
+            confirm="Remove it"
+            disabled={busy !== null}
+            onConfirm={() => onAct("discard", () => discardRound(round.id))}
+          />
+        </span>
       ) : null}
     </article>
   );

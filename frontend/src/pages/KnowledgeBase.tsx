@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, useParams } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { ReloadFailed } from "../components/ReloadFailed";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { Snippet } from "../components/Snippet";
 import { WhoseText } from "../components/WhoseText";
@@ -139,6 +140,9 @@ function SubjectKnowledge({
         {addOpen ? <AddPanel subject={subject} onAdded={refresh} /> : null}
         {documents.state.status === "failed" ? (
           <ErrorNotice error={documents.state.error} onRetry={documents.reload} />
+        ) : null}
+        {documents.state.status === "ready" ? (
+          <ReloadFailed error={documents.state.reloadError} onRetry={documents.reload} />
         ) : null}
         {documents.state.status === "ready" ? (
           <DocumentTable

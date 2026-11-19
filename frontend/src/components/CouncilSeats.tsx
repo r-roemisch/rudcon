@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { type ApiError, asApiError } from "../api";
 import { readSeats, saveSeats, type Seat, type SeatsPage } from "../council";
+import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 import { ErrorNotice } from "./ErrorNotice";
 
@@ -24,6 +25,7 @@ function SeatsForm({ page, onSaved }: { page: SeatsPage; onSaved: () => void }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState(false);
+  useLeaveGuard(JSON.stringify(seats) !== JSON.stringify(page.seats));
   const change = (seat: number, patch: Partial<Seat>) => {
     setSaved(false);
     setSeats(seats.map((s) => (s.seat === seat ? { ...s, ...patch } : patch.chair ? { ...s, chair: false } : s)));

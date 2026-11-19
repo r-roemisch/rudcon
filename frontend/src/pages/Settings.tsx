@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
+import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonsSection } from "../components/LessonsSection";
 import { PlannedSteps } from "../components/PlannedSteps";
@@ -11,6 +12,7 @@ import { readToolDefaults, saveToolDefaults } from "../chat";
 import { addCriterion, readCriteria, removeCriterion } from "../judge";
 import { SETTINGS } from "../screens";
 import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings, switchDemoMode } from "../settings";
+import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 
 export function SettingsPage() {
@@ -271,6 +273,7 @@ function VoiceGuide({ initial }: { initial: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const changed = text.trim() !== saved;
+  useLeaveGuard(changed);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -479,14 +482,13 @@ function CriteriaSection() {
                             ))}
                           </ol>
                           {criterion.own ? (
-                            <button
-                              type="button"
-                              className="button button-small button-quiet"
+                            <ConfirmButton
+                              label={`Remove ${criterion.name}`}
+                              question={`Remove ${criterion.name}? Rudcon stops judging by it.`}
+                              confirm="Remove it"
                               disabled={busy}
-                              onClick={() => void run(() => removeCriterion(criterion.key))}
-                            >
-                              Remove {criterion.name}
-                            </button>
+                              onConfirm={() => void run(() => removeCriterion(criterion.key))}
+                            />
                           ) : null}
                         </details>
                       </li>

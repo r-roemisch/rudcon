@@ -18,9 +18,11 @@ export function StartPage() {
   const [data, setData] = useState<StartPageData | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reading, setReading] = useState<"opening" | "asked" | null>("opening");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
+    setReading("opening");
     readStart().then(
       (loaded) => current && setData(loaded),
       (caught: unknown) => current && setError(asApiError(caught)),
@@ -33,7 +35,12 @@ export function StartPage() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const tryAgain = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   const refreshAll = async () => {
     setReading("asked");
@@ -52,7 +59,7 @@ export function StartPage() {
     <article className="start-page">
       <ScreenTitle screen={START} />
       <p className="purpose">{START.purpose}</p>
-      {error ? <ErrorNotice error={error} /> : null}
+      {error ? <ErrorNotice error={error} onRetry={tryAgain} /> : null}
       {data === null ? (
         error ? null : <p className="quiet">Loading…</p>
       ) : (

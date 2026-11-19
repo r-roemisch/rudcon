@@ -13,6 +13,7 @@ import {
   switchLesson,
 } from "../lessons";
 import { useLoad } from "../useLoad";
+import { ConfirmButton } from "./ConfirmButton";
 import { ErrorNotice } from "./ErrorNotice";
 
 // Lessons in Settings (docs/SPEC.md, section 6.8): Feedback reviewed into short rules that
@@ -144,9 +145,13 @@ function LessonRow({
             Switch on
           </button>
         )}
-        <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => onSwitch("discarded")}>
-          Delete
-        </button>
+        <ConfirmButton
+          label="Delete"
+          question="Delete this Lesson? It is not proposed again."
+          confirm="Delete it"
+          disabled={busy}
+          onConfirm={() => onSwitch("discarded")}
+        />
       </div>
     </li>
   );
