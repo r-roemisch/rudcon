@@ -7,7 +7,7 @@ import { PlannedSteps } from "../components/PlannedSteps";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
 import { SETTINGS } from "../screens";
-import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings } from "../settings";
+import { readSettings, saveBlogFolder, saveVoiceGuide, type Settings, switchDemoMode } from "../settings";
 import { useLoad } from "../useLoad";
 
 export function SettingsPage() {
@@ -46,6 +46,7 @@ export function SettingsPage() {
         <>
           <VoiceGuide initial={settings.state.data.voice_guide} />
           <BlogFolder initial={settings.state.data.blog_folder} />
+          <DemoMode on={settings.state.data.demo} />
         </>
       ) : null}
 
@@ -370,6 +371,41 @@ function BlogFolder({ initial }: { initial: string }) {
         </div>
         {error ? <ErrorNotice error={error} /> : null}
       </form>
+    </section>
+  );
+}
+
+function DemoMode({ on }: { on: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const flip = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await switchDemoMode(!on);
+      // Every screen shows the other data now: start again from the start page.
+      window.location.assign("/");
+    } catch (caught) {
+      setError(asApiError(caught));
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="section" id="demo-mode" aria-labelledby="demo-heading">
+      <h2 id="demo-heading" className="section-title">
+        Demo mode
+      </h2>
+      <p className="section-lead">
+        {on
+          ? "On. Every screen shows sample data about AI security, kept in a database of its own. Your own data is untouched and comes back when you switch Demo mode off."
+          : "Off. For a demonstration, Demo mode fills every screen with clearly labelled sample data about AI security, kept in a database of its own. Your own data stays untouched and comes back when you switch it off. Models you call in Demo mode still count toward your monthly cap."}
+      </p>
+      <div className="form-actions">
+        <button type="button" className={on ? "button" : "button button-quiet"} disabled={busy} onClick={() => void flip()}>
+          {busy ? "Switching…" : on ? "Switch Demo mode off" : "Switch Demo mode on"}
+        </button>
+      </div>
+      {error ? <ErrorNotice error={error} /> : null}
     </section>
   );
 }

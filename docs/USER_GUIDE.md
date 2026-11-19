@@ -356,3 +356,23 @@ Until all four are there, **Turn the X Connection on** stays greyed out. The val
 
 Impressions are counted by the day a post went out. X keeps a post's click numbers for 30 days, so Rudcon keeps a snapshot each day. A published thread is matched through the address of its first post.
 
+## The start page
+
+**Start page** at the top of the sidebar shows how things stand.
+
+- **Your Channels:** a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page.
+- **Waiting for you:** open Ideas, Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
+- **Best Pieces:** your five published Pieces that reached the most people, as their platform counts it.
+
+Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers** reads both at once.
+
+## Demo mode
+
+Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and a year's worth of growth on YouTube and X squeezed into three months.
+
+- While it is on, a striped band at the top of every screen says so.
+- The sample data lives in a database of its own, in `data/demo`. Your own data is not touched, and it is all back as it was when you switch Demo mode off.
+- What you change in Demo mode stays in the sample data until you switch it on again.
+- Models work on the sample data if your key is set, and what they cost counts toward your real monthly cap.
+- Demo mode never reads YouTube or X; its numbers are samples.
+

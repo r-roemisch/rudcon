@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from rudcon import __version__
+from rudcon.config import get_settings
 from rudcon.db import Database
 
 router = APIRouter(prefix="/api")
@@ -19,7 +20,7 @@ log = logging.getLogger("rudcon.screens")
 def health(db: Database) -> dict:
     """Answers when the server is up and its database can be read."""
     db.execute(text("SELECT 1"))
-    return {"status": "ok", "version": __version__}
+    return {"status": "ok", "version": __version__, "demo": get_settings().demo_on}
 
 
 class ScreenError(BaseModel):

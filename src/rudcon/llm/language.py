@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from rudcon import spending
-from rudcon.db import session_scope
+from rudcon.db import ledger_scope, session_scope
 from rudcon.llm import providers, tasks
 from rudcon.llm.catalogue import ModelSpec
 from rudcon.llm.openrouter import ModelError
@@ -63,7 +63,7 @@ async def call(
     json_mode: bool = False,
 ) -> Completion:
     """One call to a language Model from the catalogue."""
-    with session_scope() as db:
+    with ledger_scope() as db:
         spending.ensure_within_cap(db)
     gateway = providers.gateway(spec, what=f"Calling {spec.name}")
     payload: dict = {
@@ -80,7 +80,7 @@ async def call(
         payload["response_format"] = {"type": "json_object"}
 
     def failed(error: ModelError) -> ModelError:
-        with session_scope() as db:
+        with ledger_scope() as db:
             spending.record_call(
                 db, task=task, purpose=purpose, model=spec.id, provider=spec.provider,
                 ok=False, error=error.message,
@@ -100,7 +100,7 @@ async def call(
     input_tokens = int(usage.get("prompt_tokens") or 0)
     output_tokens = int(usage.get("completion_tokens") or 0)
     cost = usage.get("cost")
-    with session_scope() as db:
+    with ledger_scope() as db:
         call_row = spending.record_call(
             db,
             task=task,

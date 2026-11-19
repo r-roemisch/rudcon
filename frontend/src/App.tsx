@@ -11,11 +11,13 @@ import { ModelsPage } from "./pages/Models";
 import { NoSuchScreen } from "./pages/NoSuchScreen";
 import { NotBuilt } from "./pages/NotBuilt";
 import { SettingsPage } from "./pages/Settings";
+import { StartPage } from "./pages/StartPage";
 import { WorkshopPage } from "./pages/Workshop";
-import { ALL_SCREENS, ARCHIVE, CHANNELS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, WORKSHOP } from "./screens";
+import { ALL_SCREENS, ARCHIVE, CHANNELS, IDEAS, KNOWLEDGE, MODELS, SETTINGS, START, WORKSHOP } from "./screens";
 
 // Screens with a page of their own; every other screen says it is not built yet.
 const BUILT = new Set([
+  START.path,
   IDEAS.path,
   WORKSHOP.path,
   ...CHANNELS.map((channel) => channel.path),
@@ -29,6 +31,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
+        <Route index element={<StartPage />} />
         <Route path="ideas" element={<IdeasPage />} />
         <Route path="workshop" element={<WorkshopPage />} />
         <Route path="workshop/:ideaId" element={<CoreTextPage />} />

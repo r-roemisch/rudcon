@@ -6,6 +6,7 @@ import { api } from "./api";
 export interface Settings {
   voice_guide: string;
   blog_folder: string;
+  demo: boolean;
 }
 
 export const readSettings = () => api<Settings>("/api/settings");
@@ -15,3 +16,6 @@ export const saveVoiceGuide = (text: string) =>
 
 export const saveBlogFolder = (path: string) =>
   api<Settings>("/api/settings/blog-folder", { method: "PUT", body: { path } });
+
+export const switchDemoMode = (on: boolean) =>
+  api<{ demo: boolean }>("/api/settings/demo", { method: "PUT", body: { on } });

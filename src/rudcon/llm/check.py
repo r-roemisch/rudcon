@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 
 from rudcon import settings_store, spending
-from rudcon.db import session_scope
+from rudcon.db import ledger_scope, session_scope
 from rudcon.errors import RudconError
 from rudcon.llm import language, providers
 from rudcon.llm.catalogue import ModelSpec, load
@@ -51,7 +51,7 @@ async def _check_embedding(spec: ModelSpec) -> str:
 
 
 async def _check_decision(spec: ModelSpec) -> str:
-    with session_scope() as db:
+    with ledger_scope() as db:
         spending.ensure_within_cap(db)
     gateway = providers.gateway(spec, what="The Model check")
     payload = {
@@ -62,13 +62,13 @@ async def _check_decision(spec: ModelSpec) -> str:
     try:
         data = await gateway.post("/alpha/decisions", payload, model=spec.id)
     except ModelError as error:
-        with session_scope() as db:
+        with ledger_scope() as db:
             spending.record_call(db, task="check", purpose="model check", model=spec.id,
                                  provider=spec.provider, ok=False, error=error.message)  # fmt: skip
         raise
     usage = data.get("usage") or {}
     cost = usage.get("cost")
-    with session_scope() as db:
+    with ledger_scope() as db:
         spending.record_call(
             db,
             task="check",

@@ -57,8 +57,32 @@ class Settings(BaseSettings):
     # The built screens. Empty means frontend/dist in the repository.
     frontend_dist: Path | None = None
 
+    # Demo mode (docs/SPEC.md, section 5): while the flag file exists, Rudcon opens the
+    # sample data in data/demo instead of the Author's own. The log stays where it is.
+    @property
+    def demo_flag(self) -> Path:
+        return self.data_dir / "demo.on"
+
+    @property
+    def demo_on(self) -> bool:
+        return self.demo_flag.exists()
+
+    @property
+    def demo_dir(self) -> Path:
+        return self.data_dir / "demo"
+
+    @property
+    def active_dir(self) -> Path:
+        """Where the data in use is kept: the Author's own, or Demo mode's samples."""
+        return self.demo_dir if self.demo_on else self.data_dir
+
     @property
     def db_path(self) -> Path:
+        return self.active_dir / "rudcon.db"
+
+    @property
+    def real_db_path(self) -> Path:
+        """The Author's own database, whatever mode Rudcon is in."""
         return self.data_dir / "rudcon.db"
 
     @property
@@ -72,12 +96,12 @@ class Settings(BaseSettings):
     @property
     def documents_dir(self) -> Path:
         """Where the original files of Knowledge base documents are kept."""
-        return self.data_dir / "documents"
+        return self.active_dir / "documents"
 
     @property
     def connections_dir(self) -> Path:
         """Where sign-ins to the platforms are kept, readable by the Author only."""
-        return self.data_dir / "connections"
+        return self.active_dir / "connections"
 
     @property
     def google_configured(self) -> bool:

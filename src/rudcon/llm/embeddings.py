@@ -10,7 +10,7 @@ import math
 from typing import Protocol
 
 from rudcon import spending
-from rudcon.db import session_scope
+from rudcon.db import ledger_scope, session_scope
 from rudcon.llm.openrouter import ModelError, OpenRouter
 
 
@@ -32,7 +32,7 @@ class OpenRouterEmbedder:
     async def embed(self, texts: list[str], *, purpose: str) -> list[list[float]]:
         if not texts:
             return []
-        with session_scope() as db:
+        with ledger_scope() as db:
             spending.ensure_within_cap(db)
         try:
             data = await self._gateway.post(
@@ -40,7 +40,7 @@ class OpenRouterEmbedder:
             )
             vectors = _vectors(data, len(texts))
         except ModelError as error:
-            with session_scope() as db:
+            with ledger_scope() as db:
                 spending.record_call(
                     db, task=self._task, purpose=purpose, model=self.model,
                     provider="openrouter", ok=False, error=error.message,
@@ -49,7 +49,7 @@ class OpenRouterEmbedder:
         usage = data.get("usage") or {}
         tokens = int(usage.get("prompt_tokens") or usage.get("total_tokens") or 0)
         cost = usage.get("cost")
-        with session_scope() as db:
+        with ledger_scope() as db:
             spending.record_call(
                 db,
                 task=self._task,

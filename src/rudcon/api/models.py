@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from rudcon import settings_store, spending
 from rudcon.config import get_settings
-from rudcon.db import Database
+from rudcon.db import Database, ledger_scope
 from rudcon.knowledge import index
 from rudcon.llm import check, tasks
 from rudcon.llm.catalogue import load
@@ -35,7 +35,13 @@ class CheckRequest(BaseModel):
     models: list[str] | None = None
 
 
-def _usage(db: Session) -> dict[str, dict]:
+def _usage(_db: Session) -> dict[str, dict]:
+    """This month's calls per task, from the ledger in the Author's own database."""
+    with ledger_scope() as db:
+        return _usage_in(db)
+
+
+def _usage_in(db: Session) -> dict[str, dict]:
     rows = db.execute(
         select(
             ModelCall.task,
@@ -61,7 +67,12 @@ def _usage(db: Session) -> dict[str, dict]:
 _NO_USE = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
 
-def _spending(db: Session) -> dict:
+def _spending(_db: Session) -> dict:
+    with ledger_scope() as db:
+        return _spending_in(db)
+
+
+def _spending_in(db: Session) -> dict:
     spend = spending.month_spend(db)
     return {
         "month": spending.month_start().strftime("%B %Y"),
@@ -145,7 +156,8 @@ def change_task(key: str, body: TaskChange, db: Database) -> dict:
 
 @router.put("/spending/cap")
 def change_cap(body: CapChange, db: Database) -> dict:
-    settings_store.put(db, spending.CAP_KEY, round(body.cap_usd, 2))
+    with ledger_scope() as ledger:
+        settings_store.put(ledger, spending.CAP_KEY, round(body.cap_usd, 2))
     return _spending(db)
 
 

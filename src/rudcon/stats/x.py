@@ -29,7 +29,7 @@ import httpx2 as httpx
 
 from rudcon import spending
 from rudcon.config import get_settings
-from rudcon.db import session_scope
+from rudcon.db import ledger_scope
 from rudcon.errors import RudconError
 from rudcon.stats.store import Reading
 
@@ -130,7 +130,7 @@ async def _get(path: str, params: dict[str, str], *, cost_each: float, what: str
     settings = get_settings()
     if not settings.x_configured:
         raise XError("The four X credentials are not in .env.", code="x_not_set_up", status=409)
-    with session_scope() as db:
+    with ledger_scope() as db:
         spending.ensure_within_cap(db)
     query = "&".join(f"{_encode(k)}={_encode(v)}" for k, v in params.items())
     url = f"{settings.x_api_base_url.rstrip('/')}{path}" + (f"?{query}" if query else "")
@@ -157,7 +157,7 @@ async def _get(path: str, params: dict[str, str], *, cost_each: float, what: str
             raise XError("X's answer could not be read.", retry=True) from error
     resources = body.get("data") if isinstance(body, dict) else None
     count = len(resources) if isinstance(resources, list) else (1 if resources else 0)
-    with session_scope() as db:
+    with ledger_scope() as db:
         spending.record_call(
             db, task="x", model="x-api", provider="x", purpose=what,
             cost_usd=round(count * cost_each, 6), ok=response.status_code == 200,

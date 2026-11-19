@@ -23,8 +23,7 @@ from rudcon.tables import PUBLISHED, Connection, Idea, Piece
 router = APIRouter(prefix="/api")
 pages = APIRouter()
 
-# Which Channels have a Connection in this version (docs/SPEC.md, section 4.4).
-KINDS = {"youtube": "youtube", "x": "x", "website": "none", "linkedin": "none"}
+KINDS = store.CONNECTION_KINDS
 
 
 def view(db, channel: str) -> dict:
@@ -74,6 +73,7 @@ def statistics(channel: str, db: Database) -> dict:
 
 @router.post("/connections/youtube/sign-in")
 def sign_in() -> dict:
+    service._no_reading_in_demo()
     return {"url": youtube.sign_in_address()}
 
 

@@ -49,5 +49,9 @@ select = ["E", "F", "I", "UP", "B"]
 # B008: FastAPI's Depends() defaults are the intended idiom.
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+# Demo mode's sample texts: one paragraph per line, as the Author's Core texts are written.
+"src/rudcon/demo.py" = ["E501"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["rudcon", "tests"]

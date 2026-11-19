@@ -1,4 +1,4 @@
-"""Settings kept in Rudcon: the Voice guide and the Blog post folder.
+"""Settings kept in Rudcon: the Voice guide, the Blog post folder, and Demo mode.
 
 Subjects have their own routes (rudcon.api.subjects).
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from rudcon import settings_store
+from rudcon import demo, settings_store
 from rudcon.config import PROJECT_ROOT
 from rudcon.db import Database
 from rudcon.errors import RudconError
@@ -28,10 +28,15 @@ class Folder(BaseModel):
     path: str = Field(max_length=1000)
 
 
+class DemoSwitch(BaseModel):
+    on: bool
+
+
 def _view(db) -> dict:
     return {
         "voice_guide": settings_store.get(db, VOICE_KEY) or "",
         "blog_folder": settings_store.get(db, FOLDER_KEY) or "",
+        "demo": demo.is_on(),
     }
 
 
@@ -68,3 +73,11 @@ def blog_folder(body: Folder, db: Database) -> dict:
         raise RudconError(f"Rudcon may not write into {path}.", code="invalid_input", status=422)
     settings_store.put(db, FOLDER_KEY, str(path))
     return _view(db)
+
+
+@router.put("/demo")
+def demo_mode(body: DemoSwitch) -> dict:
+    """Switch Demo mode. The sample data is kept apart from the Author's own, which is never
+    touched; switching back shows it again as it was."""
+    demo.switch(body.on)
+    return {"demo": demo.is_on()}

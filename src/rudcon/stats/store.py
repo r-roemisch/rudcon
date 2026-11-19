@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 
 from rudcon.tables import ChannelDay, ChannelSnapshot, Connection, Piece, PieceNumbers, utcnow
 
+# Which Channels have a Connection in this version (docs/SPEC.md, section 4.4).
+CONNECTION_KINDS = {"youtube": "youtube", "x": "x", "website": "none", "linkedin": "none"}
+
 WINDOW = 28  # days: Reach and the trends compare the last 28 days with the 28 before
 # YouTube's rule: data whose authorisation could not be re-checked for 30 days is deleted.
 UNVERIFIED_DAYS = 30

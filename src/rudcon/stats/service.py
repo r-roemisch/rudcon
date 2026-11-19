@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+from rudcon.config import get_settings
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.stats import store, x, youtube
@@ -43,8 +44,20 @@ async def _read(channel: str):
 _running: dict[str, asyncio.Lock] = {}
 
 
+def _no_reading_in_demo() -> None:
+    if get_settings().demo_on:
+        raise RudconError(
+            "Demo mode shows sample numbers, so nothing is read from YouTube or X. Switch "
+            "Demo mode off in Settings to use your own Connections.",
+            code="demo",
+            status=409,
+            action=("Open Settings", "/settings#demo-mode"),
+        )
+
+
 async def refresh(channel: str) -> None:
     """Read a Channel's numbers now. Raises the platform's error after recording it."""
+    _no_reading_in_demo()
     lock = _running.setdefault(channel, asyncio.Lock())
     async with lock:
         try:
@@ -61,6 +74,7 @@ async def refresh(channel: str) -> None:
 
 async def connect_youtube(state: str, code: str) -> None:
     """Finish Google's sign-in, mark YouTube connected, and read its numbers at once."""
+    _no_reading_in_demo()
     await youtube.finish_sign_in(state, code)
     with session_scope() as db:
         link = store.connection(db, "youtube")
@@ -85,6 +99,7 @@ async def disconnect_youtube() -> None:
 
 async def x_on() -> None:
     """Turn the X Connection on: one test call, then the first read."""
+    _no_reading_in_demo()
     profile = await x.me()
     with session_scope() as db:
         link = store.connection(db, "x")
@@ -107,7 +122,9 @@ def x_off() -> None:
 
 async def refresh_due() -> None:
     """Refresh every Connection that is on and was not refreshed for a day, and delete
-    numbers whose access could not be re-checked for 30 days."""
+    numbers whose access could not be re-checked for 30 days. Nothing in Demo mode."""
+    if get_settings().demo_on:
+        return
     now = utcnow()
     with session_scope() as db:
         links = db.scalars(select(Connection)).all()
@@ -124,6 +141,37 @@ async def refresh_due() -> None:
             await refresh(channel)
         except RudconError:
             pass  # recorded; tried again tomorrow
+        except Exception:
+            log.exception("refreshing %s failed unexpectedly", channel)
+
+
+# How old numbers may be before opening the start page reads them again: YouTube's reads
+# are free; X is read once a day, as promised when it was turned on.
+STALE_AFTER = {"youtube": timedelta(hours=1), "x": DAILY}
+
+
+async def refresh_stale(force: bool = False) -> None:
+    """Read again every Connection that is on and whose numbers are old: when the start
+    page is opened, or all of them on request. Failures are recorded, not raised."""
+    if get_settings().demo_on:
+        return
+    now = utcnow()
+    with session_scope() as db:
+        due = [
+            link.channel
+            for link in db.scalars(select(Connection)).all()
+            if link.on
+            and (
+                force
+                or link.last_refresh_at is None
+                or now - link.last_refresh_at >= STALE_AFTER.get(link.channel, DAILY)
+            )
+        ]
+    for channel in due:
+        try:
+            await refresh(channel)
+        except RudconError:
+            pass
         except Exception:
             log.exception("refreshing %s failed unexpectedly", channel)
 
