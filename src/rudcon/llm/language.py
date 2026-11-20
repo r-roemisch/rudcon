@@ -1,7 +1,8 @@
 """Language Models: the ones that write.
 
 `complete` runs one task's Model on a list of messages. Every call checks the monthly cap
-first and is written to the spending ledger afterwards, failed or not.
+first and is written to the spending ledger afterwards, failed or not, with the effort it was
+sent with and the tokens the Model spent thinking.
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ async def complete(
         task=task,
         purpose=purpose,
         temperature=current.temperature,
+        effort=current.effort,
         max_tokens=max_tokens or current.max_tokens,
         json_mode=json_mode,
     )
@@ -66,8 +68,8 @@ async def call_as(
     json_mode: bool = False,
 ) -> Completion:
     """Run a task on a Model chosen for this call (the chat's per-message choice, the Model
-    a Suggestion run started with), keeping the task's temperature and length limit from
-    the Models page."""
+    a Suggestion run started with), keeping the task's temperature, effort and length limit
+    from the Models page where that Model takes them."""
     with session_scope() as db:
         current = tasks.setting(db, task)
     return await call(
@@ -76,6 +78,7 @@ async def call_as(
         task=task,
         purpose=purpose,
         temperature=current.temperature,
+        effort=current.effort,
         max_tokens=current.max_tokens,
         json_mode=json_mode,
     )
@@ -88,10 +91,12 @@ async def call(
     task: str,
     purpose: str,
     temperature: float | None = None,
+    effort: str | None = None,
     max_tokens: int | None = None,
     json_mode: bool = False,
 ) -> Completion:
-    """One call to a language Model from the catalogue."""
+    """One call to a language Model from the catalogue. Without an effort, or with one the
+    Model does not take, none is sent and the Model thinks as OpenRouter's default has it."""
     with ledger_scope() as db:
         spending.ensure_within_cap(db)
     gateway = providers.gateway(spec, what=f"Calling {spec.name}")
@@ -103,6 +108,9 @@ async def call(
     }
     if temperature is not None and spec.temperature:
         payload["temperature"] = temperature
+    sent_effort = effort if effort in spec.efforts else ""
+    if sent_effort:
+        payload["reasoning"] = {"effort": sent_effort}
     if max_tokens:
         payload["max_tokens"] = max_tokens
     if json_mode:
@@ -125,6 +133,7 @@ async def call(
     usage = data.get("usage") or {}
     input_tokens = int(usage.get("prompt_tokens") or 0)
     output_tokens = int(usage.get("completion_tokens") or 0)
+    thinking_tokens = _thinking_tokens(usage)
     cost = usage.get("cost")
     with ledger_scope() as db:
         call_row = spending.record_call(
@@ -135,6 +144,8 @@ async def call(
             provider=spec.provider,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            reasoning_tokens=thinking_tokens,
+            effort=sent_effort,
             cost_usd=float(cost) if isinstance(cost, int | float) else None,
             price_in_per_mtok=spec.price_in,
             price_out_per_mtok=spec.price_out,
@@ -146,9 +157,15 @@ async def call(
                         cost_usd)  # fmt: skip
     if not text:
         if finish == "length":
+            thought = (
+                f" It spent {thinking_tokens:,} tokens of it thinking; a lower effort leaves "
+                "more for the answer."
+                if thinking_tokens
+                else ""
+            )
             raise ModelError(
                 f"{spec.name} used up its length limit before it answered. Raise the task's "
-                "length limit on the Models page.",
+                f"length limit on the Models page.{thought}",
                 code="too_short",
             )
         raise ModelError(f"{spec.name} answered with nothing.", code="empty_answer", retry=True)
@@ -160,6 +177,16 @@ async def call(
         cost_usd=cost_usd,
         truncated=finish == "length",
     )
+
+
+def _thinking_tokens(usage: dict) -> int:
+    """The output tokens the Model spent thinking, as OpenRouter reports them; 0 when none
+    are reported."""
+    details = usage.get("completion_tokens_details")
+    if not isinstance(details, dict):
+        return 0
+    tokens = details.get("reasoning_tokens")
+    return int(tokens) if isinstance(tokens, int | float) and tokens > 0 else 0
 
 
 def _text(content) -> str:

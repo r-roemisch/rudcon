@@ -24,6 +24,8 @@ class TaskChange(BaseModel):
     model: str | None = Field(None, max_length=200)
     temperature: float | None = None
     clear_temperature: bool = False
+    effort: str | None = Field(None, max_length=10)
+    clear_effort: bool = False
     max_tokens: int | None = None
 
 
@@ -35,36 +37,41 @@ class CheckRequest(BaseModel):
     models: list[str] | None = None
 
 
-def _usage(_db: Session) -> dict[str, dict]:
-    """This month's calls per task, from the ledger in the Author's own database."""
+def _usage(_db: Session, by=ModelCall.task) -> dict[str, dict]:
+    """This month's calls per task, or per Model, from the ledger in the Author's own
+    database."""
     with ledger_scope() as db:
-        return _usage_in(db)
+        return _usage_in(db, by)
 
 
-def _usage_in(db: Session) -> dict[str, dict]:
+def _usage_in(db: Session, by=ModelCall.task) -> dict[str, dict]:
     rows = db.execute(
         select(
-            ModelCall.task,
+            by,
             func.count(),
             func.coalesce(func.sum(ModelCall.input_tokens), 0),
             func.coalesce(func.sum(ModelCall.output_tokens), 0),
+            func.coalesce(func.sum(ModelCall.reasoning_tokens), 0),
             func.coalesce(func.sum(ModelCall.cost_usd), 0.0),
         )
         .where(ModelCall.at >= spending.month_start())
-        .group_by(ModelCall.task)
+        .group_by(by)
     ).all()
     return {
-        task: {
+        key: {
             "calls": int(calls),
             "input_tokens": int(tokens_in),
             "output_tokens": int(tokens_out),
+            # Part of the output tokens: what the Models spent thinking.
+            "reasoning_tokens": int(thinking),
             "cost_usd": round(float(cost), 6),
         }
-        for task, calls, tokens_in, tokens_out, cost in rows
+        for key, calls, tokens_in, tokens_out, thinking, cost in rows
     }
 
 
-_NO_USE = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+_NO_USE = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0,
+           "cost_usd": 0.0}  # fmt: skip
 
 
 def _spending(_db: Session) -> dict:
@@ -88,6 +95,7 @@ def _spending_in(db: Session) -> dict:
 def models_page(db: Database) -> dict:
     catalogue = load()
     usage = _usage(db)
+    by_model = _usage(db, ModelCall.model)
     checks = check.last_results()
     task_rows = []
     for task in tasks.TASKS:
@@ -101,6 +109,7 @@ def models_page(db: Database) -> dict:
                 "model": current.model.id,
                 "default_model": catalogue.defaults[task.key],
                 "temperature": current.temperature,
+                "effort": current.effort,
                 "max_tokens": current.max_tokens,
                 "usage": usage.get(task.key, _NO_USE),
             }
@@ -123,8 +132,11 @@ def models_page(db: Database) -> dict:
                 "price_in": spec.price_in,
                 "price_out": spec.price_out,
                 "temperature": spec.temperature,
+                "efforts": list(spec.efforts),
+                "default_effort": spec.default_effort,
                 "note": spec.note,
                 "check": checks.get(spec.id),
+                "usage": by_model.get(spec.id, _NO_USE),
             }
             for spec in catalogue.models.values()
         ],
@@ -141,6 +153,8 @@ def change_task(key: str, body: TaskChange, db: Database) -> dict:
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         clear_temperature=body.clear_temperature,
+        effort=body.effort,
+        clear_effort=body.clear_effort,
     )
     if key == "embedding" and after.model.id != before.model.id:
         # Vectors of two Models cannot be compared: every document waits to be made
@@ -149,6 +163,7 @@ def change_task(key: str, body: TaskChange, db: Database) -> dict:
     return {
         "model": after.model.id,
         "temperature": after.temperature,
+        "effort": after.effort,
         "max_tokens": after.max_tokens,
     }
 

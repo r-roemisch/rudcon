@@ -67,6 +67,27 @@ def test_a_small_valid_catalogue_is_read(tmp_path):
     loaded = parse(_write(tmp_path, GOOD))
     assert set(loaded.models) == {"a/lang", "a/decide", "a/embed"}
     assert loaded.models["a/lang"].temperature is False  # not accepted unless said so
+    assert loaded.models["a/lang"].efforts == ()  # no effort setting unless listed
+
+
+def test_a_models_efforts_are_read_in_order_from_none_to_max(tmp_path):
+    text = GOOD.replace(
+        'kind = "language"', 'kind = "language"\nefforts = ["max", "low", "none"]\n'
+        'default_effort = "low"', 1,
+    )  # fmt: skip
+    spec = parse(_write(tmp_path, text)).models["a/lang"]
+    assert spec.efforts == ("none", "low", "max")
+    assert spec.default_effort == "low"
+
+
+def test_the_shipped_catalogue_gives_the_default_effort_only_where_openrouter_states_it():
+    models = catalogue.load().models
+    assert models["anthropic/claude-sonnet-5.5"].default_effort == "high"
+    assert "none" not in models["anthropic/claude-sonnet-5.5"].efforts  # always thinks
+    # OpenRouter lists Claude Haiku 5.5's levels but does not say it thinks by default.
+    assert "medium" in models["anthropic/claude-haiku-5.5"].efforts
+    assert models["anthropic/claude-haiku-5.5"].default_effort == ""
+    assert models["qwen/qwen3.8-flash"].efforts == ()
 
 
 @pytest.mark.parametrize(
@@ -80,6 +101,13 @@ def test_a_small_valid_catalogue_is_read(tmp_path):
         (('id = "a/decide"', 'id = "a/lang"'), "listed twice"),
         (('chat = "a/lang"\n', ""), "names no Model for chat"),
         (('name = "Lang"', "name = "), "has a mistake"),
+        (('kind = "language"', 'kind = "language"\nefforts = ["turbo"]'), "effort 'turbo'"),
+        (('kind = "language"', 'kind = "language"\nefforts = "high"'), "has a wrong value"),
+        (('kind = "decision"', 'kind = "decision"\nefforts = ["high"]'), "only language Models"),
+        (
+            ('kind = "language"', 'kind = "language"\nefforts = ["low"]\ndefault_effort = "high"'),
+            "not among its efforts",
+        ),
     ],
 )
 def test_a_catalogue_with_a_mistake_says_where(tmp_path, change, says):
@@ -132,7 +160,9 @@ def test_the_page_lists_every_task_with_its_default_model(client):
     chat = _task(client, "chat")
     assert chat["model"] == chat["default_model"] == "anthropic/claude-sonnet-5.5"
     assert chat["max_tokens"] == 3000
-    assert chat["usage"] == {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+    assert chat["effort"] is None  # the Model's own default
+    assert chat["usage"] == {"calls": 0, "input_tokens": 0, "output_tokens": 0,
+                             "reasoning_tokens": 0, "cost_usd": 0.0}  # fmt: skip
     assert _task(client, "judge")["max_tokens"] is None
     assert page["key_set"] is False
     assert page["spending"]["cap_usd"] == 25.0
@@ -166,6 +196,70 @@ def test_temperature_is_set_only_where_the_model_takes_it(client):
     # Back to a Model without temperature: the setting goes with it.
     client.patch("/api/models/tasks/chat", json={"model": "anthropic/claude-haiku-5.5"})
     assert _task(client, "chat")["temperature"] is None
+
+
+def test_effort_is_set_only_to_a_level_the_model_takes(client):
+    page = _page(client)
+    sonnet = next(m for m in page["catalogue"] if m["id"] == "anthropic/claude-sonnet-5.5")
+    assert sonnet["efforts"] == ["low", "medium", "high", "xhigh", "max"]
+    assert sonnet["default_effort"] == "high"
+
+    response = client.patch("/api/models/tasks/chat", json={"effort": "low"})
+    assert response.status_code == 200
+    assert response.json()["effort"] == "low"
+    assert _task(client, "chat")["effort"] == "low"
+
+    refused = client.patch("/api/models/tasks/chat", json={"effort": "none"})
+    assert refused.status_code == 422
+    assert (
+        "takes the effort low, medium, high, xhigh, max, not 'none'"
+        in (refused.json()["error"]["message"])
+    )
+    assert client.patch("/api/models/tasks/judge", json={"effort": "low"}).status_code == 422
+
+    # A Model that takes the same level keeps it; one that does not drops it.
+    client.patch("/api/models/tasks/chat", json={"model": "openai/gpt-6.2-sol"})
+    assert _task(client, "chat")["effort"] == "low"
+    client.patch("/api/models/tasks/chat", json={"model": "qwen/qwen3.8-flash"})
+    assert _task(client, "chat")["effort"] is None
+    no_effort = client.patch("/api/models/tasks/chat", json={"effort": "low"})
+    assert "takes no effort setting" in no_effort.json()["error"]["message"]
+
+    client.patch("/api/models/tasks/chat", json={"model": "anthropic/claude-haiku-5.5"})
+    client.patch("/api/models/tasks/chat", json={"effort": "none"})
+    assert _task(client, "chat")["effort"] == "none"
+    client.patch("/api/models/tasks/chat", json={"clear_effort": True})
+    assert _task(client, "chat")["effort"] is None
+
+
+def test_the_page_shows_the_thinking_tokens_per_task_and_per_model(client):
+    from rudcon import spending
+
+    with session_scope() as db:
+        spending.record_call(
+            db,
+            task="council",
+            model="anthropic/claude-haiku-5.5",
+            provider="openrouter",
+            output_tokens=900,
+            reasoning_tokens=700,
+        )
+        spending.record_call(
+            db,
+            task="council",
+            model="anthropic/claude-haiku-5.5",
+            provider="openrouter",
+            output_tokens=200,
+        )
+        spending.record_call(db, task="chat", model="anthropic/claude-sonnet-5.5",
+                             provider="openrouter", output_tokens=500, reasoning_tokens=300,
+                             effort="low")  # fmt: skip
+    page = _page(client)
+    haiku = next(m for m in page["catalogue"] if m["id"] == "anthropic/claude-haiku-5.5")
+    assert (haiku["usage"]["calls"], haiku["usage"]["reasoning_tokens"]) == (2, 700)
+    council = next(row for row in page["other_usage"] if row["task"] == "council")
+    assert council["reasoning_tokens"] == 700
+    assert _task(client, "chat")["usage"]["reasoning_tokens"] == 300
 
 
 def test_the_length_limit_fits_language_tasks_only(client):

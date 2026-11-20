@@ -93,6 +93,21 @@ def test_the_models_page_takes_a_length_limit_of_4000_and_a_cap_with_cents(page)
     assert cap.evaluate("el => el.checkValidity()")
 
 
+def test_an_effort_chosen_for_a_task_is_kept_and_a_model_without_levels_offers_none(page):
+    page.goto("/models")
+    settings = page.locator(".task-settings").first  # Suggestions, on Claude Sonnet 5.5
+    effort = settings.get_by_label("Effort")
+    expect(effort.locator("option").first).to_have_text("Model's default (high)")
+    effort.select_option("low")
+    settings.get_by_role("button", name="Save").click()
+    expect(settings.get_by_role("button", name="Save")).to_have_count(0)
+    page.reload()
+    expect(page.locator(".task-settings").first.get_by_label("Effort")).to_have_value("low")
+
+    page.get_by_label("Model for Suggestions and Sharpen").select_option("qwen/qwen3.8-flash")
+    expect(page.locator(".task-settings").first).to_contain_text("Takes no effort setting.")
+
+
 # ── Fix A7: no work lost ──────────────────────────────────────────────────────────────
 
 

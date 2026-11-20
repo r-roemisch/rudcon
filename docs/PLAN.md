@@ -117,7 +117,7 @@ On 19 November 2026, three checks read the documents against the code: the claim
 | Review prep 4 | Write it myself, so the route works with no key; a closed Idea says how to reopen it; Connect again when Google refuses; Demo mode's Connections say they are samples, and its tour Idea has a chat answer; a backup each day while Rudcon runs | 9 new or changed tests, the backup and write-by-hand ones seen failing first; one in the browser |
 | Review prep 5 | Leftovers from building and code nothing used are gone; the OpenRouter and X addresses are fixed in the code | all tests |
 
-506 server tests, 66 tests of the screens' own logic and 17 tests in the browser pass. Once, a browser test failed in the commit check and could not be repeated in fourteen runs since; it is noted here in case it comes back.
+517 server tests, 66 tests of the screens' own logic and 18 tests in the browser pass. Once, a browser test failed in the commit check and could not be repeated in fourteen runs since; it is noted here in case it comes back.
 
 ### What comes next
 

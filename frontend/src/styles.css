@@ -1050,7 +1050,8 @@ mark {
   font-weight: 650;
 }
 
-.task-what {
+.task-what,
+.model-use {
   display: block;
   margin-top: 0.15rem;
   color: var(--muted);

@@ -11,6 +11,9 @@ import {
   changeCap,
   changeTask,
   checkModels,
+  defaultEffortLabel,
+  type Effort,
+  EFFORT_LABELS,
   KIND_LABELS,
   type ModelEntry,
   type ModelsPageData,
@@ -18,6 +21,7 @@ import {
   priceLabel,
   type Spending,
   type TaskRow,
+  thinkingLabel,
   usd,
 } from "../models";
 import { MODELS } from "../screens";
@@ -70,13 +74,21 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
           </thead>
           <tbody>
             {data.tasks.map((task) => (
-              <TaskLine key={task.key} task={task} catalogue={data.catalogue} byId={byId} onChanged={reload} />
+              // Keyed by the Model too, so the settings start afresh when the Model changes.
+              <TaskLine
+                key={`${task.key}:${task.model}`}
+                task={task}
+                catalogue={data.catalogue}
+                byId={byId}
+                onChanged={reload}
+              />
             ))}
           </tbody>
         </table>
         {data.other_usage.map((row) => (
           <p key={row.task} className="quiet small-print">
-            {OTHER_TASKS[row.task] ?? row.task}: {callsLabel(row.calls)}, {usd(row.cost_usd)}.
+            {OTHER_TASKS[row.task] ?? row.task}: {callsLabel(row.calls)}, {usd(row.cost_usd)}
+            {row.reasoning_tokens > 0 ? `, ${row.reasoning_tokens.toLocaleString()} tokens of thinking` : ""}.
           </p>
         ))}
       </section>
@@ -207,6 +219,8 @@ function TaskLine({
   const [pending, setPending] = useState<string | null>(null);
   const [length, setLength] = useState(task.max_tokens ? String(task.max_tokens) : "");
   const [temperature, setTemperature] = useState(task.temperature === null ? "" : String(task.temperature));
+  const [effort, setEffort] = useState<Effort | "">(task.effort ?? "");
+  const efforts = model?.efforts ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -234,11 +248,12 @@ function TaskLine({
 
   const settingsChanged =
     (task.kind === "language" && length !== String(task.max_tokens ?? "")) ||
-    (model?.temperature === true && temperature !== (task.temperature === null ? "" : String(task.temperature)));
+    (model?.temperature === true && temperature !== (task.temperature === null ? "" : String(task.temperature))) ||
+    (efforts.length > 0 && effort !== (task.effort ?? ""));
 
   const saveSettings = (event: FormEvent) => {
     event.preventDefault();
-    const change: { max_tokens?: number; temperature?: number; clear_temperature?: boolean } = {};
+    const change: Parameters<typeof changeTask>[1] = {};
     if (task.kind === "language" && length) {
       change.max_tokens = Number(length);
     }
@@ -247,6 +262,13 @@ function TaskLine({
         change.clear_temperature = true;
       } else {
         change.temperature = Number(temperature);
+      }
+    }
+    if (efforts.length > 0) {
+      if (effort === "") {
+        change.clear_effort = true;
+      } else {
+        change.effort = effort;
       }
     }
     void act(() => changeTask(task.key, change));
@@ -348,6 +370,28 @@ function TaskLine({
             ) : (
               <span className="small-print quiet">Takes no temperature.</span>
             )}
+            {model && efforts.length > 0 ? (
+              <label>
+                <span>Effort</span>
+                <select
+                  value={effort}
+                  onChange={(event) => setEffort(event.target.value as Effort | "")}
+                  aria-describedby={`effort-hint-${task.key}`}
+                >
+                  <option value="">{defaultEffortLabel(model)}</option>
+                  {efforts.map((level) => (
+                    <option key={level} value={level}>
+                      {EFFORT_LABELS[level]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="small-print quiet">Takes no effort setting.</span>
+            )}
+            <span id={`effort-hint-${task.key}`} className="visually-hidden">
+              How much the Model may think before it answers. Thinking counts toward the length limit and the cost.
+            </span>
             {settingsChanged ? (
               <button type="submit" className="button button-small" disabled={busy}>
                 Save
@@ -367,6 +411,7 @@ function TaskLine({
             <span className="small-print quiet">
               {" "}
               {usd(task.usage.cost_usd)}, {(task.usage.input_tokens + task.usage.output_tokens).toLocaleString()} tokens
+              {task.usage.reasoning_tokens > 0 ? `, ${thinkingLabel(task.usage)}` : ""}
             </span>
           </>
         )}
@@ -426,6 +471,7 @@ function CatalogueSection({
             <th scope="col">Maker</th>
             <th scope="col">Does</th>
             <th scope="col">Price</th>
+            <th scope="col">Thinking</th>
             <th scope="col">Check</th>
           </tr>
         </thead>
@@ -440,6 +486,9 @@ function CatalogueSection({
               <td data-label="Maker">{model.maker}</td>
               <td data-label="Does">{KIND_LABELS[model.kind]}</td>
               <td data-label="Price">{priceLabel(model)}</td>
+              <td data-label="Thinking">
+                <ThinkingCell model={model} />
+              </td>
               <td data-label="Check">
                 {model.check === null ? (
                   <span className="quiet">Not checked</span>
@@ -454,5 +503,30 @@ function CatalogueSection({
         </tbody>
       </table>
     </section>
+  );
+}
+
+// The effort a Model thinks at by default, and what it spent thinking this month: the
+// Council's seats use the default, as no effort is set for them.
+function ThinkingCell({ model }: { model: ModelEntry }) {
+  if (model.kind !== "language") {
+    return <span className="quiet">None</span>;
+  }
+  const level =
+    model.efforts.length === 0
+      ? "No effort setting"
+      : model.default_effort
+        ? `${EFFORT_LABELS[model.default_effort]} by default`
+        : "Default not stated";
+  return (
+    <>
+      {level}
+      {model.usage.calls > 0 ? (
+        <span className="model-use">
+          This month: {callsLabel(model.usage.calls)}, {model.usage.output_tokens.toLocaleString()} tokens out,{" "}
+          {thinkingLabel(model.usage)}.
+        </span>
+      ) : null}
+    </>
   );
 }

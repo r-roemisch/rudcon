@@ -117,8 +117,11 @@ class FakeOpenRouter:
 
 
 def chat_answer(text: str = "OK", *, finish: str = "stop", cost: float | None = 0.0002,
-                tokens_in: int = 12, tokens_out: int = 3) -> httpx.Response:  # fmt: skip
-    usage = {"prompt_tokens": tokens_in, "completion_tokens": tokens_out}
+                tokens_in: int = 12, tokens_out: int = 3,
+                thinking: int | None = None) -> httpx.Response:  # fmt: skip
+    usage: dict = {"prompt_tokens": tokens_in, "completion_tokens": tokens_out}
+    if thinking is not None:
+        usage["completion_tokens_details"] = {"reasoning_tokens": thinking}
     if cost is not None:
         usage["cost"] = cost
     return httpx.Response(

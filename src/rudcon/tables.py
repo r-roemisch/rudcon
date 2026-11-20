@@ -56,6 +56,10 @@ class ModelCall(Base):
     provider: Mapped[str] = mapped_column(String(40))
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    # How many of the output tokens the Model spent thinking, as the provider reported them.
+    reasoning_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # The effort level the call was sent with; "" when none was sent (the Model's default).
+    effort: Mapped[str] = mapped_column(String(10), default="", server_default="")
     # None when the provider reported no cost and no price is known.
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)

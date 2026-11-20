@@ -249,12 +249,13 @@ The Council's seats have Models of their own, set further down the page.
 - **Change a task's Model** by picking another in its list. Each option shows its price per million tokens, in and out. **Back to …** returns to the default.
 - **Length limit** is the longest answer a writing task may give, in tokens. If a Model stops with "used up its length limit", raise it here.
 - **Temperature** only appears for Models that accept it. Most current Claude and GPT Models do not.
+- **Effort** is how much the Model may think before it answers, from **None (no thinking)** to **Max**, where the Model offers those levels. **Model's default** sends no level and leaves it to the Model; the brackets name that level where OpenRouter states it. Thinking is paid as output and counts toward the length limit, so a high effort may need a higher limit. If a Model stops with "used up its length limit" and says it spent most of it thinking, lower the effort or raise the limit. A Model chosen for one chat message uses the task's effort only if it offers that level.
 - **Changing the Model for search by meaning** asks first. Every document can then be found by words only, until you press **Make searchable by meaning** on each Knowledge base.
-- **This month** shows each task's calls, cost and tokens.
+- **This month** shows each task's calls, cost and tokens, and how many of the tokens were spent thinking.
 
 ### All Models, and the check
 
-The list shows every Model in the catalogue with its maker, what it does, and its price. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
+The list shows every Model in the catalogue with its maker, what it does, and its price. **Thinking** shows the effort a writing Model uses when Rudcon sends none, which is what the Council's seats get, as the Council has no effort setting. "Default not stated" means OpenRouter does not say whether that Model thinks by default. Below it, this month's calls show the output tokens and how many of them were spent thinking, so you can see whether a Model thinks. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
 
 | The check says | What to do |
 |---|---|
