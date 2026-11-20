@@ -22,9 +22,11 @@
   --current: light-dark(#d5dce3, #2e3c49);
 
   --website: light-dark(#0b7a62, #45c4a4);
-  --x: light-dark(#9a6200, #e3a740);
-  --youtube: light-dark(#8a3fc2, #b98af0);
-  --linkedin: light-dark(#2361c6, #7aa9f4);
+  /* X, YouTube and LinkedIn in their own colours: X black (white in the dark), YouTube red,
+     LinkedIn blue. */
+  --x: light-dark(#0f1419, #e7e9ea);
+  --youtube: light-dark(#ff0000, #ff4e45);
+  --linkedin: light-dark(#0a66c2, #70b5f9);
 
   --alert: light-dark(#b42318, #ff8a7a);
   --alert-bg: light-dark(#fdeeec, #3a1f1d);
@@ -1075,13 +1077,27 @@ mark {
   max-width: 26rem;
   margin-top: 0.6rem;
   padding: 0.7rem 0.8rem;
-  border-left: 4px solid var(--x);
+  border-left: 4px solid var(--warn);
   border-radius: 0.4rem;
   background: var(--well);
 }
 
 .confirm p {
   margin: 0 0 0.6rem;
+  font-size: 0.875rem;
+}
+
+.all-models {
+  margin-bottom: 1.25rem;
+}
+
+.all-models .confirm {
+  max-width: 34rem;
+}
+
+.model-changes {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
   font-size: 0.875rem;
 }
 
@@ -1129,7 +1145,7 @@ mark {
 }
 
 .spend-meter[data-level="near"] span {
-  background: var(--x);
+  background: var(--warn);
 }
 
 .spend-meter[data-level="reached"] span {

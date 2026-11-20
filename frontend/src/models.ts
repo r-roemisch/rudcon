@@ -11,9 +11,6 @@ export interface CheckResult {
   at: string;
 }
 
-// OpenRouter's effort levels: how much a Model may think before it answers.
-export type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-
 export interface Usage {
   calls: number;
   input_tokens: number;
@@ -32,10 +29,6 @@ export interface ModelEntry {
   price_in: number;
   price_out: number;
   temperature: boolean;
-  // The levels the Model takes; empty when it takes none.
-  efforts: Effort[];
-  // OpenRouter's level when none is sent; "" when OpenRouter does not say the Model thinks.
-  default_effort: Effort | "";
   note: string;
   check: CheckResult | null;
   usage: Usage;
@@ -49,8 +42,6 @@ export interface TaskRow {
   model: string;
   default_model: string;
   temperature: number | null;
-  // null: the Model's own default.
-  effort: Effort | null;
   max_tokens: number | null;
   usage: Usage;
 }
@@ -64,10 +55,20 @@ export interface Spending {
   reached: boolean;
 }
 
+// One task or Council seat that one of the two buttons would move to another Model.
+export interface ModelChange {
+  what: string;
+  before: string;
+  after: string;
+}
+
+export type AllModelsTarget = "cheapest" | "defaults";
+
 export interface ModelsPageData {
   key_set: boolean;
   spending: Spending;
   tasks: TaskRow[];
+  all_models: Record<AllModelsTarget, ModelChange[]>;
   other_usage: (Usage & { task: string })[];
   catalogue: ModelEntry[];
 }
@@ -80,11 +81,12 @@ export const changeTask = (
     model?: string;
     temperature?: number;
     clear_temperature?: boolean;
-    effort?: Effort;
-    clear_effort?: boolean;
     max_tokens?: number;
   },
 ) => api<unknown>(`/api/models/tasks/${key}`, { method: "PATCH", body: change });
+
+export const changeAllModels = (to: AllModelsTarget) =>
+  api<{ changed: ModelChange[] }>(`/api/models/all/${to}`, { method: "POST" });
 
 export const changeCap = (capUsd: number) =>
   api<Spending>("/api/spending/cap", { method: "PUT", body: { cap_usd: capUsd } });
@@ -117,24 +119,6 @@ export function priceLabel(model: ModelEntry): string {
     return `${perMillion(model.price_in)} in, ${perMillion(model.price_out)} out`;
   }
   return `${perMillion(model.price_in)} in`;
-}
-
-export const EFFORT_LABELS: Record<Effort, string> = {
-  none: "None (no thinking)",
-  minimal: "Minimal",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  xhigh: "Extra high",
-  max: "Max",
-};
-
-// What a Model does with its effort when Rudcon sends none.
-export function defaultEffortLabel(model: ModelEntry): string {
-  if (model.default_effort) {
-    return `Model's default (${EFFORT_LABELS[model.default_effort].toLowerCase()})`;
-  }
-  return "Model's default (not stated)";
 }
 
 export function thinkingLabel(usage: Usage): string {

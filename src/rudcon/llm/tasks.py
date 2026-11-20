@@ -1,8 +1,8 @@
 """The tasks Models do, and which Model does each.
 
 A task's Model comes from the catalogue's [tasks] until the Author changes it on the Models
-page; the change is kept in the database. Temperature, effort and length limit are per
-task, and apply only where the Model allows them.
+page; the change is kept in the database. Temperature and length limit are per task, and
+apply only where the Model allows them.
 """
 
 from __future__ import annotations
@@ -58,8 +58,6 @@ class TaskSetting:
     model: ModelSpec
     # None: the Model's own default. Only sent when the Model accepts a temperature.
     temperature: float | None
-    # None: the Model's own default. Only sent when the Model accepts this level.
-    effort: str | None
     max_tokens: int | None
     changed: bool  # whether the Author changed anything from the catalogue's default
 
@@ -84,13 +82,11 @@ def setting(db: Session, key: str) -> TaskSetting:
     if model is None or model.kind != task.kind:
         model = catalogue.models[catalogue.defaults[task.key]]
     temperature = stored.get("temperature") if model.temperature else None
-    effort = stored.get("effort") if stored.get("effort") in model.efforts else None
     max_tokens = stored.get("max_tokens") or task.max_tokens
     return TaskSetting(
         task=task,
         model=model,
         temperature=temperature,
-        effort=effort,
         max_tokens=max_tokens if task.kind == "language" else None,
         changed=bool(stored),
     )
@@ -104,8 +100,6 @@ def change(
     temperature: float | None = None,
     max_tokens: int | None = None,
     clear_temperature: bool = False,
-    effort: str | None = None,
-    clear_effort: bool = False,
 ) -> TaskSetting:
     """Change a task's Model or settings. Raises RudconError, in plain words, when the
     change does not fit the task or the Model."""
@@ -126,8 +120,6 @@ def change(
         stored["model"] = spec.id
         if not spec.temperature:
             stored.pop("temperature", None)
-        if stored.get("effort") not in spec.efforts:
-            stored.pop("effort", None)
     current = (
         catalogue.models.get(stored.get("model", ""))
         or catalogue.models[catalogue.defaults[task.key]]
@@ -143,19 +135,6 @@ def change(
             raise RudconError(f"Temperature goes from {low:g} to {high:g}.", code="invalid_input",
                               status=422)  # fmt: skip
         stored["temperature"] = round(float(temperature), 2)
-    if clear_effort:
-        stored.pop("effort", None)
-    elif effort is not None:
-        if not current.efforts:
-            raise RudconError(f"{current.name} takes no effort setting.", code="invalid_input",
-                              status=422)  # fmt: skip
-        if effort not in current.efforts:
-            raise RudconError(
-                f"{current.name} takes the effort {', '.join(current.efforts)}, not {effort!r}.",
-                code="invalid_input",
-                status=422,
-            )
-        stored["effort"] = effort
     if max_tokens is not None:
         if task.kind != "language":
             raise RudconError(f"{task.name} has no length limit.", code="invalid_input",

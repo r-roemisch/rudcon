@@ -1,8 +1,8 @@
 """The Model catalogue: models.toml at the repository root.
 
-It lists every Model the Models page offers, with its kind, maker, price and the effort
-levels it accepts, and names the Model each task uses until the Author changes it. A
-catalogue with a mistake in it is refused with a message that says where the mistake is.
+It lists every Model the Models page offers, with its kind, maker and price, and names the
+Model each task uses until the Author changes it. A catalogue with a mistake in it is
+refused with a message that says where the mistake is.
 """
 
 from __future__ import annotations
@@ -18,9 +18,6 @@ from rudcon.errors import RudconError
 KINDS = ("language", "decision", "embedding")
 TIERS = ("small", "mid", "strong")
 PROVIDERS = ("openrouter",)
-# OpenRouter's effort levels, from no thinking to the most: how much a Model may think
-# before it answers (its `reasoning.effort`).
-EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
 class CatalogueError(RudconError):
@@ -40,10 +37,6 @@ class ModelSpec:
     price_out: float
     temperature: bool
     note: str = ""
-    # The effort levels the Model accepts, in EFFORTS order; empty when it takes none.
-    efforts: tuple[str, ...] = ()
-    # OpenRouter's level when none is sent, or "" when OpenRouter does not say it thinks.
-    default_effort: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,8 +79,6 @@ def parse(path: Path) -> Catalogue:
                 price_out=float(entry.get("price_out", 0.0)),
                 temperature=bool(entry.get("temperature", False)),
                 note=str(entry.get("note", "")),
-                efforts=_efforts(entry.get("efforts", [])),
-                default_effort=str(entry.get("default_effort", "")),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise _problem(path, f"{where} lacks {exc} or has a wrong value.") from exc
@@ -100,20 +91,6 @@ def parse(path: Path) -> Catalogue:
         if spec.provider not in PROVIDERS:
             raise _problem(
                 path, f"{spec.id} names provider {spec.provider!r}; only openrouter works so far."
-            )
-        unknown = [level for level in spec.efforts if level not in EFFORTS]
-        if unknown:
-            raise _problem(
-                path, f"{spec.id} names the effort {unknown[0]!r}; use {', '.join(EFFORTS)}."
-            )
-        if spec.efforts and spec.kind != "language":
-            raise _problem(path, f"{spec.id} is a {spec.kind} Model; only language Models "
-                                 "take an effort.")  # fmt: skip
-        if spec.default_effort and spec.default_effort not in spec.efforts:
-            raise _problem(
-                path,
-                f"{spec.id} has the default effort {spec.default_effort!r}, which is "
-                "not among its efforts.",
             )
         if spec.price_in < 0 or spec.price_out < 0:
             raise _problem(path, f"{spec.id} has a negative price.")
@@ -138,15 +115,6 @@ def parse(path: Path) -> Catalogue:
                 path, f"[tasks] gives {task.key} a {spec.kind} Model; it needs a {task.kind} Model."
             )
     return Catalogue(models=models, defaults=defaults)
-
-
-def _efforts(raw) -> tuple[str, ...]:
-    """The levels as listed, in EFFORTS order; unknown ones are kept so they can be named."""
-    if not isinstance(raw, list):
-        raise TypeError("efforts")
-    levels = [str(level) for level in raw]
-    known = [level for level in EFFORTS if level in levels]
-    return (*known, *[level for level in levels if level not in EFFORTS])
 
 
 @lru_cache

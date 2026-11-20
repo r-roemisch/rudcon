@@ -1,5 +1,5 @@
-"""The Models page: which Model does each task, what the month has cost, the cap, and the
-Model check."""
+"""The Models page: which Model does each task, what the month has cost, the cap, the
+Model check, and moving every Model at once to the cheapest or back to the defaults."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from rudcon import settings_store, spending
 from rudcon.config import get_settings
 from rudcon.db import Database, ledger_scope
 from rudcon.knowledge import index
-from rudcon.llm import check, tasks
+from rudcon.llm import all_models, check, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import NoKey
 from rudcon.tables import ModelCall
@@ -24,8 +24,6 @@ class TaskChange(BaseModel):
     model: str | None = Field(None, max_length=200)
     temperature: float | None = None
     clear_temperature: bool = False
-    effort: str | None = Field(None, max_length=10)
-    clear_effort: bool = False
     max_tokens: int | None = None
 
 
@@ -109,7 +107,6 @@ def models_page(db: Database) -> dict:
                 "model": current.model.id,
                 "default_model": catalogue.defaults[task.key],
                 "temperature": current.temperature,
-                "effort": current.effort,
                 "max_tokens": current.max_tokens,
                 "usage": usage.get(task.key, _NO_USE),
             }
@@ -119,6 +116,11 @@ def models_page(db: Database) -> dict:
         "key_set": bool(get_settings().openrouter_key),
         "spending": _spending(db),
         "tasks": task_rows,
+        # What each of the two buttons would change, for the Author to confirm.
+        "all_models": {
+            to: [_change(change) for change in all_models.changes(db, to)]
+            for to in ("cheapest", "defaults")
+        },
         "other_usage": [
             {"task": key, **value} for key, value in sorted(usage.items()) if key not in task_keys
         ],
@@ -132,8 +134,6 @@ def models_page(db: Database) -> dict:
                 "price_in": spec.price_in,
                 "price_out": spec.price_out,
                 "temperature": spec.temperature,
-                "efforts": list(spec.efforts),
-                "default_effort": spec.default_effort,
                 "note": spec.note,
                 "check": checks.get(spec.id),
                 "usage": by_model.get(spec.id, _NO_USE),
@@ -153,8 +153,6 @@ def change_task(key: str, body: TaskChange, db: Database) -> dict:
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         clear_temperature=body.clear_temperature,
-        effort=body.effort,
-        clear_effort=body.clear_effort,
     )
     if key == "embedding" and after.model.id != before.model.id:
         # Vectors of two Models cannot be compared: every document waits to be made
@@ -163,9 +161,17 @@ def change_task(key: str, body: TaskChange, db: Database) -> dict:
     return {
         "model": after.model.id,
         "temperature": after.temperature,
-        "effort": after.effort,
         "max_tokens": after.max_tokens,
     }
+
+
+def _change(change: all_models.Change) -> dict:
+    return {"what": change.what, "before": change.before, "after": change.after}
+
+
+@router.post("/models/all/{to}")
+def change_all_models(to: all_models.Target, db: Database) -> dict:
+    return {"changed": [_change(change) for change in all_models.apply(db, to)]}
 
 
 @router.put("/spending/cap")

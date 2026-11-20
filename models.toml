@@ -15,14 +15,6 @@
 #           for the Model check on 2026-11-19.
 # temperature
 #           true if the Model accepts a temperature setting. Many current Models do not.
-# efforts   The effort levels a language Model accepts: how much it may think before it
-#           answers. "none" turns thinking off. Left out when the Model takes no level.
-#           From openrouter.ai/api/v1/models on 2026-11-20.
-# default_effort
-#           The level OpenRouter uses when Rudcon sends none, where OpenRouter says the
-#           Model thinks by default. "" where it does not say so (Claude Haiku 5.5 and
-#           DeepSeek V4 Pro): whether they think then shows on the Models page, in the
-#           thinking tokens each call reports.
 
 [tasks]
 # The Model each task uses until it is changed on the Models page.
@@ -44,8 +36,6 @@ tier = "small"
 price_in = 0.10
 price_out = 0.50
 temperature = false
-efforts = ["none", "low", "medium", "high", "xhigh", "max"]
-default_effort = ""
 
 [[models]]
 id = "anthropic/claude-sonnet-5.5"
@@ -56,8 +46,6 @@ tier = "mid"
 price_in = 2.00
 price_out = 10.00
 temperature = false
-efforts = ["low", "medium", "high", "xhigh", "max"]
-default_effort = "high"
 
 [[models]]
 id = "anthropic/claude-opus-5.5"
@@ -68,8 +56,6 @@ tier = "strong"
 price_in = 4.00
 price_out = 20.00
 temperature = false
-efforts = ["low", "medium", "high", "xhigh", "max"]
-default_effort = "high"
 
 [[models]]
 id = "anthropic/claude-fable-5.2"
@@ -80,8 +66,6 @@ tier = "strong"
 price_in = 8.00
 price_out = 40.00
 temperature = false
-efforts = ["low", "medium", "high", "xhigh", "max"]
-default_effort = "high"
 
 [[models]]
 id = "openai/gpt-6-luna"
@@ -92,8 +76,6 @@ tier = "small"
 price_in = 0.10
 price_out = 0.50
 temperature = false
-efforts = ["none", "low", "medium", "high", "xhigh", "max"]
-default_effort = "medium"
 
 [[models]]
 id = "openai/gpt-6.1-terra"
@@ -104,8 +86,6 @@ tier = "mid"
 price_in = 1.00
 price_out = 5.00
 temperature = false
-efforts = ["none", "low", "medium", "high", "xhigh", "max"]
-default_effort = "medium"
 
 [[models]]
 id = "openai/gpt-6.2-sol"
@@ -116,8 +96,6 @@ tier = "strong"
 price_in = 2.00
 price_out = 10.00
 temperature = false
-efforts = ["low", "medium", "high", "xhigh", "max"]
-default_effort = "medium"
 
 [[models]]
 id = "google/gemini-3.1-flash-lite"
@@ -128,8 +106,6 @@ tier = "small"
 price_in = 0.25
 price_out = 1.50
 temperature = true
-efforts = ["none", "minimal", "low", "medium", "high"]
-default_effort = "minimal"
 
 [[models]]
 id = "google/gemini-3.8-flash"
@@ -140,8 +116,6 @@ tier = "mid"
 price_in = 0.825
 price_out = 4.125
 temperature = true
-efforts = ["low", "medium", "high"]
-default_effort = "medium"
 
 [[models]]
 id = "google/gemini-4-argon"
@@ -152,8 +126,6 @@ tier = "strong"
 price_in = 2.00
 price_out = 10.00
 temperature = true
-efforts = ["low", "medium", "high"]
-default_effort = "medium"
 
 [[models]]
 id = "deepseek/deepseek-v4.1-flash"
@@ -164,8 +136,6 @@ tier = "small"
 price_in = 0.30
 price_out = 1.20
 temperature = true
-efforts = ["none", "low", "high", "max"]
-default_effort = "high"
 
 [[models]]
 id = "deepseek/deepseek-v4-pro"
@@ -176,8 +146,6 @@ tier = "strong"
 price_in = 0.90
 price_out = 1.50
 temperature = true
-efforts = ["none", "high", "xhigh"]
-default_effort = ""
 
 [[models]]
 id = "qwen/qwen3.8-flash"
@@ -198,8 +166,6 @@ tier = "strong"
 price_in = 0.253
 price_out = 8.80
 temperature = true
-efforts = ["none", "low", "high", "max"]
-default_effort = "max"
 
 [[models]]
 id = "mistralai/mistral-large-4-0"
@@ -210,8 +176,6 @@ tier = "strong"
 price_in = 0.70
 price_out = 2.10
 temperature = true
-efforts = ["none", "high"]
-default_effort = "high"
 
 # ── Decision Models: the Judge ──────────────────────────────────────────────────────────
 

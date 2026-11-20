@@ -8,13 +8,13 @@ import { CouncilSeats } from "../components/CouncilSeats";
 import { ThumbsByModel } from "../components/ThumbsByModel";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
+  type AllModelsTarget,
+  changeAllModels,
   changeCap,
   changeTask,
   checkModels,
-  defaultEffortLabel,
-  type Effort,
-  EFFORT_LABELS,
   KIND_LABELS,
+  type ModelChange,
   type ModelEntry,
   type ModelsPageData,
   getModelsPage,
@@ -31,6 +31,8 @@ import { useLoad } from "../useLoad";
 
 export function ModelsPage() {
   const page = useLoad(getModelsPage, []);
+  // Counts the changes of every Model at once, so the Council's seats are read again.
+  const [allChanged, setAllChanged] = useState(0);
 
   return (
     <article>
@@ -39,14 +41,31 @@ export function ModelsPage() {
       {page.state.status === "failed" ? <ErrorNotice error={page.state.error} onRetry={page.reload} /> : null}
       {page.state.status === "loading" ? <p className="quiet">Loading…</p> : null}
       {page.state.status === "ready" ? <ReloadFailed error={page.state.reloadError} onRetry={page.reload} /> : null}
-      {page.state.status === "ready" ? <ModelsBody data={page.state.data} reload={page.reload} /> : null}
-      <CouncilSeats />
+      {page.state.status === "ready" ? (
+        <ModelsBody
+          data={page.state.data}
+          reload={page.reload}
+          onAllChanged={() => {
+            page.reload();
+            setAllChanged((count) => count + 1);
+          }}
+        />
+      ) : null}
+      <CouncilSeats key={allChanged} />
       <ThumbsByModel />
     </article>
   );
 }
 
-function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void }) {
+function ModelsBody({
+  data,
+  reload,
+  onAllChanged,
+}: {
+  data: ModelsPageData;
+  reload: () => void;
+  onAllChanged: () => void;
+}) {
   const byId = new Map(data.catalogue.map((model) => [model.id, model]));
   return (
     <>
@@ -62,6 +81,7 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
         <h2 id="tasks-heading" className="section-title">
           Which Model does what
         </h2>
+        <AllModels changes={data.all_models} onChanged={onAllChanged} />
         <table className="data-table tasks-table">
           <caption className="visually-hidden">The Model each task uses</caption>
           <thead>
@@ -95,6 +115,105 @@ function ModelsBody({ data, reload }: { data: ModelsPageData; reload: () => void
 
       <CatalogueSection catalogue={data.catalogue} keySet={data.key_set} onChecked={reload} />
     </>
+  );
+}
+
+// ── Every Model at once ───────────────────────────────────────────────────────────────
+
+const ALL_MODELS: Record<AllModelsTarget, { button: string; asks: string; already: string }> = {
+  cheapest: {
+    button: "Cheapest Models",
+    asks: "These move to the cheapest Model of their kind:",
+    already: "Every task and Council seat is on the cheapest Model already.",
+  },
+  defaults: {
+    button: "Back to the default Models",
+    asks: "These go back to the Model Rudcon comes with:",
+    already: "Every task and Council seat is on its default Model.",
+  },
+};
+
+function AllModels({
+  changes,
+  onChanged,
+}: {
+  changes: Record<AllModelsTarget, ModelChange[]>;
+  onChanged: () => void;
+}) {
+  const [asking, setAsking] = useState<AllModelsTarget | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [done, setDone] = useState("");
+
+  const ask = (to: AllModelsTarget) => {
+    setAsking(to);
+    setDone("");
+    setError(null);
+  };
+
+  const change = async (to: AllModelsTarget) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { changed } = await changeAllModels(to);
+      setDone(changed.length === 1 ? "1 Model changed." : `${changed.length} Models changed.`);
+      setAsking(null);
+      onChanged();
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pending = asking ? changes[asking] : [];
+  return (
+    <div className="all-models">
+      <p className="section-lead">
+        <strong>Cheapest Models</strong> puts every task and Council seat on the cheapest Model of its kind, by its
+        price for a typical call. Search by meaning stays as it is, and so do the length limits.
+      </p>
+      <div className="form-actions">
+        {(["cheapest", "defaults"] as const).map((to) => (
+          <button
+            key={to}
+            type="button"
+            className="button button-quiet"
+            disabled={busy || changes[to].length === 0}
+            title={changes[to].length === 0 ? ALL_MODELS[to].already : undefined}
+            onClick={() => ask(to)}
+          >
+            {ALL_MODELS[to].button}
+          </button>
+        ))}
+        {done ? (
+          <span className="saved" role="status">
+            {done}
+          </span>
+        ) : null}
+      </div>
+      {asking && pending.length > 0 ? (
+        <div className="confirm" role="alert">
+          <p>{ALL_MODELS[asking].asks}</p>
+          <ul className="model-changes">
+            {pending.map((item) => (
+              <li key={item.what}>
+                <strong>{item.what}</strong>: {item.before} to {item.after}
+              </li>
+            ))}
+          </ul>
+          <div className="form-actions">
+            <button type="button" className="button button-small" disabled={busy} onClick={() => void change(asking)}>
+              {pending.length === 1 ? "Change 1 Model" : `Change ${pending.length} Models`}
+            </button>
+            <button type="button" className="button button-small button-quiet" onClick={() => setAsking(null)}>
+              Keep them
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {error ? <ErrorNotice error={error} /> : null}
+    </div>
   );
 }
 
@@ -219,8 +338,6 @@ function TaskLine({
   const [pending, setPending] = useState<string | null>(null);
   const [length, setLength] = useState(task.max_tokens ? String(task.max_tokens) : "");
   const [temperature, setTemperature] = useState(task.temperature === null ? "" : String(task.temperature));
-  const [effort, setEffort] = useState<Effort | "">(task.effort ?? "");
-  const efforts = model?.efforts ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -248,8 +365,7 @@ function TaskLine({
 
   const settingsChanged =
     (task.kind === "language" && length !== String(task.max_tokens ?? "")) ||
-    (model?.temperature === true && temperature !== (task.temperature === null ? "" : String(task.temperature))) ||
-    (efforts.length > 0 && effort !== (task.effort ?? ""));
+    (model?.temperature === true && temperature !== (task.temperature === null ? "" : String(task.temperature)));
 
   const saveSettings = (event: FormEvent) => {
     event.preventDefault();
@@ -262,13 +378,6 @@ function TaskLine({
         change.clear_temperature = true;
       } else {
         change.temperature = Number(temperature);
-      }
-    }
-    if (efforts.length > 0) {
-      if (effort === "") {
-        change.clear_effort = true;
-      } else {
-        change.effort = effort;
       }
     }
     void act(() => changeTask(task.key, change));
@@ -370,28 +479,6 @@ function TaskLine({
             ) : (
               <span className="small-print quiet">Takes no temperature.</span>
             )}
-            {model && efforts.length > 0 ? (
-              <label>
-                <span>Effort</span>
-                <select
-                  value={effort}
-                  onChange={(event) => setEffort(event.target.value as Effort | "")}
-                  aria-describedby={`effort-hint-${task.key}`}
-                >
-                  <option value="">{defaultEffortLabel(model)}</option>
-                  {efforts.map((level) => (
-                    <option key={level} value={level}>
-                      {EFFORT_LABELS[level]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <span className="small-print quiet">Takes no effort setting.</span>
-            )}
-            <span id={`effort-hint-${task.key}`} className="visually-hidden">
-              How much the Model may think before it answers. Thinking counts toward the length limit and the cost.
-            </span>
             {settingsChanged ? (
               <button type="submit" className="button button-small" disabled={busy}>
                 Save
@@ -506,27 +593,19 @@ function CatalogueSection({
   );
 }
 
-// The effort a Model thinks at by default, and what it spent thinking this month: the
-// Council's seats use the default, as no effort is set for them.
+// What a writing Model spent thinking this month, over every task and Council seat it served:
+// thinking is paid as output, so this shows whether a Model thinks and what it costs.
 function ThinkingCell({ model }: { model: ModelEntry }) {
   if (model.kind !== "language") {
     return <span className="quiet">None</span>;
   }
-  const level =
-    model.efforts.length === 0
-      ? "No effort setting"
-      : model.default_effort
-        ? `${EFFORT_LABELS[model.default_effort]} by default`
-        : "Default not stated";
+  if (model.usage.calls === 0) {
+    return <span className="quiet">Not used this month</span>;
+  }
   return (
     <>
-      {level}
-      {model.usage.calls > 0 ? (
-        <span className="model-use">
-          This month: {callsLabel(model.usage.calls)}, {model.usage.output_tokens.toLocaleString()} tokens out,{" "}
-          {thinkingLabel(model.usage)}.
-        </span>
-      ) : null}
+      {model.usage.output_tokens.toLocaleString()} tokens out, {thinkingLabel(model.usage)}
+      <span className="model-use">This month, {callsLabel(model.usage.calls)}.</span>
     </>
   );
 }

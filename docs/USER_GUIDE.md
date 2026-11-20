@@ -70,7 +70,7 @@ Messages from the Knowledge base are listed in its own section below.
 The sidebar is a map of the way content travels.
 
 - **The line** runs from **Ideas** through the **Content Workshop** to the **Archive**: an Idea is written up as a Core text, made into Pieces, and kept once published.
-- **The Channels** branch off the line, each in its own colour: Website green, X amber, YouTube violet, LinkedIn blue. A screen's title carries the same mark as its entry in the sidebar.
+- **The Channels** branch off the line, each in its own colour: Website green, X black (white in the dark theme), YouTube red, LinkedIn blue. A screen's title carries the same mark as its entry in the sidebar.
 - **Below the line** are the screens that serve the whole pipeline: Models, Knowledge base and Settings.
 - **Start page** at the top is the overview.
 
@@ -247,15 +247,16 @@ Each task has its own Model:
 The Council's seats have Models of their own, set further down the page.
 
 - **Change a task's Model** by picking another in its list. Each option shows its price per million tokens, in and out. **Back to …** returns to the default.
+- **Cheapest Models** puts every task and every filled Council seat on the cheapest Model of its kind at once. It compares what a typical call costs, one that reads about three tokens for each it writes; of two Models at the same price, the one listed first in `models.toml` wins. Today that is Claude Haiku 5.5 for writing and Jev 1.14 for the Judge. It lists what will change and asks first. Search by meaning, the length limits and the seats' names and stances stay as they are. With every seat on Claude Haiku 5.5, the Council's strong switch gives every seat Anthropic's strongest Model, so a strong round costs more than before.
+- **Back to the default Models** puts every task and the four seats Rudcon fills back on the Models they came with, and also asks first. A seat you filled yourself keeps its Model.
 - **Length limit** is the longest answer a writing task may give, in tokens. If a Model stops with "used up its length limit", raise it here.
 - **Temperature** only appears for Models that accept it. Most current Claude and GPT Models do not.
-- **Effort** is how much the Model may think before it answers, from **None (no thinking)** to **Max**, where the Model offers those levels. **Model's default** sends no level and leaves it to the Model; the brackets name that level where OpenRouter states it. Thinking is paid as output and counts toward the length limit, so a high effort may need a higher limit. If a Model stops with "used up its length limit" and says it spent most of it thinking, lower the effort or raise the limit. A Model chosen for one chat message uses the task's effort only if it offers that level.
 - **Changing the Model for search by meaning** asks first. Every document can then be found by words only, until you press **Make searchable by meaning** on each Knowledge base.
 - **This month** shows each task's calls, cost and tokens, and how many of the tokens were spent thinking.
 
 ### All Models, and the check
 
-The list shows every Model in the catalogue with its maker, what it does, and its price. **Thinking** shows the effort a writing Model uses when Rudcon sends none, which is what the Council's seats get, as the Council has no effort setting. "Default not stated" means OpenRouter does not say whether that Model thinks by default. Below it, this month's calls show the output tokens and how many of them were spent thinking, so you can see whether a Model thinks. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
+The list shows every Model in the catalogue with its maker, what it does, and its price. **Thinking** shows, for each writing Model used this month, its output tokens and how many of them it spent thinking before it answered, over every task and Council seat it served. Thinking is paid at the output price, so this shows which Models think and what that costs. Rudcon leaves the amount of thinking to each Model. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
 
 | The check says | What to do |
 |---|---|

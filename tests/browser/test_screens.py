@@ -93,19 +93,24 @@ def test_the_models_page_takes_a_length_limit_of_4000_and_a_cap_with_cents(page)
     assert cap.evaluate("el => el.checkValidity()")
 
 
-def test_an_effort_chosen_for_a_task_is_kept_and_a_model_without_levels_offers_none(page):
+def test_one_button_puts_every_task_and_seat_on_the_cheapest_model_and_one_brings_them_back(page):
     page.goto("/models")
-    settings = page.locator(".task-settings").first  # Suggestions, on Claude Sonnet 5.5
-    effort = settings.get_by_label("Effort")
-    expect(effort.locator("option").first).to_have_text("Model's default (high)")
-    effort.select_option("low")
-    settings.get_by_role("button", name="Save").click()
-    expect(settings.get_by_role("button", name="Save")).to_have_count(0)
-    page.reload()
-    expect(page.locator(".task-settings").first.get_by_label("Effort")).to_have_value("low")
+    suggest = page.get_by_label("Model for Suggestions and Sharpen")
+    expect(suggest).to_have_value("anthropic/claude-sonnet-5.5")
+    page.get_by_role("button", name="Cheapest Models").click()
+    asked = page.locator(".all-models .confirm")
+    expect(asked).to_contain_text("Suggestions and Sharpen: Claude Sonnet 5.5 to Claude Haiku 5.5")
+    expect(asked).to_contain_text("Council: The Skeptic: GPT-6 Luna to Claude Haiku 5.5")
+    asked.get_by_role("button", name="Change 7 Models").click()
+    expect(page.locator(".all-models").get_by_role("status")).to_have_text("7 Models changed.")
+    expect(suggest).to_have_value("anthropic/claude-haiku-5.5")
+    expect(page.locator("#seat-model-2")).to_have_value("anthropic/claude-haiku-5.5")
+    expect(page.get_by_role("button", name="Cheapest Models")).to_be_disabled()
 
-    page.get_by_label("Model for Suggestions and Sharpen").select_option("qwen/qwen3.8-flash")
-    expect(page.locator(".task-settings").first).to_contain_text("Takes no effort setting.")
+    page.get_by_role("button", name="Back to the default Models").click()
+    page.locator(".all-models .confirm").get_by_role("button", name="Change 7 Models").click()
+    expect(suggest).to_have_value("anthropic/claude-sonnet-5.5")
+    expect(page.locator("#seat-model-2")).to_have_value("openai/gpt-6-luna")
 
 
 # ── Fix A7: no work lost ──────────────────────────────────────────────────────────────

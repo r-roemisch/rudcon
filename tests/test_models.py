@@ -67,27 +67,6 @@ def test_a_small_valid_catalogue_is_read(tmp_path):
     loaded = parse(_write(tmp_path, GOOD))
     assert set(loaded.models) == {"a/lang", "a/decide", "a/embed"}
     assert loaded.models["a/lang"].temperature is False  # not accepted unless said so
-    assert loaded.models["a/lang"].efforts == ()  # no effort setting unless listed
-
-
-def test_a_models_efforts_are_read_in_order_from_none_to_max(tmp_path):
-    text = GOOD.replace(
-        'kind = "language"', 'kind = "language"\nefforts = ["max", "low", "none"]\n'
-        'default_effort = "low"', 1,
-    )  # fmt: skip
-    spec = parse(_write(tmp_path, text)).models["a/lang"]
-    assert spec.efforts == ("none", "low", "max")
-    assert spec.default_effort == "low"
-
-
-def test_the_shipped_catalogue_gives_the_default_effort_only_where_openrouter_states_it():
-    models = catalogue.load().models
-    assert models["anthropic/claude-sonnet-5.5"].default_effort == "high"
-    assert "none" not in models["anthropic/claude-sonnet-5.5"].efforts  # always thinks
-    # OpenRouter lists Claude Haiku 5.5's levels but does not say it thinks by default.
-    assert "medium" in models["anthropic/claude-haiku-5.5"].efforts
-    assert models["anthropic/claude-haiku-5.5"].default_effort == ""
-    assert models["qwen/qwen3.8-flash"].efforts == ()
 
 
 @pytest.mark.parametrize(
@@ -101,13 +80,6 @@ def test_the_shipped_catalogue_gives_the_default_effort_only_where_openrouter_st
         (('id = "a/decide"', 'id = "a/lang"'), "listed twice"),
         (('chat = "a/lang"\n', ""), "names no Model for chat"),
         (('name = "Lang"', "name = "), "has a mistake"),
-        (('kind = "language"', 'kind = "language"\nefforts = ["turbo"]'), "effort 'turbo'"),
-        (('kind = "language"', 'kind = "language"\nefforts = "high"'), "has a wrong value"),
-        (('kind = "decision"', 'kind = "decision"\nefforts = ["high"]'), "only language Models"),
-        (
-            ('kind = "language"', 'kind = "language"\nefforts = ["low"]\ndefault_effort = "high"'),
-            "not among its efforts",
-        ),
     ],
 )
 def test_a_catalogue_with_a_mistake_says_where(tmp_path, change, says):
@@ -160,7 +132,6 @@ def test_the_page_lists_every_task_with_its_default_model(client):
     chat = _task(client, "chat")
     assert chat["model"] == chat["default_model"] == "anthropic/claude-sonnet-5.5"
     assert chat["max_tokens"] == 3000
-    assert chat["effort"] is None  # the Model's own default
     assert chat["usage"] == {"calls": 0, "input_tokens": 0, "output_tokens": 0,
                              "reasoning_tokens": 0, "cost_usd": 0.0}  # fmt: skip
     assert _task(client, "judge")["max_tokens"] is None
@@ -198,40 +169,6 @@ def test_temperature_is_set_only_where_the_model_takes_it(client):
     assert _task(client, "chat")["temperature"] is None
 
 
-def test_effort_is_set_only_to_a_level_the_model_takes(client):
-    page = _page(client)
-    sonnet = next(m for m in page["catalogue"] if m["id"] == "anthropic/claude-sonnet-5.5")
-    assert sonnet["efforts"] == ["low", "medium", "high", "xhigh", "max"]
-    assert sonnet["default_effort"] == "high"
-
-    response = client.patch("/api/models/tasks/chat", json={"effort": "low"})
-    assert response.status_code == 200
-    assert response.json()["effort"] == "low"
-    assert _task(client, "chat")["effort"] == "low"
-
-    refused = client.patch("/api/models/tasks/chat", json={"effort": "none"})
-    assert refused.status_code == 422
-    assert (
-        "takes the effort low, medium, high, xhigh, max, not 'none'"
-        in (refused.json()["error"]["message"])
-    )
-    assert client.patch("/api/models/tasks/judge", json={"effort": "low"}).status_code == 422
-
-    # A Model that takes the same level keeps it; one that does not drops it.
-    client.patch("/api/models/tasks/chat", json={"model": "openai/gpt-6.2-sol"})
-    assert _task(client, "chat")["effort"] == "low"
-    client.patch("/api/models/tasks/chat", json={"model": "qwen/qwen3.8-flash"})
-    assert _task(client, "chat")["effort"] is None
-    no_effort = client.patch("/api/models/tasks/chat", json={"effort": "low"})
-    assert "takes no effort setting" in no_effort.json()["error"]["message"]
-
-    client.patch("/api/models/tasks/chat", json={"model": "anthropic/claude-haiku-5.5"})
-    client.patch("/api/models/tasks/chat", json={"effort": "none"})
-    assert _task(client, "chat")["effort"] == "none"
-    client.patch("/api/models/tasks/chat", json={"clear_effort": True})
-    assert _task(client, "chat")["effort"] is None
-
-
 def test_the_page_shows_the_thinking_tokens_per_task_and_per_model(client):
     from rudcon import spending
 
@@ -252,8 +189,8 @@ def test_the_page_shows_the_thinking_tokens_per_task_and_per_model(client):
             output_tokens=200,
         )
         spending.record_call(db, task="chat", model="anthropic/claude-sonnet-5.5",
-                             provider="openrouter", output_tokens=500, reasoning_tokens=300,
-                             effort="low")  # fmt: skip
+                             provider="openrouter", output_tokens=500,
+                             reasoning_tokens=300)  # fmt: skip
     page = _page(client)
     haiku = next(m for m in page["catalogue"] if m["id"] == "anthropic/claude-haiku-5.5")
     assert (haiku["usage"]["calls"], haiku["usage"]["reasoning_tokens"]) == (2, 700)
@@ -390,3 +327,88 @@ def test_the_check_stops_at_the_cap(client, router):
     assert response.status_code == 402
     assert response.json()["error"]["action"]["to"] == "/models"
     assert fake.requests == []
+
+
+# ── Every Model at once: the cheapest, or back to the defaults ────────────────────────
+
+
+def _seat_models(client) -> list[str]:
+    return [seat["model"] for seat in client.get("/api/council/seats").json()["seats"]]
+
+
+def test_the_cheapest_of_each_kind_is_found_by_the_price_of_a_typical_call():
+    from rudcon.llm import all_models
+
+    # Claude Haiku 5.5 and GPT-6 Luna cost the same; Haiku is listed first.
+    assert all_models.cheapest("language").id == "anthropic/claude-haiku-5.5"
+    assert all_models.cheapest("decision").id == "typesafe/jev-1.14"
+    # Qwen3.8 Flash writes for less, but reads for more, so a typical call costs more.
+    qwen = catalogue.load().models["qwen/qwen3.8-flash"]
+    assert all_models.typical_price(qwen) > all_models.typical_price(
+        all_models.cheapest("language")
+    )
+
+
+def test_every_task_and_seat_goes_to_the_cheapest_model_and_back_to_the_defaults(client):
+    client.patch("/api/models/tasks/embedding", json={"model": "openai/text-embedding-3-large"})
+    client.patch("/api/models/tasks/chat", json={"max_tokens": 2500})
+    preview = _page(client)["all_models"]["cheapest"]
+    assert [change["what"] for change in preview] == [
+        "Suggestions and Sharpen", "Chat", "Adapting", "Second opinions",
+        "Council: The Skeptic", "Council: The Spark", "Council: The Editor",
+    ]  # fmt: skip
+    assert preview[0] == {"what": "Suggestions and Sharpen", "before": "Claude Sonnet 5.5",
+                          "after": "Claude Haiku 5.5"}  # fmt: skip
+    assert _page(client)["all_models"]["defaults"] == []  # all on the defaults already
+
+    response = client.post("/api/models/all/cheapest")
+    assert response.status_code == 200
+    assert len(response.json()["changed"]) == 7
+    page = _page(client)
+    by_key = {task["key"]: task for task in page["tasks"]}
+    assert {by_key[key]["model"] for key in ("suggest", "chat", "adapt", "second_opinion")} == {
+        "anthropic/claude-haiku-5.5"
+    }
+    assert by_key["judge"]["model"] == "typesafe/jev-1.14"
+    assert by_key["chat"]["max_tokens"] == 2500  # the settings stay
+    # Search by meaning is left alone: a new embedding Model empties the meaning index.
+    assert by_key["embedding"]["model"] == "openai/text-embedding-3-large"
+    assert _seat_models(client) == ["anthropic/claude-haiku-5.5"] * 4 + ["", ""]
+    assert page["all_models"]["cheapest"] == []
+
+    assert len(page["all_models"]["defaults"]) == 7
+    assert client.post("/api/models/all/defaults").status_code == 200
+    by_key = {task["key"]: task for task in _page(client)["tasks"]}
+    assert by_key["chat"]["model"] == "anthropic/claude-sonnet-5.5"
+    assert by_key["second_opinion"]["model"] == "openai/gpt-6.1-terra"
+    assert by_key["embedding"]["model"] == "openai/text-embedding-3-large"
+    assert _seat_models(client) == [
+        "anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "google/gemini-3.1-flash-lite",
+        "deepseek/deepseek-v4.1-flash", "", "",
+    ]  # fmt: skip
+
+
+def test_a_seat_the_author_filled_goes_cheap_but_has_no_default_to_go_back_to(client):
+    seats = client.get("/api/council/seats").json()["seats"]
+    seats[4] |= {"name": "The Lawyer", "stance": "What could get the author sued?",
+                 "model": "openai/gpt-6.2-sol"}  # fmt: skip
+    seats[3]["model"] = ""  # The Editor is emptied: it stays empty
+    assert client.put("/api/council/seats", json={"seats": seats}).status_code == 200
+
+    client.post("/api/models/all/cheapest")
+    assert _seat_models(client) == ["anthropic/claude-haiku-5.5"] * 3 + [
+        "", "anthropic/claude-haiku-5.5", "",
+    ]  # fmt: skip
+    seats = client.get("/api/council/seats").json()["seats"]
+    assert (seats[4]["name"], seats[4]["stance"]) == (
+        "The Lawyer",
+        "What could get the author sued?",
+    )
+    assert seats[0]["chair"] is True  # the chair stays
+
+    client.post("/api/models/all/defaults")
+    assert _seat_models(client)[4] == "anthropic/claude-haiku-5.5"
+
+
+def test_only_the_two_known_targets_are_accepted(client):
+    assert client.post("/api/models/all/strongest").status_code == 422

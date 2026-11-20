@@ -102,9 +102,10 @@ One Core text can yield several Pieces of the same Format.
 
 ### 4.5 Models
 
-- **One row per task:** Suggest (which includes Sharpen), Chat, Adapt, Second opinion, and Judge. Each row shows the Model picked from the catalogue, temperature, effort and length limit where the kind of Model allows them, and this month's tokens (with those spent thinking) and cost.
+- **One row per task:** Suggest (which includes Sharpen), Chat, Adapt, Second opinion, and Judge. Each row shows the Model picked from the catalogue, temperature and length limit where the kind of Model allows them, and this month's tokens (with those spent thinking) and cost.
 - **The Judge row** offers the decision models: Jev and GPT-6 Luna Decisions. Each has its own line between "sure" and "unsure", because the two give different probabilities for the same question.
 - **The Council's seats:** up to six, each with a Model, a one-sentence stance and a mark for the chair (section 6.5).
+- **Every Model at once:** one button puts every task and Council seat on the cheapest Model of its kind, another puts them back on the default Models.
 - **Spending:** the month's total and the monthly cap.
 - **Thumbs per Model and seat:** how often each one's answers were marked up or down, so the Author can see which earn their place.
 - The catalogue is a file, `models.toml`. Every Model is reached through OpenRouter in v1. The design leaves room for a local Model later.
@@ -374,7 +375,7 @@ Hard requirements, all met by the finished tool (checked in step 19):
 | Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
 | Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are three LangGraph graphs: the Suggestion run and the chat, which choose their own Tools, and the Council, which runs in stages without Tools |
 | User interface | Sections 4 and 5: eleven screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark |
-| Technical implementation | Sections 8 to 10; 517 server tests, 66 tests of the screens' own logic and 18 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
+| Technical implementation | Sections 8 to 10; 513 server tests, 66 tests of the screens' own logic and 18 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
 | Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every detail decided without discussion, while designing and building (section 16), the plan, the workflow chart, the glossary and three ADRs |
 
 Optional tasks:
@@ -384,7 +385,7 @@ Optional tasks:
 | Easy | ChatGPT critique | Done: the prompt, ChatGPT's answer, and what was changed because of it in docs/critique.md |
 | Easy | Agent personality | Partly: the Voice guide, the Adaptation rules and the Council's stances shape tone; a seat can be addressed in the chat |
 | Easy | Choose from a list of LLMs | Done: a Model per task and per chat message, from 15 language Models by seven makers |
-| Easy | Temperature and length settings | Done: per task on the Models page, temperature and effort where the Model accepts them |
+| Easy | Temperature and length settings | Done: per task on the Models page, temperature where the Model accepts it |
 | Easy | Interactive help or chatbot guide | Not built |
 | Medium | Token usage and costs | Done: every call in a ledger, the month's cost per task and a cap on the Models page; estimates before web searches and Council rounds |
 | Medium | Memory in LangGraph | Done: long-term, the conversation is kept per Idea in Rudcon's database and its last ten messages go with each new one; short-term, LangGraph saves every run in SQLite after each step, so a run is resumed after a restart |
@@ -553,4 +554,5 @@ These were decided without being discussed first: items 1 to 13 while designing,
 129. When Google no longer accepts Rudcon's access, the YouTube Connection offers **Connect again** while it is still on. In Demo mode, the Connection block of YouTube and X says the numbers are samples and nothing is read. (Review preparation)
 130. Demo mode ships one chat exchange on the first Idea: a question, and an answer that searched the sample Knowledge base, cites one passage and proposes a sentence to insert. (Review preparation)
 131. The addresses of OpenRouter and of the X API are fixed in the code, so no setting can send a key elsewhere. `RUDCON_HOST` is listed in `.env.example` with the rest. (Review preparation)
-132. A writing task has an effort setting on the Models page: how much its Model may think before it answers, as OpenRouter's `reasoning.effort`. Only the levels the Model accepts are offered, as `models.toml` lists them from OpenRouter's model list; **Model's default** sends none. A level the next Model does not take is dropped when the task's Model changes, and is not sent when the chat or a Suggestion run uses a Model chosen for that call. The Council, the Model check and the Judge send no effort. Every call's ledger entry keeps the effort it was sent with and the tokens the Model spent thinking, as OpenRouter reports them, and the Models page shows those tokens per task and per Model for the month. (After review preparation)
+132. Every call's ledger entry keeps the tokens the Model spent thinking, as OpenRouter reports them, and the Models page shows them per task and, under All Models, per Model for the month. Rudcon sends no effort level: each Model thinks as it does by default, and the length limit caps thinking and answer together. A Model that used up its length limit says how much of it went to thinking. An effort setting per task was built and taken out again the same day, as more confusing than helpful (migration 0016 drops its ledger column). (After review preparation)
+133. **Cheapest Models** on the Models page puts every task and every filled Council seat on the cheapest Model of its kind: the lowest price for a typical call, which reads three tokens for each it writes (the Author's calls read 1 to 15), the first listed in `models.toml` when two are equal. **Back to the default Models** puts the tasks back on `models.toml`'s defaults and the four seats Rudcon fills back on theirs; a seat the Author filled has no default and keeps its Model. Both list the changes and ask first, and leave alone search by meaning (a new embedding Model would empty the meaning index), the length limits, temperatures, and the seats' names, stances and chair. (After review preparation)
