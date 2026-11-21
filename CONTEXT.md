@@ -62,6 +62,10 @@ _Avoid_: Repurpose, tailor, convert
 One publishable unit: a Core text adapted for exactly one Channel in exactly one Format. It is a draft until the Author approves it, and published once it has been handed off.
 _Avoid_: Content, post (unqualified), item
 
+**Preview**:
+How a Piece will look once posted on its Channel, shown in that platform's layout but without its logos.
+_Avoid_: Mockup, render
+
 **Archive**:
 Where published Pieces stay, grouped by Idea together with their Core text. A Piece enters it when it is marked published.
 _Avoid_: History, library

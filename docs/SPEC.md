@@ -79,7 +79,11 @@ A list of open Ideas with a Core text, in work or finished. An Idea comes in fro
 - **Finish:** runs the Judge with the text Criteria the Author ticked, shows the Verdict, and lets the Author tick the Channels and Formats to send the Core text to. The Author decides whether to send it; the Verdict does not.
 - **Where its Pieces stand:** each Piece of this Idea with its Channel, Format and status.
 
+**Planned, decided on 21 November 2026, built after the Channel pages below:** a step strip at the top (Write, Check, Send, Published with a count), each step jumping to its place. The text stays on the left; the right side is one panel with the tabs Chat, Council and Judge, which stays in view while the page scrolls. Under the text, one Channels list replaces *Send to Channels* and *Where its Pieces stand*: a row per Format with its state and one button, Send or Open. The Council shows the chair's summary first and each member folded to a one-line verdict, with opinions under 80 words and replies under 50. The Judge shows one line per Criterion; a Second opinion and the Author's own level open on a click. On a narrow screen a switch chooses Text, Chat, Council or Judge.
+
 ### 4.4 Channels
+
+**Changed on 21 November 2026:** each Piece has a page of its own, and the Channel page is an overview (see *The Piece's page* below). The five blocks keep their content; the drafts are worked on, approved and handed off on the Piece's page.
 
 Four pages: Website, X, YouTube, LinkedIn. Each has five blocks.
 
@@ -99,6 +103,14 @@ Per Channel:
 | LinkedIn | LinkedIn post | None | Adapting and Hand-off work from the start; only statistics are missing. |
 
 One Core text can yield several Pieces of the same Format.
+
+**The Channel page as an overview.** At the top, one line per Piece, in two groups, *In work* and *Waiting for Hand-off*: its Format, its Idea, its state and its planned day. Each line opens the Piece's page. Below them, the Connection, the Statistics and the published Pieces; at the bottom, the Adaptation rules, folded.
+
+**The Piece's page.** Left: the Piece's parts, each with *Rewrite this part*, then Quick redraft, Redraft with a note and Approve; a Piece not drafted yet offers Draft it and Write it myself; once approved, Hand-off is here (Copy, Write the Markdown file for a Blog post, the address, Mark published, Back to draft). Right, in view while the page scrolls: the **Preview**, and under it one status line, how strongly it reads as AI-written and any length problems. On a narrow screen a switch chooses Edit or Preview. A published Piece opens in the Archive instead.
+
+**The Preview** shows how the Piece will look once posted, in the platform's layout without its logos, with the name the Author sets in Settings ("You" until set) and its initials as the picture. It is drawn on the screen from the Piece's parts as they are typed, and calls no Model. X post: a post card. X thread: the posts stacked and joined by a line. LinkedIn post: cut where LinkedIn cuts it (about three lines, or 210 characters), with "…see more" opening the rest. Short: a vertical frame with the hook, then the title and description; under it the spoken length of hook and script at about 150 words a minute, beside the 45 to 60 seconds of the rules, and the script as cue lines with rough times. Livestream: title, scheduled time and description; the run-of-show is not public and is not shown. Blog post: the page itself, and the link preview card with its title and summary.
+
+**Fewer walls of text.** In the Channel pages and on the Piece's page every explanation is one line at most; anything longer is behind **More**.
 
 ### 4.5 Models
 
