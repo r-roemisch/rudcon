@@ -570,7 +570,25 @@
         }
       ],
       "min_posts": 0,
-      "max_posts": 0
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Point before \"see more\"",
+          "note": "Put the strongest point in the first two lines, which are all that show before 'see more'."
+        },
+        {
+          "label": "Personal opening",
+          "note": "Open with the author's own experience or view as the Core text gives it, then the point. Do not invent a story."
+        },
+        {
+          "label": "Clear takeaway",
+          "note": "End with one clear takeaway line."
+        },
+        {
+          "label": "Shorter",
+          "note": "Make it clearly shorter: short paragraphs, the main point only."
+        }
+      ]
     },
     "website/blog_post": {
       "key": "blog_post",
@@ -608,7 +626,17 @@
         }
       ],
       "min_posts": 0,
-      "max_posts": 0
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Clearer title",
+          "note": "Make the title say more plainly what the reader gets."
+        },
+        {
+          "label": "Shorter summary",
+          "note": "Make the summary one sentence that a link preview shows whole."
+        }
+      ]
     },
     "x/x_post": {
       "key": "x_post",
@@ -626,7 +654,25 @@
         }
       ],
       "min_posts": 0,
-      "max_posts": 0
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Sharper hook",
+          "note": "Open with the sharpest point: the most surprising or useful thing, in the first words."
+        },
+        {
+          "label": "Shorter",
+          "note": "Make it clearly shorter. Keep the main point and cut the rest."
+        },
+        {
+          "label": "More concrete",
+          "note": "Replace a general claim with one concrete example or detail from the Core text."
+        },
+        {
+          "label": "End with a question",
+          "note": "End with a real question that readers will want to answer."
+        }
+      ]
     },
     "x/x_thread": {
       "key": "x_thread",
@@ -644,7 +690,25 @@
         }
       ],
       "min_posts": 2,
-      "max_posts": 25
+      "max_posts": 25,
+      "quick": [
+        {
+          "label": "Sharper first post",
+          "note": "Make the first post a sharper hook that works on its own and says what the thread gives the reader."
+        },
+        {
+          "label": "Fewer posts",
+          "note": "Use fewer posts: merge or cut the weakest ones."
+        },
+        {
+          "label": "More concrete",
+          "note": "Replace a general claim with one concrete example or detail from the Core text."
+        },
+        {
+          "label": "Stronger ending",
+          "note": "End with a clearer takeaway in the last post."
+        }
+      ]
     },
     "youtube/livestream": {
       "key": "livestream",
@@ -692,7 +756,21 @@
         }
       ],
       "min_posts": 0,
-      "max_posts": 0
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Clearer title",
+          "note": "Make the title say plainly what viewers will learn."
+        },
+        {
+          "label": "What viewers get",
+          "note": "Make the description say first what viewers get from watching live."
+        },
+        {
+          "label": "Tighter plan",
+          "note": "Make the run-of-show tighter: fewer, clearer segments."
+        }
+      ]
     },
     "youtube/short": {
       "key": "short",
@@ -740,7 +818,21 @@
         }
       ],
       "min_posts": 0,
-      "max_posts": 0
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Stronger first 3 seconds",
+          "note": "Make the hook grab attention within three seconds: start with the surprise or the promise, no greeting."
+        },
+        {
+          "label": "Shorter script",
+          "note": "Shorten the script to about 40 seconds spoken, around 100 words."
+        },
+        {
+          "label": "Catchier title",
+          "note": "Make the title more curious and specific, still honest and under 60 characters."
+        }
+      ]
     }
   }
 }

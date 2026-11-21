@@ -1644,6 +1644,24 @@ mark {
   font-weight: 600;
 }
 
+/* The Core text changed since the draft: the note, and the button that brings it in. */
+.piece-core-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding-bottom: 0.55rem;
+}
+
+.piece-core-changed p {
+  margin: 0;
+}
+
+.piece-core-changed .hint {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .piece-parts {
   display: grid;
   gap: 1.1rem;
@@ -1775,6 +1793,57 @@ textarea.writing-field {
 .piece-problems ul {
   margin: 0.3rem 0 0;
   padding-left: 1.2rem;
+}
+
+.quick-redrafts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quick-redrafts .part-name {
+  margin-right: 0.25rem;
+}
+
+/* Three new versions of one part, to choose from. */
+.rewrite-choices {
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.9rem 0.8rem;
+  border-left: 4px solid var(--channel, var(--line));
+  border-radius: 0.5rem;
+  background: var(--well);
+}
+
+.rewrite-choices .hint {
+  margin: 0 0 0.5rem;
+}
+
+.rewrite-choices ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rewrite-option {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.45rem;
+  background: var(--paper);
+}
+
+.rewrite-option p {
+  margin: 0 0 0.4rem;
+  white-space: pre-wrap;
+}
+
+.rewrite-option-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .redraft-form {

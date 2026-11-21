@@ -2,8 +2,10 @@
 and 6.6).
 
 A Model drafts a Piece from three things: the Core text, the Channel's Adaptation rules for
-the Format, and the Voice guide. The Author edits it or asks for a redraft with a note,
-then approves it; a Piece over a platform limit cannot be approved. Hand-off is by hand:
+the Format, and the Voice guide. The Author edits it, asks for a redraft with a note (typed,
+or one of the Format's quick notes), has one part rewritten in three versions to choose
+from, or brings in the Core text's changes since the draft; then approves it. A Piece over
+a platform limit cannot be approved. Hand-off is by hand:
 the Author posts it, then records where. A Blog post is also written as a Markdown file
 into the folder chosen in Settings.
 """
@@ -276,13 +278,20 @@ def messages(
     note: str = "",
     lessons: list[str] | None = None,
     examples: list[str] | None = None,
+    made_from: str | None = None,
+    answer_keys: str | None = None,
+    fence: Fence | None = None,
 ) -> list[dict]:
+    """The messages that draft a Piece. With a note, they redraft `previous` following it;
+    with `made_from` (the Core text the draft was made from, or "" when it is not known),
+    they bring the Core text's changes since into `previous`. `answer_keys` replaces the
+    Format's parts as what to answer with, and `fence` lets a caller add material."""
     # The title may come from a Suggestion, and the Examples and an earlier draft are a
     # Model's words: all of it is material, as is the Core text it adapts.
-    fence = Fence()
+    fence = fence or Fence()
     system = prompt("adapt_system").substitute(
         format=fmt.name, channel=channel.name, voice=voice.strip() or NO_VOICE,
-        rules=rules.strip(), parts=_parts_spec(fmt), material_rule=fence.rule,
+        rules=rules.strip(), parts=answer_keys or _parts_spec(fmt), material_rule=fence.rule,
     )  # fmt: skip
     if lessons:
         system += "\n\n" + lesson_rules.as_rules(lessons)
@@ -300,8 +309,20 @@ def messages(
             fence.wrap(f"example {n}: a Piece the author approved", text)
             for n, text in enumerate(examples, start=1)
         )
-    if note:
-        shown = {key: value for key, value in (previous or {}).items() if key in _model_keys(fmt)}
+    shown = {key: value for key, value in (previous or {}).items() if key in _model_keys(fmt)}
+    if made_from is not None:
+        before = (
+            "\nThe Core text the draft was made from:\n"
+            + fence.wrap("the Core text before", made_from.strip())
+            if made_from.strip()
+            else ""
+        )
+        user += "\n" + prompt("adapt_update").substitute(
+            previous=fence.wrap("your previous draft, with the author's edits",
+                                json.dumps(shown, ensure_ascii=False, indent=2)),
+            before=before,
+        )  # fmt: skip
+    elif note:
         user += "\n" + prompt("adapt_redraft").substitute(
             previous=fence.wrap("your previous draft", json.dumps(shown, ensure_ascii=False,
                                                                   indent=2)),
@@ -313,14 +334,15 @@ def messages(
 DRAFTING = "A Model is drafting this Piece already. Its draft appears here when it is ready."
 
 
-async def draft(piece_id: int, note: str = "") -> None:
-    """Have the Adapting Model draft a Piece, or redraft it following the Author's note.
-    One draft at a time per Piece: a second request while one runs is refused."""
+async def draft(piece_id: int, note: str = "", *, update: bool = False) -> None:
+    """Have the Adapting Model draft a Piece, or redraft it following the Author's note,
+    or, with `update`, bring the Core text's changes since the draft into it. One draft at
+    a time per Piece: a second request while one runs is refused."""
     with running.job("draft", piece_id, refuse=DRAFTING):
-        await _draft(piece_id, note)
+        await _draft(piece_id, note, update)
 
 
-async def _draft(piece_id: int, note: str) -> None:
+async def _draft(piece_id: int, note: str, update: bool = False) -> None:
     with session_scope() as db:
         piece = piece_or_404(db, piece_id)
         _must_be(piece, DRAFT, "redrafted" if piece.drafted_at else "drafted")
@@ -329,16 +351,21 @@ async def _draft(piece_id: int, note: str) -> None:
         idea = db.get(Idea, piece.idea_id)
         if core is None or idea is None or not core.text.strip():
             raise RudconError("The Core text is empty, so there is nothing to adapt.", status=409)
+        # Only a draft can take in the Core text's changes; without one, it is drafted.
+        update = update and bool(piece.drafted_at)
         asked = messages(
             channel, fmt, idea_title=idea.title, core_text=core.text,
             voice=settings_store.get(db, VOICE_KEY) or "", rules=rules_for(db, fmt),
-            previous=fields_of(piece), note=note,
+            previous=fields_of(piece), note="" if update else note,
             lessons=lesson_rules.active(db, channel.key),
             examples=examples_module.choose(db, piece, core.text),
+            made_from=piece.made_from_text if update else None,
         )  # fmt: skip
         core_text, core_revision = core.text, core.revision
+        if update:
+            note = ""  # not the Author's note on the draft: no Feedback
 
-    purpose = f"{'redraft' if note else 'draft'} {fmt.key}"
+    purpose = f"{'update' if update else 'redraft' if note else 'draft'} {fmt.key}"
     keys = ", ".join(f'"{k}"' for k in _model_keys(fmt))
     answer = await language.complete("adapt", asked, purpose=purpose, json_mode=True)
     repaired = False
@@ -415,10 +442,118 @@ async def _draft(piece_id: int, note: str) -> None:
             notes.append({"note": note.strip(), "at": _iso(now)})
             piece.redraft_notes = json.dumps(notes, ensure_ascii=False)
         piece.made_from_revision = core_revision
+        piece.made_from_text = core_text
         piece.drafted_by = answer.model
         piece.drafted_at = now
         piece.revision += 1
         piece.updated_at = now
+
+
+# ── One part rewritten, in three versions to choose from ──────────────────────────────
+
+OPTIONS = 3
+REWRITABLE = ("line", "text", "posts")
+
+
+def _rewritable(fmt: Format, part_key: str, post: int | None, fields: dict) -> tuple[Part, str]:
+    """The part to rewrite and how the Model is told which it is. Raises RudconError."""
+    part = next((p for p in fmt.parts if p.key == part_key), None)
+    if part is None or not part.by_model or part.kind not in REWRITABLE:
+        raise RudconError(f"A {fmt.name} has no part {part_key!r} that a Model can rewrite.",
+                          code="invalid_input", status=422)  # fmt: skip
+    if part.kind != "posts":
+        return part, f"the {part.name.lower()} ({part.what})"
+    posts = fields.get(part.key) if isinstance(fields.get(part.key), list) else []
+    if post is None or not 0 <= post < len(posts):
+        raise RudconError(f"This {fmt.name} has no post {'' if post is None else post + 1}.",
+                          code="invalid_input", status=422)  # fmt: skip
+    return part, f"post {post + 1} of the thread"
+
+
+def _current(part: Part, post: int | None, fields: dict) -> str:
+    value = fields.get(part.key)
+    if part.kind == "posts":
+        return value[post] if isinstance(value, list) and post is not None else ""
+    return value if isinstance(value, str) else ""
+
+
+def parse_options(text: str, current: str) -> list[str]:
+    """Up to three new versions from a Model's answer. Raises ValueError saying what is
+    wrong."""
+    answer = json_object(text)
+    given = answer.get("options")
+    if not isinstance(given, list) or not all(isinstance(v, str) for v in given):
+        raise ValueError('"options" is not a list of strings')
+    found: list[str] = []
+    for value in (v.strip() for v in given):
+        if value and value != current.strip() and value not in found:
+            found.append(value)
+    if not found:
+        raise ValueError('"options" has no new version in it')
+    return found[:OPTIONS]
+
+
+async def part_options(piece_id: int, part_key: str, post: int | None = None) -> list[str]:
+    """Three versions of one part of a draft, or of one post of a thread, for the Author to
+    choose from. Nothing is stored: the chosen one is saved like any edit."""
+    with running.job("part options", piece_id, refuse="A part of this Piece is being "
+                     "rewritten already. Its versions appear when they are ready."):  # fmt: skip
+        if running.is_running("draft", piece_id):
+            raise RudconError(DRAFTING, code="busy", status=409)
+        with session_scope() as db:
+            piece = piece_or_404(db, piece_id)
+            _must_be(piece, DRAFT, "rewritten")
+            if not piece.drafted_at:
+                raise RudconError("Draft the Piece first; then its parts can be rewritten.",
+                                  code="not_drafted", status=409)  # fmt: skip
+            channel, fmt = channel_format(piece)
+            fields = fields_of(piece)
+            part, which = _rewritable(fmt, part_key, post, fields)
+            current = _current(part, post, fields)
+            core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
+            idea = db.get(Idea, piece.idea_id)
+            limit = ""
+            if part.limit:
+                limit = f" Each at most {part.limit:,} {lengths.UNIT_WORDS[part.unit]}."
+            fence = Fence()
+            asked = messages(
+                channel, fmt, idea_title=idea.title if idea else "",
+                core_text=core.text if core else "",
+                voice=settings_store.get(db, VOICE_KEY) or "", rules=rules_for(db, fmt),
+                lessons=lesson_rules.active(db, channel.key),
+                answer_keys=f'- "options": a list of {OPTIONS} strings, each a new version of '
+                            f"{which}.{limit}",
+                fence=fence,
+            )  # fmt: skip
+            shown = {k: v for k, v in fields.items() if k in _model_keys(fmt)}
+            asked[1]["content"] += "\n" + prompt("adapt_part").substitute(
+                draft=fence.wrap("the draft", json.dumps(shown, ensure_ascii=False, indent=2)),
+                which=which,
+                current=fence.wrap(f"the current {which}", current),
+            )
+
+        purpose = f"rewrite {fmt.key} {part.key}"
+        answer = await language.complete("adapt", asked, purpose=purpose, json_mode=True)
+        try:
+            return parse_options(answer.text, current)
+        except ValueError as problem:
+            repair = prompt("adapt_repair").substitute(problem=str(problem), keys='"options"')
+            again = asked + [
+                {"role": "assistant", "content": answer.text},
+                {"role": "user", "content": repair},
+            ]
+            answer = await language.complete("adapt", again, purpose=f"{purpose} (repair)",
+                                             json_mode=True)  # fmt: skip
+            try:
+                return parse_options(answer.text, current)
+            except ValueError as still:
+                raise ModelError(
+                    f"The Model for Adapting answered twice with no usable versions ({still}). "
+                    "Try again, or choose another Model for Adapting on the Models page.",
+                    code="bad_options",
+                    retry=True,
+                    action=("Open Models", "/models"),
+                ) from still
 
 
 # ── Editing and approving ─────────────────────────────────────────────────────────────
@@ -486,6 +621,7 @@ def write_myself(db: Session, piece: Piece) -> None:
     piece.fields = json.dumps(fields, ensure_ascii=False)
     piece.text = render(fmt, fields)
     piece.made_from_revision = core.revision if core else 0
+    piece.made_from_text = core.text if core else ""
     piece.drafted_by = ""  # no Model: the Author's own
     piece.drafted_at = now
     piece.revision += 1

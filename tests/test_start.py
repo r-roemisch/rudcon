@@ -216,7 +216,7 @@ def test_a_request_that_writes_counts_as_running_work(client, model, monkeypatch
     piece = _sent(client, _finished(client), ("x", "x_post"))[-1]
     seen = []
 
-    async def draft(piece_id, note=""):
+    async def draft(piece_id, note="", *, update=False):
         seen.extend(running.what_runs())
 
     monkeypatch.setattr(pieces, "draft", draft)

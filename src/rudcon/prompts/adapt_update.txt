@@ -1,0 +1,7 @@
+Your previous draft, with the author's edits:
+$previous
+
+The Core text has changed since that draft was made.$before
+Update the draft so that it matches the Core text as it is now. Keep everything that still
+fits, the author's own wording above all, and change only what the changes to the Core
+text require.

@@ -43,6 +43,8 @@ class Format:
     # For a thread: how many posts it may have.
     min_posts: int = 0
     max_posts: int = 0
+    # Quick redrafts on the Channel page: a button's label, and the note it redrafts with.
+    quick: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +75,10 @@ BLOG_POST = Format(
         "clickbait and no colon followed by a teaser. The summary is one or two sentences, "
         "under 160 characters, that a search result or link preview can show on its own."
     ),
+    quick=(
+        ("Clearer title", "Make the title say more plainly what the reader gets."),
+        ("Shorter summary", "Make the summary one sentence that a link preview shows whole."),
+    ),
 )
 
 X_POST = Format(
@@ -82,6 +88,19 @@ X_POST = Format(
     rules=(
         "One idea per post. Open with the point, not a warm-up. Plain words. No hashtags, and "
         "at most one emoji. Leave links out unless the Core text depends on one."
+    ),
+    quick=(
+        (
+            "Sharper hook",
+            "Open with the sharpest point: the most surprising or useful thing, "
+            "in the first words.",
+        ),
+        ("Shorter", "Make it clearly shorter. Keep the main point and cut the rest."),
+        (
+            "More concrete",
+            "Replace a general claim with one concrete example or detail from the Core text.",
+        ),
+        ("End with a question", "End with a real question that readers will want to answer."),
     ),
 )
 
@@ -96,6 +115,19 @@ X_THREAD = Format(
     ),
     min_posts=2,
     max_posts=25,
+    quick=(
+        (
+            "Sharper first post",
+            "Make the first post a sharper hook that works on its own and "
+            "says what the thread gives the reader.",
+        ),
+        ("Fewer posts", "Use fewer posts: merge or cut the weakest ones."),
+        (
+            "More concrete",
+            "Replace a general claim with one concrete example or detail from the Core text.",
+        ),
+        ("Stronger ending", "End with a clearer takeaway in the last post."),
+    ),
 )
 
 SHORT = Format(
@@ -124,6 +156,18 @@ SHORT = Format(
         "About 45 to 60 seconds spoken, which is 110 to 150 words of script. The hook makes a "
         "promise or names a surprise; it is not a greeting. Short spoken sentences, one thought "
         "each. Title under 60 characters. Description: two sentences, then any sources."
+    ),
+    quick=(
+        (
+            "Stronger first 3 seconds",
+            "Make the hook grab attention within three seconds: "
+            "start with the surprise or the promise, no greeting.",
+        ),
+        ("Shorter script", "Shorten the script to about 40 seconds spoken, around 100 words."),
+        (
+            "Catchier title",
+            "Make the title more curious and specific, still honest and under 60 characters.",
+        ),
     ),
 )
 
@@ -159,6 +203,11 @@ LIVESTREAM = Format(
         "whom, and why live. The run-of-show lists segments with rough minutes, a break for "
         "questions about every 15 minutes, and a clear end."
     ),
+    quick=(
+        ("Clearer title", "Make the title say plainly what viewers will learn."),
+        ("What viewers get", "Make the description say first what viewers get from watching live."),
+        ("Tighter plan", "Make the run-of-show tighter: fewer, clearer segments."),
+    ),
 )
 
 LINKEDIN_POST = Format(
@@ -169,6 +218,20 @@ LINKEDIN_POST = Format(
         "Written for professionals who skim. The first two lines carry the point, because only "
         "they show before 'see more'. Short paragraphs. No block of hashtags: at most three, at "
         "the end. End with a question only if it is a real one."
+    ),
+    quick=(
+        (
+            'Point before "see more"',
+            "Put the strongest point in the first two lines, which "
+            "are all that show before 'see more'.",
+        ),
+        (
+            "Personal opening",
+            "Open with the author's own experience or view as the Core text "
+            "gives it, then the point. Do not invent a story.",
+        ),
+        ("Clear takeaway", "End with one clear takeaway line."),
+        ("Shorter", "Make it clearly shorter: short paragraphs, the main point only."),
     ),
 )
 
@@ -212,6 +275,7 @@ def format_data(fmt: Format) -> dict:
         "parts": [part_data(part) for part in fmt.parts],
         "min_posts": fmt.min_posts,
         "max_posts": fmt.max_posts,
+        "quick": [{"label": label, "note": note} for label, note in fmt.quick],
     }
 
 

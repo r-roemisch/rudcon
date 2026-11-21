@@ -499,7 +499,7 @@ function PiecesList({
               <span className="piece-state">
                 {pieceState(piece, drafting)}
                 {piece.older_than_core_text ? (
-                  <span className="piece-older"> Made before the Core text last changed.</span>
+                  <span className="piece-older"> The Core text changed since; bring the changes in on its Channel page.</span>
                 ) : null}
               </span>
               {waiting && !inLine ? (

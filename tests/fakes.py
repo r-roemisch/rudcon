@@ -192,8 +192,15 @@ def format_asked(request: httpx.Request) -> str:
     return re.search(r"^Format: (.+)$", system, re.M).group(1)
 
 
+OPTIONS = ["A first new version.", "A second new version.", "A third new version."]
+
+
 def adapter(request: httpx.Request) -> httpx.Response:
-    """A stand-in Model that drafts whatever Format it is asked for."""
+    """A stand-in Model that drafts whatever Format it is asked for, or, asked for new
+    versions of one part, gives three."""
+    system = json.loads(request.content)["messages"][0]["content"]
+    if '"options"' in system:
+        return chat_answer(json.dumps({"options": OPTIONS}), tokens_in=400, tokens_out=40)
     return chat_answer(json.dumps(DRAFTS[format_asked(request)]), tokens_in=400, tokens_out=80)
 
 

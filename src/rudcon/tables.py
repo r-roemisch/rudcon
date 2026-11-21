@@ -211,8 +211,10 @@ class Piece(Base):
     other_version: Mapped[str] = mapped_column(Text, default="", server_default="")
     # Goes up with every saved change, so a save from another window cannot overwrite it.
     revision: Mapped[int] = mapped_column(Integer, default=0)
-    # The Core text's revision it was last drafted from.
+    # The Core text's revision it was last drafted from, and that Core text itself, so
+    # that its changes since can be brought into the Piece.
     made_from_revision: Mapped[int] = mapped_column(Integer, default=0)
+    made_from_text: Mapped[str] = mapped_column(Text, default="", server_default="")
     drafted_by: Mapped[str] = mapped_column(String(120), default="")
     drafted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

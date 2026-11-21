@@ -12,7 +12,7 @@ from sqlalchemy import select
 from rudcon import lengths, running
 from rudcon.db import session_scope
 from rudcon.tables import Feedback, Piece
-from tests.fakes import DRAFTS, adapter, chat_answer
+from tests.fakes import DRAFTS, OPTIONS, adapter, chat_answer
 
 CORE = (
     "An AI agent leaks data when three things meet: it reads your private data, it reads "
@@ -366,6 +366,122 @@ def test_a_drafted_piece_knows_when_the_core_text_changed_and_a_redraft_catches_
     assert client.get(f"/api/pieces/{piece['id']}").json()["older_than_core_text"] is True
     redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Catch up."}).json()
     assert redrafted["older_than_core_text"] is False
+
+
+def _change_core(client, piece: dict, text: str) -> None:
+    core = client.get(f"/api/ideas/{piece['idea_id']}/core-text").json()["core"]
+    client.put(f"/api/ideas/{piece['idea_id']}/core-text",
+               json={"text": text, "base_revision": core["revision"]})  # fmt: skip
+
+
+def test_the_core_texts_changes_are_brought_into_the_draft_as_it_stands(client, model):
+    fake = model()
+    piece = _drafted(client, "x", "x_post")
+    assert _stored(piece["id"]).made_from_text == CORE
+    edited = "My own opening. " + DRAFTS["X post"]["text"]
+    assert _save(client, piece, text=edited).status_code == 200
+    _change_core(client, piece, CORE + " New ending.")
+    assert client.get(f"/api/pieces/{piece['id']}").json()["older_than_core_text"] is True
+
+    response = client.post(f"/api/pieces/{piece['id']}/draft", json={"update": True})
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    asked = fake.bodies("/chat/completions")[-1]["messages"][1]["content"]
+    assert "The Core text has changed since that draft was made." in asked
+    assert 'source="the Core text before"' in asked  # what it was made from, to compare
+    assert CORE + " New ending." in asked  # what it is now
+    assert "My own opening." in asked  # the draft with the Author's edits
+    assert "<note>" not in asked
+    assert updated["older_than_core_text"] is False
+    assert updated["redraft_notes"] == []  # not a note on the draft: no Feedback either
+    assert updated["other_version"] == "before_redraft"  # the Author's version can come back
+    assert _stored(piece["id"]).made_from_text == CORE + " New ending."
+    with session_scope() as db:
+        assert db.scalars(select(Feedback)).all() == []
+
+
+def test_a_draft_made_before_rudcon_kept_its_core_text_is_still_brought_up_to_date(client, model):
+    fake = model()
+    piece = _drafted(client, "linkedin", "linkedin_post")
+    with session_scope() as db:
+        db.get(Piece, piece["id"]).made_from_text = ""
+    _change_core(client, piece, CORE + " New ending.")
+    client.post(f"/api/pieces/{piece['id']}/draft", json={"update": True})
+    asked = fake.bodies("/chat/completions")[-1]["messages"][1]["content"]
+    assert "The Core text has changed" in asked
+    assert "the Core text before" not in asked
+
+
+def test_bringing_in_the_changes_of_a_piece_never_drafted_drafts_it(client, model):
+    model()
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"update": True}).json()
+    assert drafted["fields"] == DRAFTS["X post"]
+    assert drafted["other_version"] is None
+
+
+def test_each_format_offers_its_own_quick_redrafts(client):
+    formats = {
+        fmt["key"]: [quick["label"] for quick in fmt["quick"]]
+        for channel in ("website", "x", "youtube", "linkedin")
+        for fmt in client.get(f"/api/channels/{channel}").json()["formats"]
+    }
+    assert set(formats) == {fmt for _channel, fmt in TARGETS}
+    assert all(formats.values())
+    assert "Sharper hook" in formats["x_post"]
+    assert "Stronger first 3 seconds" in formats["short"]
+    assert 'Point before "see more"' in formats["linkedin_post"]
+
+
+# ── One part rewritten ────────────────────────────────────────────────────────────────
+
+
+def _options(client, piece: dict, part: str, post: int | None = None):
+    return client.post(f"/api/pieces/{piece['id']}/part-options",
+                       json={"part": part, "post": post})  # fmt: skip
+
+
+def test_one_part_is_rewritten_in_three_versions_and_the_piece_stays_as_it_is(client, model):
+    fake = model()
+    piece = _drafted(client, "youtube", "short")
+    response = _options(client, piece, "hook")
+    assert response.status_code == 200, response.text
+    assert response.json() == {"options": OPTIONS}
+    [system, user] = fake.bodies("/chat/completions")[-1]["messages"]
+    assert '"options": a list of 3 strings, each a new version of the hook' in system["content"]
+    assert "Each at most 150 characters." in system["content"]
+    assert "Write three new versions of the hook" in user["content"]
+    assert DRAFTS["Short"]["script"] in user["content"]  # the rest of the draft, to fit it
+    assert client.get(f"/api/pieces/{piece['id']}").json()["revision"] == piece["revision"]
+
+
+def test_one_post_of_a_thread_is_rewritten(client, model):
+    fake = model()
+    piece = _drafted(client, "x", "x_thread")
+    assert _options(client, piece, "posts", 1).status_code == 200
+    user = fake.bodies("/chat/completions")[-1]["messages"][1]["content"]
+    assert "Write three new versions of post 2 of the thread" in user
+    assert DRAFTS["X thread"]["posts"][1] in user
+    assert _options(client, piece, "posts", 9).status_code == 422
+    assert _options(client, piece, "posts").status_code == 422
+
+
+def test_only_a_drafted_part_a_model_writes_can_be_rewritten(client, model):
+    model()
+    blog = _drafted(client, "website", "blog_post")
+    refused = _options(client, blog, "body")
+    assert refused.status_code == 422
+    assert "no part 'body' that a Model can rewrite" in refused.json()["error"]["message"]
+    [waiting] = _sent(client, _finished(client), ("x", "x_post"))
+    assert _options(client, waiting, "text").status_code == 409
+
+
+def test_versions_that_repeat_are_dropped_and_an_unusable_answer_is_repaired_once(client, model):
+    current = DRAFTS["X post"]["text"]
+    repeated = json.dumps({"options": [current, "New one.", "New one.", "Another."]})
+    model(adapter, chat_answer("no JSON here"), chat_answer(repeated))
+    piece = _drafted(client, "x", "x_post")
+    assert _options(client, piece, "text").json() == {"options": ["New one.", "Another."]}
 
 
 # ── Hand-off ──────────────────────────────────────────────────────────────────────────

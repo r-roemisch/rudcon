@@ -24,6 +24,14 @@ log = logging.getLogger("rudcon.pieces")
 
 class Redraft(BaseModel):
     note: str = Field("", max_length=4000)
+    # Bring the Core text's changes since the draft into it, instead of following a note.
+    update: bool = False
+
+
+class PartRewrite(BaseModel):
+    part: str = Field(max_length=40)
+    # For a thread: which post, counted from 0.
+    post: int | None = Field(None, ge=0, le=100)
 
 
 class PieceSave(BaseModel):
@@ -97,8 +105,9 @@ def piece(piece_id: int, db: Database) -> dict:
 
 @router.post("/pieces/{piece_id}/draft")
 async def draft(piece_id: int, body: Redraft) -> dict:
-    """Draft a Piece, or redraft it following the Author's note. Waits for the Model."""
-    await pieces.draft(piece_id, body.note)
+    """Draft a Piece, redraft it following the Author's note, or bring the Core text's
+    changes into it. Waits for the Model."""
+    await pieces.draft(piece_id, body.note, update=body.update)
     # Every draft is read for whether it sounds AI-written. It only advises: a failure
     # leaves the draft as it is, and the Piece can be judged again on its own.
     try:
@@ -107,6 +116,12 @@ async def draft(piece_id: int, body: Redraft) -> dict:
         log.info("piece %d not judged: %s", piece_id, failure.message)
     with session_scope() as db:
         return pieces.view(db, pieces.piece_or_404(db, piece_id))
+
+
+@router.post("/pieces/{piece_id}/part-options")
+async def part_options(piece_id: int, body: PartRewrite) -> dict:
+    """Three versions of one part of a draft to choose from. Changes nothing."""
+    return {"options": await pieces.part_options(piece_id, body.part, body.post)}
 
 
 @router.post("/pieces/{piece_id}/judge")

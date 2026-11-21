@@ -34,6 +34,8 @@ export interface Format {
   parts: Part[];
   min_posts: number;
   max_posts: number;
+  // One-click redrafts for this Format: a button's label and the note it redrafts with.
+  quick: { label: string; note: string }[];
   rules: string;
   default_rules: string;
 }
@@ -99,8 +101,13 @@ export const readPiece = (id: number) => api<Piece>(`/api/pieces/${id}`);
 // Where this browser keeps a Piece's edits until the server has them (useAutosave).
 export const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;
 
-export const draftPiece = (id: number, note = "") =>
-  api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note } });
+// With `update`, the Core text's changes since the draft are brought into it instead.
+export const draftPiece = (id: number, note = "", update = false) =>
+  api<Piece>(`/api/pieces/${id}/draft`, { method: "POST", body: { note, update } });
+
+// Three versions of one part of a draft, or of one post of a thread; changes nothing.
+export const partOptions = (id: number, part: string, post: number | null) =>
+  api<{ options: string[] }>(`/api/pieces/${id}/part-options`, { method: "POST", body: { part, post } });
 
 export const writeMyself = (id: number) => api<Piece>(`/api/pieces/${id}/write-myself`, { method: "POST" });
 

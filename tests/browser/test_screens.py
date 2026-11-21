@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.browser.conftest import INSERT
+from tests.fakes import DRAFTS, OPTIONS
 
 pytestmark = pytest.mark.browser
 
@@ -308,6 +309,37 @@ def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
     _button(page, "Bring back your version from before the redraft", card).click()
     expect(post).to_have_value("My own version, edited by hand.")
     expect(_button(page, "Bring back the redraft", card)).to_be_visible()
+
+
+def test_a_draft_takes_a_quick_redraft_a_rewritten_part_and_the_core_texts_changes(page, rudcon):
+    page.goto("/channels/linkedin")
+    card = page.locator(".piece-card", has_text=CHEAPEST)
+    post = card.get_by_label("Post", exact=True)
+    post.fill("My own version.")
+    _button(page, "Clear takeaway", card).click()
+    expect(post).to_have_value(DRAFTS["LinkedIn post"]["text"])
+    redrafts = [b for b in rudcon.models.asked if "<note>" in b["messages"][1]["content"]]
+    assert "End with one clear takeaway line." in redrafts[-1]["messages"][1]["content"]
+
+    _button(page, "Rewrite this part", card).click()
+    choices = card.get_by_role("group", name="New versions of the post")
+    expect(choices.locator(".rewrite-option")).to_have_count(3)
+    _button(page, "Use this", choices.locator(".rewrite-option").nth(1)).click()
+    expect(post).to_have_value(OPTIONS[1])
+    expect(choices).to_have_count(0)
+    expect(card.locator(".save-state", has_text="Saved")).to_be_visible()
+
+    idea = rudcon.idea(CHEAPEST)
+    core = rudcon.api("GET", f"/api/ideas/{idea}/core-text").json()["core"]
+    changed = {"text": core["text"] + " One more line.", "base_revision": core["revision"]}
+    assert rudcon.api("PUT", f"/api/ideas/{idea}/core-text", changed).status_code == 200
+    page.reload()
+    card = page.locator(".piece-card", has_text=CHEAPEST)
+    expect(card).to_contain_text("The Core text changed since this draft.")
+    _button(page, "Bring the changes in", card).click()
+    expect(card).not_to_contain_text("The Core text changed since this draft.")
+    _button(page, "Bring back your version from before the redraft", card).click()
+    expect(card.get_by_label("Post", exact=True)).to_have_value(OPTIONS[1])
 
 
 def test_a_council_round_still_answering_is_followed_after_a_reload(page, rudcon):

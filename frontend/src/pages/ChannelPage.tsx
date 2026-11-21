@@ -22,6 +22,7 @@ import {
   type Fields,
   type Format,
   limitLabel,
+  partOptions,
   type Part,
   type Piece,
   planPiece,
@@ -298,21 +299,32 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
     const found = readBackup<Fields>(backupKey);
     return found && JSON.stringify(found.value) !== JSON.stringify(piece.fields) ? found : null;
   });
-  const [busy, setBusy] = useState<"redrafting" | "approving" | "bringing back" | null>(null);
+  const [busy, setBusy] = useState<"redrafting" | "updating" | "rewriting" | "approving" | "bringing back" | null>(
+    null,
+  );
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
+  // The quick redraft running now, by its label.
+  const [quickRunning, setQuickRunning] = useState<string | null>(null);
+  // One part being rewritten: which, and its new versions once they are here.
+  const [rewrite, setRewrite] = useState<{ part: string; post: number | null; options: string[] | null } | null>(
+    null,
+  );
   const [error, setError] = useState<ApiError | null>(null);
   const found = problems(format, editor.value);
 
   const setPart = (key: string, value: string | string[]) => editor.change({ ...editor.value, [key]: value });
 
-  const redraft = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy("redrafting");
+  // A redraft following a note, typed or quick; with `update`, the Core text's changes
+  // are brought in instead. The draft as it stands is saved first, and kept to bring back.
+  const redraftWith = async (text: string, how: { quick?: string; update?: boolean } = {}) => {
+    setBusy(how.update ? "updating" : "redrafting");
+    setQuickRunning(how.quick ?? null);
+    setRewrite(null);
     setError(null);
     try {
       if (await editor.save()) {
-        const redrafted = await draftPiece(piece.id, note);
+        const redrafted = await draftPiece(piece.id, text, how.update ?? false);
         editor.replace(redrafted.fields, redrafted.revision);
         setNote("");
         setNoteOpen(false);
@@ -322,7 +334,46 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
       setError(asApiError(caught));
     } finally {
       setBusy(null);
+      setQuickRunning(null);
     }
+  };
+
+  const redraft = (event: FormEvent) => {
+    event.preventDefault();
+    void redraftWith(note);
+  };
+
+  const askRewrite = async (part: string, post: number | null) => {
+    setBusy("rewriting");
+    setRewrite({ part, post, options: null });
+    setError(null);
+    try {
+      if (await editor.save()) {
+        const { options } = await partOptions(piece.id, part, post);
+        setRewrite({ part, post, options });
+      } else {
+        setRewrite(null);
+      }
+    } catch (caught) {
+      setError(asApiError(caught));
+      setRewrite(null);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // The chosen version takes the part's place, and is saved like any edit.
+  const pick = (text: string) => {
+    if (rewrite === null) {
+      return;
+    }
+    const current = editor.value[rewrite.part];
+    if (rewrite.post !== null && Array.isArray(current)) {
+      setPart(rewrite.part, current.map((post, index) => (index === rewrite.post ? text : post)));
+    } else {
+      setPart(rewrite.part, text);
+    }
+    setRewrite(null);
   };
 
   // The version a redraft replaced is kept; this swaps it back in, and the redraft is kept.
@@ -403,9 +454,18 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
       ) : null}
 
       {piece.older_than_core_text ? (
-        <p className="piece-older-note">
-          Made before its Core text last changed. Redraft it to bring it up to date.
-        </p>
+        <div className="piece-older-note piece-core-changed">
+          <p>The Core text changed since this draft.</p>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={locked}
+            onClick={() => void redraftWith("", { update: true })}
+          >
+            {busy === "updating" ? "Bringing the changes in…" : "Bring the changes in"}
+          </button>
+          <span className="hint">Your version is kept, and you can bring it back.</span>
+        </div>
       ) : null}
 
       {backup ? (
@@ -462,6 +522,10 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
             value={editor.value[part.key]}
             readOnly={locked}
             onChange={(value) => setPart(part.key, value)}
+            rewrite={rewrite?.part === part.key ? rewrite : null}
+            onRewrite={(post) => void askRewrite(part.key, post)}
+            onPick={pick}
+            onKeep={() => setRewrite(null)}
           />
         ))}
       </div>
@@ -477,8 +541,28 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
         </div>
       ) : null}
 
+      {format.quick.length > 0 ? (
+        <div className="quick-redrafts" role="group" aria-labelledby={`quick-${piece.id}`}>
+          <span id={`quick-${piece.id}`} className="part-name">
+            Quick redraft
+          </span>
+          {format.quick.map((quick) => (
+            <button
+              key={quick.label}
+              type="button"
+              className="button button-small button-quiet"
+              title={quick.note}
+              disabled={locked}
+              onClick={() => void redraftWith(quick.note, { quick: quick.label })}
+            >
+              {quickRunning === quick.label ? "Redrafting…" : quick.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {noteOpen ? (
-        <form className="redraft-form" onSubmit={(event) => void redraft(event)}>
+        <form className="redraft-form" onSubmit={redraft}>
           <label htmlFor={`note-${piece.id}`}>What should the redraft change?</label>
           <textarea
             id={`note-${piece.id}`}
@@ -491,7 +575,7 @@ function DraftEditor({ piece, format, onChanged }: { piece: Piece; format: Forma
           />
           <div className="form-actions">
             <button type="submit" className="button" disabled={locked}>
-              {busy === "redrafting" ? "Redrafting…" : "Redraft"}
+              {busy === "redrafting" && quickRunning === null ? "Redrafting…" : "Redraft"}
             </button>
             <button type="button" className="button button-quiet" disabled={locked} onClick={() => setNoteOpen(false)}>
               Cancel
@@ -598,6 +682,10 @@ function PartEditor({
   value,
   readOnly,
   onChange,
+  rewrite,
+  onRewrite,
+  onPick,
+  onKeep,
 }: {
   pieceId: number;
   part: Part;
@@ -605,9 +693,26 @@ function PartEditor({
   value: string | string[] | undefined;
   readOnly: boolean;
   onChange: (value: string | string[]) => void;
+  // This part's rewrite, when one was asked for: null while its versions are being written.
+  rewrite: { post: number | null; options: string[] | null } | null;
+  onRewrite: (post: number | null) => void;
+  onPick: (text: string) => void;
+  onKeep: () => void;
 }) {
   const id = `piece-${pieceId}-${part.key}`;
   const text = typeof value === "string" ? value : "";
+  // Parts a Model writes can be rewritten; a Blog post's text and a time cannot.
+  const rewritable = part.by_model && part.kind !== "datetime";
+  const rewriteFor = (post: number | null) =>
+    rewrite !== null && rewrite.post === post ? (
+      rewrite.options === null ? (
+        <p className="hint" role="status">
+          Writing three versions…
+        </p>
+      ) : (
+        <RewriteChoices part={part} options={rewrite.options} onPick={onPick} onKeep={onKeep} />
+      )
+    ) : null;
 
   if (!part.by_model && part.kind === "text") {
     // A Blog post's text is the Core text itself; it is changed in the Content Workshop.
@@ -654,6 +759,14 @@ function PartEditor({
                   <button
                     type="button"
                     className="link-button"
+                    disabled={readOnly || !post.trim()}
+                    onClick={() => onRewrite(index)}
+                  >
+                    Rewrite this post
+                  </button>
+                  <button
+                    type="button"
+                    className="link-button"
                     disabled={readOnly}
                     onClick={() => onChange([...posts.slice(0, index + 1), "", ...posts.slice(index + 1)])}
                   >
@@ -670,6 +783,7 @@ function PartEditor({
                     </button>
                   ) : null}
                 </div>
+                {rewriteFor(index)}
               </li>
             );
           })}
@@ -732,6 +846,49 @@ function PartEditor({
           onChange={(event) => onChange(event.target.value)}
         />
       )}
+      {rewritable ? (
+        <div className="post-actions">
+          <button type="button" className="link-button" disabled={readOnly} onClick={() => onRewrite(null)}>
+            Rewrite this part
+          </button>
+        </div>
+      ) : null}
+      {rewriteFor(null)}
+    </div>
+  );
+}
+
+// Three new versions of one part: one replaces the Author's when chosen, or none does.
+function RewriteChoices({
+  part,
+  options,
+  onPick,
+  onKeep,
+}: {
+  part: Part;
+  options: string[];
+  onPick: (text: string) => void;
+  onKeep: () => void;
+}) {
+  return (
+    <div className="rewrite-choices" role="group" aria-label={`New versions of the ${part.name.toLowerCase()}`}>
+      <p className="hint">Pick one to replace yours, or keep yours. You can still edit it afterwards.</p>
+      <ol>
+        {options.map((option, index) => (
+          <li key={index} className="rewrite-option">
+            <p>{option}</p>
+            <div className="rewrite-option-foot">
+              <Counter part={part} value={option} id={`option-${part.key}-${index}`} />
+              <button type="button" className="button button-small" onClick={() => onPick(option)}>
+                Use this
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="button button-small button-quiet" onClick={onKeep}>
+        Keep mine
+      </button>
     </div>
   );
 }
