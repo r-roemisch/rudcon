@@ -500,6 +500,22 @@ def test_a_draft_asked_for_elsewhere_shows_on_the_channel_and_piece_pages_and_ar
     expect(_button(page, "Approve", card)).to_be_visible()  # the page looks again by itself
 
 
+def test_sent_pieces_are_drafted_on_the_server_and_arrive_after_a_reload(page, rudcon):
+    x_post = {"targets": [{"channel": "x", "format": "x_post"}]}
+    rudcon.api("POST", f"/api/ideas/{rudcon.idea(RED_TEAM)}/pieces", x_post)  # ticked next time
+    vendor = rudcon.idea("What your AI vendor")
+    rudcon.api("POST", f"/api/ideas/{vendor}/core-text/finish")
+    gate = rudcon.models.hold("draft")
+    page.goto(f"/workshop/{vendor}")
+    _button(page, "Send to 1 Format").click()
+    row = page.locator(".desk-piece[data-channel=x]")
+    expect(row).to_contain_text("A Model is drafting it…")
+    page.reload()  # the draft goes on without the page
+    expect(row).to_contain_text("A Model is drafting it…")
+    gate.set()
+    expect(row).to_contain_text("Draft ready", timeout=15_000)  # the list looks again by itself
+
+
 def test_a_piece_can_be_written_without_a_model(page, rudcon):
     card = _open_piece(page, "youtube", CHEAPEST, "Not drafted yet")
     _button(page, "Write it myself", card).click()

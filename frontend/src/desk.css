@@ -542,6 +542,10 @@
   color: var(--warn);
 }
 
+.desk-piece-state[data-kind="failed"] {
+  color: var(--alert);
+}
+
 .desk-piece-older {
   display: block;
   color: var(--warn);
@@ -1712,4 +1716,13 @@
     max-height: none;
     overflow: visible;
   }
+}
+
+.pp-draft-failed {
+  margin: 0;
+  padding: 0.55rem 0.75rem 0.45rem;
+  border-left: 4px solid var(--alert);
+  border-radius: 0.5rem;
+  background: var(--alert-bg);
+  font-size: 0.9375rem;
 }

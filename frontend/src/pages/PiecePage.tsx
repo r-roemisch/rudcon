@@ -216,6 +216,11 @@ function PieceStart({
       panel={
         <div className="pp-panel-stack" aria-busy={busy}>
           <p className="pp-state">{piece.drafting || starting === "draft" ? "A Model is drafting it…" : "Not drafted yet"}</p>
+          {piece.draft_error && !busy ? (
+            <p className="pp-draft-failed" role="status">
+              Its draft failed: {piece.draft_error}
+            </p>
+          ) : null}
           {data.voice_guide_set ? null : (
             <p className="hint">
               No Voice guide yet, so a draft is written plainly. <Link to="/settings#voice-guide">Write one</Link>

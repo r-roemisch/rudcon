@@ -98,7 +98,6 @@ function Desk({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void
     const found = readBackup<string>(backupKey);
     return found && found.value !== core.text ? found : null;
   });
-  const drafting = useDrafting(onChanged);
   // Finishing the Core text runs the Judge on it (docs/SPEC.md, section 6.3).
   const [justFinished, setJustFinished] = useState(false);
   // The Pieces the last Send made here, so the first can be opened at once.
@@ -348,15 +347,14 @@ function Desk({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void
                 channels={channels}
                 pieces={pieces}
                 lastSent={data.last_sent}
-                drafting={drafting}
                 justSent={justSent}
                 saveFirst={() => editor.save()}
                 onSent={(sent) => {
+                  // The server drafts the new Pieces, several at a time, whether or not the
+                  // Author stays here; the list shows them arriving.
                   const before = new Set(pieces.map((piece) => piece.id));
-                  const made = sent.pieces.filter((piece) => !before.has(piece.id));
-                  setJustSent(made);
+                  setJustSent(sent.pieces.filter((piece) => !before.has(piece.id)));
                   onChanged();
-                  void drafting.draftEach(made.map((piece) => piece.id));
                 }}
                 onChanged={onChanged}
               />
@@ -559,7 +557,6 @@ function ChannelsList({
   channels,
   pieces,
   lastSent,
-  drafting,
   justSent,
   saveFirst,
   onSent,
@@ -571,7 +568,6 @@ function ChannelsList({
   channels: ChannelInfo[];
   pieces: Piece[];
   lastSent: { channel: string; format: string }[];
-  drafting: Drafting;
   justSent: Piece[];
   saveFirst: () => Promise<boolean>;
   onSent: (detail: WorkshopDetail) => void;
@@ -630,7 +626,7 @@ function ChannelsList({
 
       {pieces.length > 0 ? (
         <div className="desk-pieces-block" ref={piecesPlace}>
-          <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
+          <PiecesList pieces={pieces} onChanged={onChanged} />
         </div>
       ) : null}
 
@@ -724,48 +720,16 @@ function SendFormats({
   );
 }
 
-// Drafts Pieces one after another, so the Author sees each arrive and a failure stops the
-// line instead of repeating for every Piece.
-function useDrafting(onDrafted: () => void) {
-  const [current, setCurrent] = useState<number | null>(null);
-  const [queued, setQueued] = useState<number[]>([]);
-  const [failed, setFailed] = useState<{ id: number; error: ApiError } | null>(null);
-  const draftEach = async (ids: number[]) => {
-    setFailed(null);
-    for (let index = 0; index < ids.length; index += 1) {
-      const id = ids[index]!;
-      setCurrent(id);
-      setQueued(ids.slice(index + 1));
-      try {
-        await draftPiece(id);
-        onDrafted();
-      } catch (caught) {
-        const error = asApiError(caught);
-        if (error.code === "busy") {
-          onDrafted(); // asked for on another screen already: it shows up when ready
-          continue;
-        }
-        setFailed({ id, error });
-        break;
-      }
-    }
-    setCurrent(null);
-    setQueued([]);
-  };
-  return { current, queued, failed, busy: current !== null, draftEach };
-}
-
-type Drafting = ReturnType<typeof useDrafting>;
-
-function pieceState(piece: Piece, drafting: Drafting): { text: string; kind: string } {
-  if (drafting.current === piece.id || piece.drafting) {
+// Where a Piece stands, in a few words. A Piece just sent waits for its turn on the server
+// and counts as being drafted until its draft is in (docs/SPEC.md, section 4.9).
+function pieceState(piece: Piece, mine: boolean): { text: string; kind: string } {
+  if (mine || piece.drafting) {
     return { text: "A Model is drafting it…", kind: "working" };
   }
-  if (drafting.queued.includes(piece.id)) {
-    return { text: "Drafted next", kind: "working" };
-  }
   if (piece.status === "draft" && !piece.drafted) {
-    return { text: "Waiting for its first draft", kind: "waiting" };
+    return piece.draft_error
+      ? { text: `Not drafted: ${piece.draft_error}`, kind: "failed" }
+      : { text: "Waiting for its first draft", kind: "waiting" };
   }
   if (piece.status === "draft") {
     return { text: "Draft ready", kind: "ready" };
@@ -776,19 +740,29 @@ function pieceState(piece: Piece, drafting: Drafting): { text: string; kind: str
   return { text: "Published", kind: "done" };
 }
 
-function PiecesList({
-  pieces,
-  drafting,
-  onChanged,
-}: {
-  pieces: Piece[];
-  drafting: Drafting;
-  onChanged: () => void;
-}) {
+function PiecesList({ pieces, onChanged }: { pieces: Piece[]; onChanged: () => void }) {
   const [busyId, setBusyId] = useState<number | null>(null);
+  // A Piece drafted by hand from this list, while its request runs.
+  const [draftingId, setDraftingId] = useState<number | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  // A draft asked for on a Channel page shows up here when it is ready.
-  usePoll(!drafting.busy && pieces.some((piece) => piece.drafting), onChanged);
+  // Drafts made on the server after a Send, or asked for on another screen, show up here
+  // as they are ready.
+  usePoll(pieces.some((piece) => piece.drafting), onChanged);
+  const draft = async (id: number) => {
+    setDraftingId(id);
+    setError(null);
+    try {
+      await draftPiece(id);
+    } catch (caught) {
+      const failed = asApiError(caught);
+      if (failed.code !== "busy") {
+        setError(failed); // asked for elsewhere already, it shows up when ready
+      }
+    } finally {
+      setDraftingId(null);
+      onChanged();
+    }
+  };
   const withdraw = async (id: number) => {
     setBusyId(id);
     setError(null);
@@ -808,8 +782,8 @@ function PiecesList({
       <ul className="desk-pieces">
         {pieces.map((piece) => {
           const waiting = piece.status === "draft" && !piece.drafted;
-          const inLine = drafting.current === piece.id || drafting.queued.includes(piece.id) || piece.drafting;
-          const state = pieceState(piece, drafting);
+          const inLine = draftingId === piece.id || piece.drafting;
+          const state = pieceState(piece, draftingId === piece.id);
           return (
             <li key={piece.id} className="desk-piece" data-channel={piece.channel}>
               <span className="channel-dot" aria-hidden="true" />
@@ -827,8 +801,8 @@ function PiecesList({
                   <button
                     type="button"
                     className="button button-small button-quiet"
-                    disabled={drafting.busy}
-                    onClick={() => void drafting.draftEach([piece.id])}
+                    disabled={draftingId !== null}
+                    onClick={() => void draft(piece.id)}
                   >
                     Draft it
                   </button>
@@ -857,7 +831,6 @@ function PiecesList({
           );
         })}
       </ul>
-      {drafting.failed ? <ErrorNotice error={drafting.failed.error} /> : null}
       {error ? <ErrorNotice error={error} /> : null}
     </>
   );

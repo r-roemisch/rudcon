@@ -58,8 +58,9 @@ export const saveCoreText = (ideaId: number, text: string, baseRevision: number)
 export const finishCoreText = (ideaId: number) =>
   api<WorkshopDetail>(`/api/ideas/${ideaId}/core-text/finish`, { method: "POST" });
 
+// The server drafts the new Pieces right away, several at a time, while the Author goes on.
 export const sendToChannels = (ideaId: number, targets: { channel: string; format: string }[]) =>
-  api<WorkshopDetail>(`/api/ideas/${ideaId}/pieces`, { method: "POST", body: { targets } });
+  api<WorkshopDetail>(`/api/ideas/${ideaId}/pieces`, { method: "POST", body: { targets, draft: true } });
 
 export const CORE_STATUS_LABELS: Record<CoreStatus, string> = {
   in_work: "In work",

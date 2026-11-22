@@ -3,13 +3,15 @@ the Markdown file of a Blog post, and the Adaptation rules. OpenRouter is faked.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
+import time
 
 import pytest
 from sqlalchemy import select
 
-from rudcon import lengths, running
+from rudcon import drafting, lengths, running
 from rudcon.db import session_scope
 from rudcon.tables import Feedback, Piece
 from tests.fakes import DRAFTS, OPTIONS, adapter, chat_answer
@@ -263,6 +265,70 @@ def test_a_piece_is_drafted_once_at_a_time(client, model):
         assert fake.bodies("/chat/completions") == []
     drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={}).json()
     assert drafted["drafted"] is True and drafted["drafting"] is False
+
+
+def _until(check, timeout: float = 15) -> None:
+    """Wait for work running on the server, looking again every few milliseconds."""
+    deadline = time.monotonic() + timeout
+    while not check():
+        assert time.monotonic() < deadline, "the server did not finish in time"
+        time.sleep(0.05)
+
+
+def test_sent_pieces_are_drafted_on_the_server_three_at_a_time(client, model):
+    at_once = {"now": 0, "most": 0}
+
+    async def slow(request):
+        at_once["now"] += 1
+        at_once["most"] = max(at_once["most"], at_once["now"])
+        await asyncio.sleep(0.1)
+        at_once["now"] -= 1
+        return adapter(request)
+
+    model(slow)
+    idea = _finished(client)
+    body = {"targets": [{"channel": c, "format": f} for c, f in TARGETS], "draft": True}
+    sent = client.post(f"/api/ideas/{idea}/pieces", json=body)
+    assert sent.status_code == 201
+    pieces = sent.json()["pieces"]
+    assert len(pieces) == 6 and all(p["drafting"] for p in pieces)  # each waits its turn
+
+    def all_drafted() -> bool:
+        now = client.get(f"/api/ideas/{idea}/core-text").json()["pieces"]
+        return all(p["drafted"] and not p["drafting"] for p in now)
+
+    _until(all_drafted)
+    assert at_once["most"] == drafting.AT_ONCE
+    # Each draft is read for whether it sounds AI-written, as a draft asked for by hand is.
+    for piece in pieces:
+        assert client.get(f"/api/pieces/{piece['id']}").json()["ai_written"] is not None
+
+
+def test_drafts_on_the_server_stop_at_the_cap_and_each_piece_says_why(client, model):
+    fake = model()
+    idea = _finished(client)
+    client.put("/api/spending/cap", json={"cap_usd": 0})
+    targets = [("x", "x_post"), ("linkedin", "linkedin_post")]
+    body = {"targets": [{"channel": c, "format": f} for c, f in targets], "draft": True}
+    pieces = client.post(f"/api/ideas/{idea}/pieces", json=body).json()["pieces"]
+
+    def views() -> list[dict]:
+        return [client.get(f"/api/pieces/{p['id']}").json() for p in pieces]
+
+    _until(lambda: not any(v["drafting"] for v in views()))
+    assert all(not v["drafted"] and "cap" in (v["draft_error"] or "") for v in views())
+    assert fake.bodies("/chat/completions") == []
+    # Drafting it by hand later starts afresh, without the old reason.
+    client.put("/api/spending/cap", json={"cap_usd": 50})
+    assert client.post(f"/api/pieces/{pieces[0]['id']}/draft", json={}).status_code == 200
+    assert client.get(f"/api/pieces/{pieces[0]['id']}").json()["draft_error"] is None
+
+
+def test_without_asking_sending_drafts_nothing(client, model):
+    fake = model()
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    assert piece["drafting"] is False and piece["draft_error"] is None
+    assert fake.requests == []
 
 
 def test_drafting_without_the_key_says_so(client):

@@ -50,8 +50,11 @@ export interface Piece {
   format_name: string;
   status: PieceStatus;
   drafted: boolean;
-  // A Model is drafting or redrafting it right now, asked from this or another screen.
+  // A Model is drafting or redrafting it right now, asked from this or another screen, or
+  // it waits for its turn on the server after a Send.
   drafting: boolean;
+  // Why its draft, made on the server after a Send, failed; null otherwise.
+  draft_error: string | null;
   fields: Fields;
   problems: string[];
   revision: number;

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import unicodedata
 from datetime import date
 from pathlib import Path
@@ -28,6 +29,7 @@ from rudcon import examples as examples_module
 from rudcon import feedback, lengths, running, settings_store
 from rudcon import lessons as lesson_rules
 from rudcon.channels import Channel, Format, Part, find_format
+from rudcon.config import get_settings
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.fence import Fence
@@ -125,8 +127,11 @@ def view(db: Session, piece: Piece) -> dict:
         "format_name": fmt.name,
         "status": piece.status,
         "drafted": drafted,
-        # A Model is drafting or redrafting it right now, asked from this or another screen.
+        # A Model is drafting or redrafting it right now, asked from this or another screen,
+        # or it waits for its turn after a Send.
         "drafting": running.is_running("draft", piece.id),
+        # Why its draft, made on the server after a Send, failed.
+        "draft_error": None if drafted else draft_failure(piece.id),
         "fields": fields,
         "problems": lengths.problems(fmt, fields) if drafted else [],
         "revision": piece.revision,
@@ -336,12 +341,39 @@ def messages(
 
 DRAFTING = "A Model is drafting this Piece already. Its draft appears here when it is ready."
 
+# Why a Piece's last draft, made on the server while the Author went on (rudcon.drafting),
+# failed. Kept in memory, as running work is: a restart ends the work, and the Piece then
+# waits for its first draft. By database and Piece, since Demo mode's Pieces have numbers
+# of their own.
+_failures_lock = threading.Lock()
+_failures: dict[tuple[str, int], str] = {}
+
+
+def _failure_key(piece_id: int) -> tuple[str, int]:
+    return (str(get_settings().db_path), piece_id)
+
+
+def draft_failure(piece_id: int) -> str | None:
+    with _failures_lock:
+        return _failures.get(_failure_key(piece_id))
+
+
+def draft_failed(piece_id: int, message: str) -> None:
+    with _failures_lock:
+        _failures[_failure_key(piece_id)] = message
+
+
+def forget_failure(piece_id: int) -> None:
+    with _failures_lock:
+        _failures.pop(_failure_key(piece_id), None)
+
 
 async def draft(piece_id: int, note: str = "", *, update: bool = False) -> None:
     """Have the Adapting Model draft a Piece, or redraft it following the Author's note,
     or, with `update`, bring the Core text's changes since the draft into it. One draft at
     a time per Piece: a second request while one runs is refused."""
     with running.job("draft", piece_id, refuse=DRAFTING):
+        forget_failure(piece_id)
         await _draft(piece_id, note, update)
 
 
@@ -612,6 +644,7 @@ def write_myself(db: Session, piece: Piece) -> None:
                           status=409)  # fmt: skip
     if running.is_running("draft", piece.id):
         raise RudconError(DRAFTING, code="busy", status=409)
+    forget_failure(piece.id)
     _channel, fmt = channel_format(piece)
     core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
     fields: dict = {}

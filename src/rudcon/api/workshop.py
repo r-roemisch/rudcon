@@ -13,11 +13,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon import channels, feedback, settings_store
+from rudcon import channels, drafting, feedback, settings_store
 from rudcon import pieces as pieces_service
 from rudcon.api.ideas import idea_or_404
 from rudcon.api.ideas import view as idea_view
-from rudcon.db import Database
+from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound
 from rudcon.tables import (
@@ -50,6 +50,9 @@ class Target(BaseModel):
 
 class Send(BaseModel):
     targets: list[Target] = Field(max_length=20)
+    # Draft the new Pieces on the server right away, several at a time (rudcon.drafting).
+    # The screens ask for it; without it the Pieces wait for their first draft.
+    draft: bool = False
 
 
 def words(text: str) -> int:
@@ -195,8 +198,19 @@ def finish(idea_id: int, db: Database) -> dict:
 
 
 @router.post("/ideas/{idea_id}/pieces", status_code=201)
-def send(idea_id: int, body: Send, db: Database) -> dict:
-    """Send a finished Core text to Channels: one Piece per Format chosen."""
+async def send(idea_id: int, body: Send) -> dict:
+    """Send a finished Core text to Channels: one Piece per Format chosen. With `draft`,
+    the new Pieces are drafted on the server while the Author goes on."""
+    with session_scope() as db:
+        made = _make_pieces(db, idea_id, body)
+    # Only once the Pieces are stored: the drafting reads them in sessions of its own.
+    if body.draft:
+        drafting.draft_all(made)
+    with session_scope() as db:
+        return _detail(db, idea_or_404(db, idea_id), core_or_404(db, idea_id))
+
+
+def _make_pieces(db: Session, idea_id: int, body: Send) -> list[int]:
     idea = idea_or_404(db, idea_id)
     core = core_or_404(db, idea_id)
     if core.status != FINISHED:
@@ -218,19 +232,20 @@ def send(idea_id: int, body: Send, db: Database) -> dict:
     # What was ticked comes ticked next time (docs/SPEC.md, section 4.9).
     sent = {(t.channel, t.format): {"channel": t.channel, "format": t.format} for t in body.targets}
     settings_store.put(db, SENT_KEY, list(sent.values()))
-    for target in body.targets:
-        db.add(
-            Piece(
-                idea_id=idea_id,
-                channel=target.channel,
-                format=target.format,
-                status=DRAFT,
-                text="",
-                made_from_revision=core.revision,
-            )
+    made = [
+        Piece(
+            idea_id=idea_id,
+            channel=target.channel,
+            format=target.format,
+            status=DRAFT,
+            text="",
+            made_from_revision=core.revision,
         )
+        for target in body.targets
+    ]
+    db.add_all(made)
     db.flush()
-    return _detail(db, idea, core)
+    return [piece.id for piece in made]
 
 
 @router.delete("/pieces/{piece_id}", status_code=204)

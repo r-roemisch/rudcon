@@ -87,7 +87,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
 2. Press **Decide on this now**, beside the notice that it was captured. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it, and its tab beside the text opens with the Verdict.
-4. Under the text, in **Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
+4. Under the text, in **Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. Rudcon drafts both at the same time, and goes on even if you leave the page.
 5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description right in its Preview; the counters show the limits. Press **Approve** (or Ctrl+Enter). **Next Piece** at the top takes you to the X post.
 6. The panel beside the Preview turns into the Hand-off: press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
@@ -121,7 +121,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Write the Core text until it says what you want. Press the **Chat** tab beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
 2. Press **Finish the Core text**, and read the Judge's Verdict in the tab that opens beside it.
-3. Under the text, in **Channels**, the Formats you sent to last time come ticked; change the ticks if you like and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open the first Piece** takes you to the first one's own page.
+3. Under the text, in **Channels**, the Formats you sent to last time come ticked; change the ticks if you like and press **Send to 1 Format** (or as many as you ticked). Rudcon drafts the Pieces, three at a time, whether you stay or not; **Open the first Piece** takes you to the first one's own page.
 
 ### 6. Turning on the X Connection
 
@@ -373,9 +373,9 @@ When the Core text says what you want it to say, press **Finish the Core text**.
 
 Pressing it runs the Judge, and the **Judge** tab opens beside the text with the Verdict, one line per Criterion.
 
-Under a finished Core text is one list, **Channels**. First the Formats, each with a tick-box (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post); the Formats you sent to last time come ticked. Press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds, and **Open the first Piece** takes you to the first. Once the Core text has Pieces, the Formats wait behind **Send to more Formats**; a Format that already has a Piece says so. Send the same Format again for a second Piece.
+Under a finished Core text is one list, **Channels**. First the Formats, each with a tick-box (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post); the Formats you sent to last time come ticked. Press **Send to 1 Format** (or as many as you ticked). Rudcon then drafts the new Pieces, three at a time. Each takes a few seconds, and they go on when you leave the page or reload it; wherever a Piece shows, it says **A Model is drafting it…** until its draft is in. **Open the first Piece** takes you to the first. Once the Core text has Pieces, the Formats wait behind **Send to more Formats**; a Format that already has a Piece says so. Send the same Format again for a second Piece.
 
-Then come **Its Pieces**: every Piece made from the Core text, with its Format, Channel and where it stands. **Open** takes you to the Piece's own page, **Open in the Archive** to a published one. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
+Then come **Its Pieces**: every Piece made from the Core text, with its Format, Channel and where it stands. **Open** takes you to the Piece's own page, **Open in the Archive** to a published one. If drafting failed, the Piece says why, for example that the cap was reached; when the reason holds for all of them, the rest are not tried and say the same. Press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
 
 ### Closing the Idea
 
