@@ -340,3 +340,29 @@ article > .suggestion-group {
 .start-channels .tiles {
   grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
 }
+
+/* ── The Channel pages ─────────────────────────────────────────────────────────────── */
+
+.channel-folds {
+  max-width: 60rem;
+  margin-top: 3rem;
+}
+
+.channel-folds > .notice {
+  margin-bottom: 1.5rem;
+}
+
+.channel-folds .connection-block > p:first-child,
+.channel-folds .stat-row {
+  margin-top: 0;
+}
+
+.channel-folds .chart-title:first-child {
+  margin-top: 0;
+}
+
+.no-connection {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--muted);
+}

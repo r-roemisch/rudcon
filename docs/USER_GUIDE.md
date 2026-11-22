@@ -126,7 +126,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 6. Turning on the X Connection
 
 1. Create an app at console.x.com, buy a little credit, and copy its four credentials into `.env` (see *The X Connection*). Start Rudcon again.
-2. On **X**, under **Connection**, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
+2. On **X**, open **Connection** below the Pieces, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
 3. Your followers, impressions and each published post's numbers appear. Rudcon reads them once a day while it runs; **Turn the X Connection off** stops it.
 
 ### 7. Reading the start page
@@ -382,8 +382,7 @@ When nothing more will come of an Idea, press **Close the Idea** at the bottom o
 Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. It is an overview:
 
 1. **In work** and **Waiting for Hand-off**: one line per Piece, with its Format, its Idea, where it stands ("Draft", "Draft, 2 things to fix", "Approved, ready to post") and its planned day. Click a line to open the Piece's own page.
-2. The Channel's **Connection** and **Statistics**, where it has them (see *Connecting YouTube* below), and your published Pieces with their numbers.
-3. The **Adaptation rules**, folded at the bottom: click to open them.
+2. Folded below them, each with one line on how it stands: the Channel's **Connection**; its **Statistics**, where it has them (see *Connecting YouTube* below); **Published Pieces**, yours on this Channel with their numbers, where it has a Connection; and the **Adaptation rules**. Click a fold to open it.
 
 Longer explanations on these pages wait behind **More**.
 
@@ -478,7 +477,7 @@ Connecting needs a Google sign-in client of your own. It takes about fifteen min
    RUDCON_GOOGLE_CLIENT_SECRET=…
    ```
 
-6. On the **YouTube** page, press **Connect with Google**, sign in with the account that owns the channel, and allow both read-only permissions. Because the app is not verified, Google first warns that it "hasn't verified this app"; choose **Advanced**, then go on to Rudcon. You land back on the YouTube page, which reads the numbers at once.
+6. On the **YouTube** page, open **Connection** and press **Connect with Google**, sign in with the account that owns the channel, and allow both read-only permissions. Because the app is not verified, Google first warns that it "hasn't verified this app"; choose **Advanced**, then go on to Rudcon. You land back on the YouTube page, with Connection open, which reads the numbers at once.
 
 ### Day to day
 

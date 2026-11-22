@@ -1767,34 +1767,6 @@ mark {
   }
 }
 
-/* The Adaptation rules, folded at the bottom of a Channel's page. */
-.rules-fold > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.9rem;
-  cursor: pointer;
-}
-
-.rules-fold > summary .section-title {
-  margin: 0;
-}
-
-/* The flex summary loses the browser's own arrow: draw it, turned down when open. */
-.rules-fold > summary::before {
-  content: "▸";
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-
-.rules-fold[open] > summary::before {
-  content: "▾";
-}
-
-.rules-fold[open] > summary {
-  margin-bottom: 1.25rem;
-}
-
 /* An explanation's rest, behind More. */
 .more > summary {
   width: fit-content;

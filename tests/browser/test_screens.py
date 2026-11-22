@@ -411,6 +411,20 @@ def test_below_the_wide_layout_an_answer_does_not_move_the_page(page, rudcon):
 # ── Fixes A3 and A4: long jobs, seen from other screens ──────────────────────────────
 
 
+def test_a_channel_page_folds_its_connection_numbers_and_rules_below_its_pieces(page):
+    page.goto("/channels/x")
+    expect(page.locator(".piece-row")).to_have_count(2)  # in work, and waiting for Hand-off
+    expect(page.locator(".channel-connection .fold-line")).to_contain_text("Demo mode")
+    expect(page.locator(".channel-statistics .fold-line")).to_contain_text("860 followers")
+    expect(page.locator(".stat-row")).to_have_count(0)  # loaded once its fold is opened
+    page.locator(".channel-statistics .fold-summary").click()
+    expect(page.locator(".stat-row")).to_be_visible()
+    page.locator(".channel-published .fold-summary").click()
+    expect(page.locator(".piece-numbers tbody tr")).to_have_count(2)
+    page.locator(".channel-rules .fold-summary").click()
+    expect(_button(page, "Save the rules").first).to_be_visible()
+
+
 def test_a_draft_asked_for_elsewhere_shows_on_the_channel_and_piece_pages_and_arrives(page, rudcon):
     idea = rudcon.idea(RED_TEAM)
     linkedin = {"targets": [{"channel": "linkedin", "format": "linkedin_post"}]}

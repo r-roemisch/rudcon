@@ -116,3 +116,38 @@ export function trend(now: number | null, before: number | null): string {
   }
   return `${change > 0 ? "up" : "down"} ${Math.abs(change)}% on the 28 days before`;
 }
+
+// A Channel without a Connection: one line, and the rest behind More.
+export const NO_CONNECTION: Partial<Record<string, [string, string]>> = {
+  website: [
+    "No Connection yet, so no numbers.",
+    "The Website gets a Connection once the site is live and has an analytics tool.",
+  ],
+  linkedin: [
+    "No Connection, so no numbers.",
+    "LinkedIn gives no statistics to a personal account. Your LinkedIn posts still go through Rudcon and the Archive.",
+  ],
+};
+
+// How a Channel's Connection stands, in a few words, for its fold on the Channel page.
+export function connectionLine(channel: string, connection: ConnectionState): string {
+  if (connection.kind === "none") return NO_CONNECTION[channel]?.[0] ?? "No Connection";
+  if (connection.demo) return "Demo mode: sample numbers, nothing is read";
+  if (connection.on) {
+    const problem = connection.last_error ? "; the last refresh failed" : "";
+    return `${connection.account ? `Connected as ${connection.account}` : "Connected"}${problem}`;
+  }
+  if (connection.kind === "x") return connection.credentials ? "Off" : "Off; the credentials are not in .env yet";
+  return connection.set_up ? "Not connected" : "Not set up";
+}
+
+// A Channel's numbers in a few words, for the Statistics fold.
+export function numbersSummary(channel: string, numbers: Numbers | null): string {
+  if (!numbers) return "No numbers yet";
+  const audience =
+    numbers.audience === null
+      ? "Subscribers hidden"
+      : `${numbers.audience.toLocaleString()} ${channel === "youtube" ? "subscribers" : "followers"}`;
+  const reach = numbers.reach === null ? "" : `, ${numbers.reach.toLocaleString()} ${channel === "youtube" ? "views" : "impressions"} in 28 days`;
+  return audience + reach;
+}
