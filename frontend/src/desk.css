@@ -1732,3 +1732,37 @@
   color: var(--warn);
   font-style: italic;
 }
+
+/* Earlier and Later: every version of the draft, under the Preview. */
+.pp-versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.9rem;
+  margin-top: -0.4rem;
+  font-size: 0.875rem;
+}
+
+.pp-versions .pp-quiet-button {
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.pp-versions .pp-quiet-button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.pp-version-now {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-version-what {
+  flex: 1 1 12rem;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

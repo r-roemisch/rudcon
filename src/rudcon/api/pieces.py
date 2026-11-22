@@ -204,11 +204,11 @@ def write_myself(piece_id: int, db: Database) -> dict:
     return pieces.view(db, piece)
 
 
-@router.post("/pieces/{piece_id}/other-version")
-def other_version(piece_id: int, db: Database) -> dict:
-    """Bring back the version a redraft replaced, or the redraft again."""
+@router.post("/pieces/{piece_id}/versions/{number}")
+def show_version(piece_id: int, number: int, db: Database) -> dict:
+    """Bring back one version of the draft; every other version stays kept."""
     piece = pieces.piece_or_404(db, piece_id)
-    pieces.bring_back_other_version(piece)
+    pieces.show_version(db, piece, number)
     return pieces.view(db, piece)
 
 

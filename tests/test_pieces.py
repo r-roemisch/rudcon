@@ -9,11 +9,11 @@ import re
 import time
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from rudcon import drafting, lengths, running
 from rudcon.db import session_scope
-from rudcon.tables import Feedback, Piece
+from rudcon.tables import Feedback, Piece, PieceVersion
 from tests.fakes import DRAFTS, OPTIONS, adapter, chat_answer, decider
 
 CORE = (
@@ -165,37 +165,59 @@ def test_a_drafted_piece_is_not_started_again_by_hand(client, model):
     assert client.post(f"/api/pieces/{piece['id']}/write-myself").status_code == 409
 
 
-def test_a_redraft_keeps_the_authors_version_so_it_can_be_brought_back(client, model):
+def test_every_version_is_kept_and_any_can_be_brought_back(client, model):
     model()
     piece = _drafted(client, "x", "x_post")
-    assert piece["other_version"] is None
+    assert piece["versions"]["shown"] == 1
+    assert [v["made_by"] for v in piece["versions"]["list"]] == ["model"]
     assert _save(client, piece, text="My own, better version.").status_code == 200
-    redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Shorter."}).json()
+    client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Shorter."})
+    redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Again."}).json()
     assert redrafted["fields"]["text"] == DRAFTS["X post"]["text"]
-    assert redrafted["other_version"] == "before_redraft"
+    versions = redrafted["versions"]
+    assert versions["shown"] == 3
+    assert [(v["number"], v["made_by"], v["note"]) for v in versions["list"]] == [
+        (1, "model", ""), (2, "redraft", "Shorter."), (3, "redraft", "Again."),
+    ]  # fmt: skip
 
-    back = client.post(f"/api/pieces/{piece['id']}/other-version")
+    back = client.post(f"/api/pieces/{piece['id']}/versions/1")
     assert back.status_code == 200, back.text
-    assert back.json()["fields"]["text"] == "My own, better version."
-    assert back.json()["other_version"] == "redraft"
+    assert back.json()["fields"]["text"] == "My own, better version."  # with the edits
+    assert back.json()["versions"]["shown"] == 1
+    assert len(back.json()["versions"]["list"]) == 3  # the newer ones are kept
     assert back.json()["revision"] > redrafted["revision"]
     assert _stored(piece["id"]).text == "My own, better version."
 
-    # And the other way again: nothing is lost either way.
-    again = client.post(f"/api/pieces/{piece['id']}/other-version").json()
-    assert again["fields"]["text"] == DRAFTS["X post"]["text"]
-    assert again["other_version"] == "before_redraft"
+    # Edits go to the version shown, and come back with it.
+    assert _save(client, back.json(), text="Edited once more.").status_code == 200
+    later = client.post(f"/api/pieces/{piece['id']}/versions/3").json()
+    assert later["fields"]["text"] == DRAFTS["X post"]["text"]
+    again = client.post(f"/api/pieces/{piece['id']}/versions/1").json()
+    assert again["fields"]["text"] == "Edited once more."
 
 
-def test_there_is_no_other_version_to_bring_back_before_a_redraft_or_once_approved(client, model):
+def test_only_a_kept_version_of_a_draft_can_be_brought_back(client, model):
     model()
     piece = _drafted(client, "x", "x_post")
-    assert client.post(f"/api/pieces/{piece['id']}/other-version").status_code == 409
+    assert client.post(f"/api/pieces/{piece['id']}/versions/2").status_code == 404
     client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Again."})
     client.post(f"/api/pieces/{piece['id']}/approve")
-    refused = client.post(f"/api/pieces/{piece['id']}/other-version")
+    refused = client.post(f"/api/pieces/{piece['id']}/versions/1")
     assert refused.status_code == 409
     assert "Move it back to draft first" in refused.json()["error"]["message"]
+
+
+def test_a_piece_drafted_before_versions_were_kept_keeps_its_draft_as_the_first(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    with session_scope() as db:  # as a sample Piece, or one drafted before migration 0019
+        db.execute(delete(PieceVersion))
+        db.get(Piece, piece["id"]).version = 0
+    _save(client, piece, text="Written before versions were kept.")
+    redrafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Shorter."}).json()
+    assert redrafted["versions"]["shown"] == 2
+    first = client.post(f"/api/pieces/{piece['id']}/versions/1").json()
+    assert first["fields"]["text"] == "Written before versions were kept."
 
 
 def test_an_unusable_answer_is_repaired_once(client, model):
@@ -488,7 +510,9 @@ def test_the_core_texts_changes_are_brought_into_the_draft_as_it_stands(client, 
     assert "<note>" not in asked
     assert updated["older_than_core_text"] is False
     assert updated["redraft_notes"] == []  # not a note on the draft: no Feedback either
-    assert updated["other_version"] == "before_redraft"  # the Author's version can come back
+    # The Author's version stays kept, before the one with the changes brought in.
+    assert updated["versions"]["shown"] == 2
+    assert updated["versions"]["list"][-1]["made_by"] == "update"
     assert _stored(piece["id"]).made_from_text == CORE + " New ending."
     with session_scope() as db:
         assert db.scalars(select(Feedback)).all() == []
@@ -511,7 +535,7 @@ def test_bringing_in_the_changes_of_a_piece_never_drafted_drafts_it(client, mode
     [piece] = _sent(client, _finished(client), ("x", "x_post"))
     drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={"update": True}).json()
     assert drafted["fields"] == DRAFTS["X post"]
-    assert drafted["other_version"] is None
+    assert [v["made_by"] for v in drafted["versions"]["list"]] == ["model"]
 
 
 def test_each_format_offers_its_own_quick_redrafts(client):

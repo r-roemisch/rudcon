@@ -44,6 +44,7 @@ from rudcon.tables import (
     CoreText,
     Idea,
     Piece,
+    PieceVersion,
     Subject,
     Verdict,
     utcnow,
@@ -143,8 +144,8 @@ def view(db: Session, piece: Piece) -> dict:
         "drafted_by": piece.drafted_by,
         "drafted_by_name": _model_name(piece.drafted_by),
         "redraft_notes": json.loads(piece.redraft_notes or "[]"),
-        # Which version can be brought back: the one before the last redraft, or the redraft.
-        "other_version": _other_version(piece).get("is"),
+        # Every version of the draft, and which one it shows (docs/SPEC.md, section 4.9).
+        "versions": versions_view(db, piece),
         "planned_for": piece.planned_for.isoformat() if piece.planned_for else None,
         "url": piece.url,
         "exported_to": piece.exported_to,
@@ -455,11 +456,11 @@ async def _draft(piece_id: int, note: str, update: bool = False) -> None:
                 "The Piece was withdrawn or approved while it was being drafted.", status=409
             )
         existing = fields_of(piece)
-        if piece.drafted_at:
-            # A redraft replaces the draft, the Author's edits included: keep that version.
-            piece.other_version = json.dumps(
-                {"fields": existing, "is": BEFORE_REDRAFT}, ensure_ascii=False
-            )
+        redraft = bool(piece.drafted_at)
+        if redraft:
+            # A redraft replaces the draft, the Author's edits included: that version is
+            # kept as it stands, among all the others.
+            _keep_shown(db, piece, existing)
         for part in fmt.parts:
             if not part.by_model:
                 if part.key == "body":
@@ -484,6 +485,8 @@ async def _draft(piece_id: int, note: str, update: bool = False) -> None:
         piece.drafted_at = now
         piece.revision += 1
         piece.updated_at = now
+        made_by = "update" if update else "redraft" if redraft else "model"
+        _new_version(db, piece, fields, made_by, note.strip())
 
 
 # ── One part rewritten, in three versions to choose from ──────────────────────────────
@@ -635,6 +638,7 @@ def save(db: Session, piece: Piece, fields: dict, base_revision: int) -> None:
         piece.text = render(fmt, cleaned)
         piece.revision += 1
         piece.updated_at = utcnow()
+        _keep_shown(db, piece, cleaned)
 
 
 def write_myself(db: Session, piece: Piece) -> None:
@@ -664,38 +668,69 @@ def write_myself(db: Session, piece: Piece) -> None:
     piece.drafted_at = now
     piece.revision += 1
     piece.updated_at = now
+    _new_version(db, piece, fields, "author")
 
 
-BEFORE_REDRAFT, REDRAFT = "before_redraft", "redraft"
+# ── Versions ──────────────────────────────────────────────────────────────────────────
 
 
-def _other_version(piece: Piece) -> dict:
-    try:
-        value = json.loads(piece.other_version or "{}")
-    except json.JSONDecodeError:
-        return {}
-    return value if isinstance(value, dict) and isinstance(value.get("fields"), dict) else {}
+def _versions(db: Session, piece: Piece) -> list[PieceVersion]:
+    return list(
+        db.scalars(
+            select(PieceVersion)
+            .where(PieceVersion.piece_id == piece.id)
+            .order_by(PieceVersion.number)
+        )
+    )
 
 
-def bring_back_other_version(piece: Piece) -> None:
-    """Swap the draft with the version kept beside it: the one a redraft replaced, or the
-    redraft itself once that version was brought back. Nothing is lost either way."""
+def _new_version(db: Session, piece: Piece, fields: dict, made_by: str, note: str = "") -> None:
+    """A new version, after all the others; the Piece shows it."""
+    numbers = [v.number for v in _versions(db, piece)]
+    number = max(numbers, default=0) + 1
+    db.add(PieceVersion(piece_id=piece.id, number=number, made_by=made_by, note=note,
+                        fields=json.dumps(fields, ensure_ascii=False)))  # fmt: skip
+    piece.version = number
+    db.flush()
+
+
+def _keep_shown(db: Session, piece: Piece, fields: dict) -> None:
+    """The version shown takes the Author's edits, so it comes back as they left it. A
+    Piece drafted before versions were kept gets its first one here."""
+    shown = next((v for v in _versions(db, piece) if v.number == piece.version), None)
+    if shown is not None:
+        shown.fields = json.dumps(fields, ensure_ascii=False)
+    elif piece.drafted_at:
+        _new_version(db, piece, fields, "model" if piece.drafted_by else "author")
+
+
+def versions_view(db: Session, piece: Piece) -> dict:
+    return {
+        "shown": piece.version,
+        "list": [
+            {"number": v.number, "made_by": v.made_by, "note": v.note, "at": _iso(v.created_at)}
+            for v in _versions(db, piece)
+        ],
+    }
+
+
+def show_version(db: Session, piece: Piece, number: int) -> None:
+    """Bring back one version of the draft: it becomes the text, and every other version,
+    the newer ones too, stays kept."""
     _must_be(piece, DRAFT, "changed")
     if running.is_running("draft", piece.id):
         raise RudconError(DRAFTING, code="busy", status=409)
-    other = _other_version(piece)
-    if not other:
-        raise RudconError(
-            "There is no other version to bring back: this Piece has not been redrafted.",
-            code="no_other_version",
-            status=409,
-        )
+    _keep_shown(db, piece, fields_of(piece))
+    wanted = next((v for v in _versions(db, piece) if v.number == number), None)
+    if wanted is None:
+        raise NotFound(f"This Piece has no version {number}.")
+    if number == piece.version:
+        return
     _channel, fmt = channel_format(piece)
-    now_shown = fields_of(piece)
-    piece.fields = json.dumps(other["fields"], ensure_ascii=False)
-    piece.text = render(fmt, other["fields"])
-    kept = REDRAFT if other.get("is") == BEFORE_REDRAFT else BEFORE_REDRAFT
-    piece.other_version = json.dumps({"fields": now_shown, "is": kept}, ensure_ascii=False)
+    fields = json.loads(wanted.fields)
+    piece.fields = wanted.fields
+    piece.text = render(fmt, fields)
+    piece.version = number
     piece.revision += 1
     piece.updated_at = utcnow()
 

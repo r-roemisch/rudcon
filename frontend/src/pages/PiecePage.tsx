@@ -13,7 +13,6 @@ import { AI_WRITTEN_LIMITS, askSecondOpinion, opinionValue } from "../judge";
 import {
   approvePiece,
   backToDraft,
-  bringBackOtherVersion,
   draftPiece,
   exportPiece,
   type Fields,
@@ -26,12 +25,14 @@ import {
   type PiecePageData,
   piecePath,
   type PieceQueue,
+  versionLabel,
   planPiece,
   problems,
   publishPiece,
   readPiece,
   readPiecePage,
   savePiece,
+  showVersion,
   withdrawPiece,
   writeMyself,
 } from "../pieces";
@@ -347,14 +348,15 @@ function DraftWork({
     setRewrite(null);
   };
 
-  // The version a redraft replaced is kept; this swaps it back in, and the redraft is kept.
-  const bringBack = async () => {
+  // Every version of the draft is kept, with the Author's edits; this brings one back,
+  // and the others, newer ones included, stay kept.
+  const bringBack = async (number: number) => {
     setBusy("bringing back");
     setError(null);
     try {
       if (await editor.save()) {
-        const swapped = await bringBackOtherVersion(piece.id);
-        editor.replace(swapped.fields, swapped.revision);
+        const shownNow = await showVersion(piece.id, number);
+        editor.replace(shownNow.fields, shownNow.revision);
         onChanged();
       }
     } catch (caught) {
@@ -574,6 +576,7 @@ function DraftWork({
         <SaveStatus state={editor.state} />
         {piece.ai_reading ? <span className="pp-pending">Reading whether it sounds AI-written…</span> : null}
       </p>
+      <Versions versions={piece.versions} disabled={locked} onShow={(number) => void bringBack(number)} />
     </div>
   );
 
@@ -662,13 +665,6 @@ function DraftWork({
               Redraft with a note
             </button>
           )}
-          {piece.other_version ? (
-            <button type="button" className="button button-quiet pp-wide" disabled={locked} onClick={() => void bringBack()}>
-              {piece.other_version === "before_redraft"
-                ? "Bring back your version from before the redraft"
-                : "Bring back the redraft"}
-            </button>
-          ) : null}
           <PlannedDay piece={piece} onChanged={onChanged} />
           <AiWritten piece={piece} onChanged={onChanged} />
           <ModelWasTold data={data} />
@@ -688,6 +684,39 @@ function DraftWork({
   );
 
   return <PieceLayout main={main} panel={panel} />;
+}
+
+// Earlier and Later under the Preview: every version of the draft is kept, and the one
+// shown is brought back with the Author's edits to it.
+function Versions({
+  versions,
+  disabled,
+  onShow,
+}: {
+  versions: Piece["versions"];
+  disabled: boolean;
+  onShow: (number: number) => void;
+}) {
+  const at = versions.list.findIndex((version) => version.number === versions.shown);
+  if (versions.list.length < 2 || at < 0) {
+    return null;
+  }
+  const earlier = versions.list[at - 1];
+  const later = versions.list[at + 1];
+  return (
+    <div className="pp-versions" role="group" aria-label="Versions of the draft">
+      <button type="button" className="pp-quiet-button" disabled={disabled || !earlier} onClick={() => earlier && onShow(earlier.number)}>
+        Earlier
+      </button>
+      <span className="pp-version-now">
+        Version {at + 1} of {versions.list.length}
+      </span>
+      <button type="button" className="pp-quiet-button" disabled={disabled || !later} onClick={() => later && onShow(later.number)}>
+        Later
+      </button>
+      <span className="pp-version-what">{versionLabel(versions.list[at]!)}</span>
+    </div>
+  );
 }
 
 // A Blog post's file header: what Write the Markdown file puts above the text, for the

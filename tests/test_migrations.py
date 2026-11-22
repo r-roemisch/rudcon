@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import json
+
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, text
 
 from rudcon import db
-from rudcon.tables import Base, Subject
+from rudcon.tables import Base, Idea, Piece, PieceVersion, Subject, utcnow
 
 TABLES = {
     "setting", "model_call", "subject", "document", "passage", "passage_fts", "idea", "idea_link",
-    "core_text", "piece", "connection", "channel_snapshot", "channel_day", "piece_numbers",
-    "verdict", "chat_message", "council_round", "suggestion_run", "suggestion",
+    "core_text", "piece", "piece_version", "connection", "channel_snapshot", "channel_day",
+    "piece_numbers", "verdict", "chat_message", "council_round", "suggestion_run", "suggestion",
     "feedback", "lesson",
 }  # fmt: skip
 
@@ -64,3 +66,48 @@ def test_the_migrations_can_be_undone_and_redone():
 def test_the_database_lives_in_the_data_directory(isolated):
     db.migrate()
     assert (isolated / "data" / "rudcon.db").is_file()
+
+
+def test_the_one_version_kept_before_becomes_one_of_every_version_kept():
+    """Before 0019 a Piece kept one other version beside its draft; since, it keeps every
+    version. Each way, nothing shown or kept is lost."""
+    db.migrate()
+
+    def version(number: int, words: str) -> dict:
+        return {"number": number, "fields": json.dumps({"text": words}), "made_by": "model"}
+
+    with db.session_scope() as session:
+        idea = Idea(title="Kept versions")
+        session.add(idea)
+        session.flush()
+        # One shows its redraft, the other the version from before it, brought back.
+        for shown in (2, 1):
+            piece = Piece(idea_id=idea.id, channel="x", format="x_post", drafted_by="m",
+                          drafted_at=utcnow(), version=shown,
+                          fields=json.dumps({"text": ["First", "Redraft"][shown - 1]}))  # fmt: skip
+            session.add(piece)
+            session.flush()
+            session.add_all(
+                PieceVersion(piece_id=piece.id, **version(n, words))
+                for n, words in ((1, "First"), (2, "Redraft"))
+            )
+
+    db.downgrade("0018")
+    with db.get_engine().connect() as connection:
+        kept = [json.loads(v) for (v,) in connection.execute(
+            text("SELECT other_version FROM piece ORDER BY id"))]  # fmt: skip
+    assert kept == [
+        {"fields": {"text": "First"}, "is": "before_redraft"},
+        {"fields": {"text": "Redraft"}, "is": "redraft"},
+    ]
+
+    db.migrate()
+    with db.session_scope() as session:
+        found = session.scalars(select(Piece).order_by(Piece.id)).all()
+        for piece, shown in zip(found, (2, 1), strict=True):
+            versions = session.scalars(
+                select(PieceVersion).where(PieceVersion.piece_id == piece.id)
+                .order_by(PieceVersion.number)
+            ).all()  # fmt: skip
+            assert [json.loads(v.fields)["text"] for v in versions] == ["First", "Redraft"]
+            assert piece.version == shown

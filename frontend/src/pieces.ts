@@ -64,8 +64,9 @@ export interface Piece {
   drafted_by: string | null;
   drafted_by_name: string;
   redraft_notes: { note: string; at: string }[];
-  // The version that can be brought back: the one before the last redraft, or the redraft.
-  other_version: "before_redraft" | "redraft" | null;
+  // Every version of the draft, oldest first, and the number of the one it shows; 0 for a
+  // Piece drafted before versions were kept (docs/SPEC.md, section 4.9).
+  versions: { shown: number; list: PieceVersion[] };
   planned_for: string | null;
   url: string | null;
   exported_to: string | null;
@@ -78,6 +79,29 @@ export interface Piece {
   drafted_at: string | null;
   approved_at: string | null;
   published_at: string | null;
+}
+
+// One version of a draft: the first draft ("model"), a redraft, the Core text's changes
+// brought in ("update"), or the Piece as the Author started it ("author").
+export interface PieceVersion {
+  number: number;
+  made_by: "model" | "redraft" | "update" | "author";
+  note: string;
+  at: string;
+}
+
+// How a version is named under the Preview.
+export function versionLabel(version: PieceVersion): string {
+  switch (version.made_by) {
+    case "redraft":
+      return version.note ? `Redrafted: ${version.note}` : "A fresh redraft";
+    case "update":
+      return "With the Core text's changes";
+    case "author":
+      return "Started by you";
+    default:
+      return "The first draft";
+  }
 }
 
 export interface ChannelPage {
@@ -163,8 +187,9 @@ export const partOptions = (id: number, part: string, post: number | null) =>
 
 export const writeMyself = (id: number) => api<Piece>(`/api/pieces/${id}/write-myself`, { method: "POST" });
 
-export const bringBackOtherVersion = (id: number) =>
-  api<Piece>(`/api/pieces/${id}/other-version`, { method: "POST" });
+// Bring back one version of the draft; every other version stays kept.
+export const showVersion = (id: number, number: number) =>
+  api<Piece>(`/api/pieces/${id}/versions/${number}`, { method: "POST" });
 
 export const judgePiece = (id: number) => api<Piece>(`/api/pieces/${id}/judge`, { method: "POST" });
 

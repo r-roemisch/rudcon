@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -209,10 +210,9 @@ class Piece(Base):
     first_draft: Mapped[str] = mapped_column(Text, default="")
     # The Author's notes asking for a redraft, oldest first, as a JSON list.
     redraft_notes: Mapped[str] = mapped_column(Text, default="[]")
-    # The version a redraft replaced, with the Author's edits, so it can be brought back;
-    # once it is, the redraft is kept here instead. JSON: {"fields": ..., "is":
-    # "before_redraft" or "redraft"}. Empty before the first redraft.
-    other_version: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Which of its versions (PieceVersion.number) it shows, with the Author's edits; 0 for
+    # a Piece not drafted yet, or drafted before versions were kept.
+    version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Goes up with every saved change, so a save from another window cannot overwrite it.
     revision: Mapped[int] = mapped_column(Integer, default=0)
     # The Core text's revision it was last drafted from, and that Core text itself, so
@@ -322,6 +322,28 @@ class PieceNumbers(Base):
 
 
 # ── The Judge (docs/SPEC.md, section 6.3) ─────────────────────────────────────────────
+
+
+class PieceVersion(Base):
+    """One version of a Piece's draft: the first draft, a redraft, the Core text's changes
+    brought in, or the Piece as the Author started it by hand. Every one is kept, with the
+    Author's edits to it, and any can be brought back (docs/SPEC.md, section 4.9)."""
+
+    __tablename__ = "piece_version"
+    __table_args__ = (UniqueConstraint("piece_id", "number", name="uq_piece_version_number"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    piece_id: Mapped[int] = mapped_column(ForeignKey("piece.id", ondelete="CASCADE"), index=True)
+    # 1 for the first, counting up in the order they were made.
+    number: Mapped[int] = mapped_column(Integer)
+    # The parts as JSON, as Piece.fields.
+    fields: Mapped[str] = mapped_column(Text)
+    # "model" (the first draft), "redraft", "update" (the Core text's changes brought in),
+    # "author" (started by hand).
+    made_by: Mapped[str] = mapped_column(String(20))
+    # The Author's note for a redraft, if there was one.
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class Verdict(Base):

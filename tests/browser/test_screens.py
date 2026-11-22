@@ -526,7 +526,7 @@ def test_a_piece_can_be_written_without_a_model(page, rudcon):
     assert rudcon.models.chats() == [], "no Model was asked"
 
 
-def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
+def test_every_version_of_a_draft_is_kept_and_earlier_brings_one_back(page, rudcon):
     card = _open_piece(page, "linkedin", CHEAPEST)
     _fields(page)
     post = card.get_by_label("Post", exact=True)
@@ -535,10 +535,16 @@ def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
     _button(page, "Redraft with a note", card).click()
     card.get_by_label("What should the redraft change?").fill("Shorter.")
     _button(page, "Redraft", card).click()
-    expect(post).not_to_have_value("My own version, edited by hand.")
-    _button(page, "Bring back your version from before the redraft", card).click()
+    expect(post).not_to_have_value("My own version, edited by hand.", timeout=15_000)
+    versions = page.get_by_role("group", name="Versions of the draft")
+    expect(versions).to_contain_text("Version 2 of 2")
+    expect(versions).to_contain_text("Redrafted: Shorter.")
+    _button(page, "Earlier", versions).click()
     expect(post).to_have_value("My own version, edited by hand.")
-    expect(_button(page, "Bring back the redraft", card)).to_be_visible()
+    expect(versions).to_contain_text("Version 1 of 2")
+    _button(page, "Later", versions).click()  # the newer one was kept
+    expect(post).not_to_have_value("My own version, edited by hand.")
+    expect(versions).to_contain_text("Version 2 of 2")
 
 
 def test_a_draft_takes_a_quick_redraft_a_rewritten_part_and_the_core_texts_changes(page, rudcon):
@@ -568,8 +574,9 @@ def test_a_draft_takes_a_quick_redraft_a_rewritten_part_and_the_core_texts_chang
     expect(card).to_contain_text("The Core text changed since this draft.")
     _button(page, "Bring the changes in", card).click()
     expect(card).not_to_contain_text("The Core text changed since this draft.")
-    _more(page)
-    _button(page, "Bring back your version from before the redraft", card).click()
+    versions = page.get_by_role("group", name="Versions of the draft")
+    expect(versions).to_contain_text("With the Core text's changes")
+    _button(page, "Earlier", versions).click()
     expect(card.get_by_label("The post, as LinkedIn will show it")).to_have_value(OPTIONS[1])
 
 
