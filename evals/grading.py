@@ -21,7 +21,13 @@ class Grade:
 class Grader(Protocol):
     model: str
 
-    async def faithfulness(self, question: str, response: str, contexts: list[str]) -> Grade: ...
+    async def faithfulness(
+        self, question: str, response: str, contexts: list[str], kind: str = "strict"
+    ) -> Grade: ...
+
+    async def faithfulness_both(
+        self, question: str, response: str, contexts: list[str]
+    ) -> tuple[Grade, Grade]: ...
 
     async def yes_no(self, name: str, instruction: str, **fields: str) -> Grade: ...
 

@@ -339,10 +339,15 @@ class FakeGrader:
     def __init__(self) -> None:
         self.asked: list[str] = []
 
-    async def faithfulness(self, question, response, contexts) -> Grade:
-        self.asked.append("faithfulness")
+    async def faithfulness(self, question, response, contexts, kind="strict") -> Grade:
+        self.asked.append(kind)
         meter.grader_cost(0.001)
         return Grade(0.5 if "invented" in response.lower() else 1.0)
+
+    async def faithfulness_both(self, question, response, contexts) -> tuple[Grade, Grade]:
+        self.asked.append("both")
+        meter.grader_cost(0.001)
+        return Grade(0.6, unsupported=("Advice.",)), Grade(1.0)
 
     async def yes_no(self, name, instruction, **fields) -> Grade:
         self.asked.append(name)
@@ -579,11 +584,16 @@ async def test_every_part_runs_through_rudcon_and_is_scored(
     # B: an answer from its sources, citing the right document; an admission of nothing.
     b = rows[("B", "A-001", "anthropic/claude-haiku-5.5")]
     assert b["passed"] and b["scores"]["cites_right_document"]
+    assert (b["scores"]["faithfulness"], b["scores"]["factual_claims"]) == (0.6, 1.0)
+    assert b["grading"]["contexts"][-1].startswith("The author's Core text: ")
     assert b["grading"]["contexts"][0].startswith("From “Pilots”: Teams that adopt")
     assert rows[("B", "B-U01", workspace.SONNET_ALIAS)]["scores"]["admits_nothing_found"]
     # C: six drafts per Model, checked against the Format's limits.
     drafts = [r for r in results["cases"] if r["part"] == "C"]
     assert len(drafts) == 12 and all(r["scores"]["limits_and_parts"] for r in drafts)
+    assert (
+        drafts[0]["grading"]["kind"] == "draft" and "rules" in drafts[0]["grading"]["contexts"][1]
+    )
     assert {r["output"]["drafted_by"] for r in drafts} == {
         "anthropic/claude-haiku-5.5",
         workspace.SONNET_ALIAS,
@@ -779,7 +789,11 @@ def a_results(smoke: bool = True) -> dict:
                 "A-001",
                 model,
                 faithful >= 0.85,
-                {"faithfulness": faithful, "cites_right_document": True},
+                {
+                    "faithfulness": faithful - 0.3,
+                    "factual_claims": faithful,
+                    "cites_right_document": True,
+                },
             ),
             row(
                 "C",
@@ -851,8 +865,34 @@ def test_the_report_page_keeps_the_page_rules(tmp_path, monkeypatch):
     assert "localStorage" in html and "try{" in html
     assert "differ by up to <b>10%</b>" in html  # the noise floor from Sonnet and its alias
     assert "1 of 2 graded cases" in html
+    assert "Factual claims backed by its sources" in html and "Ragas, strict" in html
     md = (tmp_path / "REPORT.md").read_text()
     assert "Smoke run" in md and "| A. Search in the Knowledge base |" in md
+
+
+def test_the_improved_prompt_is_kept_only_when_it_beats_chance():
+    def row(model, variant, invented):
+        return {
+            "part": "C",
+            "case_id": f"C-01:{variant}{invented}",
+            "model": model,
+            "variant": variant,
+            "status": "done",
+            "passed": not invented,
+            "scores": {"limits_and_parts": True, "nothing_invented": not invented},
+        }
+
+    sonnet, alias = "anthropic/claude-sonnet-5.5", workspace.SONNET_ALIAS
+    rows = (
+        [row(sonnet, "shipped", i < 4) for i in range(10)]  # 60% invent nothing
+        + [row(alias, "shipped", i < 3) for i in range(10)]  # 70%: chance is 10 points
+        + [row(sonnet, "improved", i < 1) for i in range(10)]
+    )  # 90%
+    [outcome] = report.prompt_outcome(rows)
+    assert outcome["gain"] == pytest.approx(0.3) and outcome["noise"] == pytest.approx(0.1)
+    assert outcome["keep_improved"] is True
+    rows = rows[:20] + [row(sonnet, "improved", i < 3) for i in range(10)]  # 70%: +10 points
+    assert report.prompt_outcome(rows)[0]["keep_improved"] is False
 
 
 def test_the_report_reads_the_click_counts_when_present(tmp_path, monkeypatch):

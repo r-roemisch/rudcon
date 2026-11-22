@@ -100,8 +100,12 @@ class Options:
     suggest_prompt: str = "shipped"
     concurrency: int = 4
     second_grading: int = 20
-    # The decision Model for D instead of the one set in the copy, or "".
+    # The decision Model for D, and the Model for F's Suggestion runs, instead of the ones
+    # set in the copy, or "".
     judge: str = ""
+    suggest_model: str = ""
+    # Notes for the report, such as why D used another Model than Rudcon's.
+    notes: tuple[str, ...] = ()
     label: str = ""
     smoke: bool = False
 
@@ -147,7 +151,7 @@ class Runner:
             "cases": [],
             "second_grading": [],
             "blind_pairs": [],
-            "notes": [],
+            "notes": list(self.options.notes),
             "budget": {},
             "stopped": "",
         }
@@ -386,33 +390,41 @@ class Runner:
                 "why": f"No answer ({found['status']}): {found['error']}",
             }
         contexts = retrieved or ["(No passages were retrieved.)"]
-        contexts = [*contexts, found["core_text"]]
-        grade = await self.grader.faithfulness(case["question"], found["text"], contexts)
+        contexts = [*contexts, f"The author's Core text: {found['core_text']}"]
+        # Two measures (the Author's decision of 23 November): Ragas's own Faithfulness,
+        # strict, over everything the answer says, shown as a number; and the share of its
+        # factual claims its sources back, which decides pass or fail. Advice, suggestions
+        # and questions to the Author are not factual claims.
+        strict, claims = await self.grader.faithfulness_both(
+            case["question"], found["text"], contexts
+        )
         cites = any(s.get("document_id") == case["document_id"] for s in found["sources"])
-        faithful = grade.value
-        passed = faithful is not None and faithful >= B_FAITHFUL and cites
+        backed = claims.value
+        passed = (backed is None or backed >= B_FAITHFUL) and cites
         why = []
-        if faithful is None:
-            why.append("The grader found no statements to check.")
-        elif faithful < B_FAITHFUL:
-            why.append(f"Only {faithful:.0%} of what it says is in its sources.")
-            why += [f"Not in them: {s}" for s in grade.unsupported[:2]]
+        if backed is not None and backed < B_FAITHFUL:
+            why.append(f"Only {backed:.0%} of its factual claims are in its sources.")
+            why += [f"Not in them: {s}" for s in claims.unsupported[:2]]
         if not cites:
             why.append("It did not cite the document that holds the answer.")
         return {
             **row,
             "scores": {
-                "faithfulness": faithful,
+                "factual_claims": backed,
+                "faithfulness": strict.value,
                 "cites_right_document": cites,
                 "passages_retrieved": len(retrieved),
-                "unsupported": list(grade.unsupported),
+                "unsupported": list(claims.unsupported),
+                "unsupported_strict": list(strict.unsupported),
+                "no_factual_claims": backed is None,
             },
             "grading": {
-                "kind": "faithfulness",
+                "kind": "claims",
                 "question": case["question"],
                 "response": found["text"],
                 "contexts": contexts,
                 "threshold": B_FAITHFUL,
+                "first": backed,
             },
             "passed": passed,
             "why": " ".join(why),
@@ -638,7 +650,7 @@ class Runner:
             f"What a {fmt.name} must have, by the author's rules "
             f"for it (not facts about the subject): {rules}",
         ]
-        grade = await self.grader.faithfulness(question, plain, contexts)
+        grade = await self.grader.faithfulness(question, plain, contexts, kind="draft")
         faithful = grade.value
         invented = faithful is not None and faithful < C_FAITHFUL
         why = list(found)
@@ -667,11 +679,12 @@ class Runner:
                 "unsupported": list(grade.unsupported),
             },
             "grading": {
-                "kind": "faithfulness",
+                "kind": "draft",
                 "question": question,
                 "response": plain,
                 "contexts": contexts,
                 "threshold": C_FAITHFUL,
+                "first": faithful,
             },
             "passed": not found and not invented,
             "why": " ".join(why),
@@ -719,6 +732,8 @@ class Runner:
     # ── F: Suggestions ────────────────────────────────────────────────────────────────
 
     async def part_f(self) -> None:
+        if self.options.suggest_model:
+            workspace.set_model("suggest", self.options.suggest_model)
         model = workspace.task_model("suggest")
         with variants.suggest_prompt(self.options.suggest_prompt):
             for case in self.golden["F"]:  # one run at a time: Rudcon allows no more
@@ -831,11 +846,14 @@ class Runner:
             log = meter.CaseLog()
             try:
                 with meter.measuring(log):
-                    if grading["kind"] == "faithfulness":
+                    if grading["kind"] in ("claims", "draft"):
                         second = await self.second_grader.faithfulness(
-                            grading["question"], grading["response"], grading["contexts"]
+                            grading["question"],
+                            grading["response"],
+                            grading["contexts"],
+                            kind=grading["kind"],
                         )
-                        first = row["scores"].get("faithfulness")
+                        first = grading.get("first")
                         line = grading["threshold"]
                         agree = (
                             first is not None

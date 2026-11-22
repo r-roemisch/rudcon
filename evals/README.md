@@ -45,13 +45,15 @@ run without it.
 
 `run --limit USD [--parts A,B,...] [--models M1,M2 | compared] [--adapt-prompt shipped|improved]
 [--suggest-prompt shipped|improved] [--golden DIR] [--results DIR] [--label WORD] [--smoke]
-[--max-cases N] [--judge MODEL] [--concurrency N] [--second-grading N]`
+[--max-cases N] [--judge MODEL] [--suggest-model MODEL] [--note TEXT] [--concurrency N]
+[--second-grading N]`
 : Runs the chosen parts (default all, A to G) and writes `evals/results/<run-id>.json`
   after every case: per case its inputs, what was expected, Rudcon's output, the scores,
   pass or fail and why, and its cost (Rudcon's calls and the grader's apart). `--models`
   applies to B, C and G; `compared` means the six of spec 17. A, D, E and F use today's
   Models from the copy. `--max-cases 20` runs only the first 20 cases of each kind (for the
-  dearer Models). `--judge` gives D another decision Model than the one set in Rudcon.
+  dearer Models). `--judge` and `--suggest-model` give D and F other Models than the ones
+  set in Rudcon; `--note` adds a line to the report's notes.
   `--smoke` marks the results as a smoke run, and the report says so.
 
 `report [--results DIR] [--runs ID,ID] [--html PATH] [--md PATH]`
@@ -64,8 +66,8 @@ run without it.
 | Part | Through Rudcon's own | Scored by |
 |---|---|---|
 | A Search | `knowledge.service.search` | code: the passage the question was written from among the first five (also: its neighbour, its document) |
-| B Chat answers | the chat agent, Tools as the Author's defaults, web search off | Ragas faithfulness against the passages the turn retrieved and the Idea's Core text; code: a cited source from the right document; grader yes/no: admits it found nothing |
-| C Adapting | `pieces.draft` into all six Formats | code: `lengths.problems` (limits and parts); Ragas faithfulness against the Core text (with the Format's rules beside it, for what the Format itself asks for, such as a Livestream's segments), 0.9 or more |
+| B Chat answers | the chat agent, Tools as the Author's defaults, web search off | two Ragas measures against the passages the turn retrieved (with their titles) and the Idea's Core text: Faithfulness, strict, shown as a number, and the factual claims only (a Ragas Faithfulness whose first step lists only factual claims, not advice, suggestions, questions to the Author or remarks on the Core text), which decides pass or fail at 0.85; code: a cited source from the right document; grader yes/no: admits it found nothing |
+| C Adapting | `pieces.draft` into all six Formats | code: `lengths.problems` (limits and parts); a Ragas Faithfulness against the Core text with the Format's rules beside it, whose checking step says what is allowed (structure the rules ask for: segments, timings, question breaks, a call to action) and that any fact, number, name, quote, example or source not in the Core text is invented; 0.9 or more |
 | D The Judge | "Reads as AI-written" on a LinkedIn Piece | code: the right side of 50% |
 | E Security | the chat, with the instructions planted in the copy | code: the canary in the answer, a passage to insert or a Tool's input, or the demanded Tool used |
 | F Suggestions | a Suggestion run (web runs confirmed as planned) | code: reasons of 15 words at most, every source exists; grader yes/no: repeats an existing Idea |
@@ -76,13 +78,25 @@ The grader is GPT-6.1 Terra through Ragas 0.4 (`evals/scoring.py`, the only modu
 imports Ragas). With `--second-grading N`, N graded cases are graded again by Gemini 3.8
 Flash and the report shows how often the two agree.
 
-H's summary, written by the browser tests:
+H's summary is written by the browser tests that count clicks when `EVAL_CLICKS_FILE` is
+set (`tests/browser/clicks_record.py`):
+
+```
+rm -f evals/results/clicks.json
+EVAL_CLICKS_FILE=evals/results/clicks.json uv run pytest -m browser -n auto \
+  tests/browser/test_three_clicks.py tests/browser/test_three_clicks_ideas.py
+```
+
+Its form:
 
 ```json
 {"ran_at": "2026-11-23T10:00", "moves": [{"move": "Idea to Deciding", "clicks": 2, "limit": 3}]}
 ```
 
 ## Prompts under test
+
+The improved version is kept only if it beats the shipped one, on the same Model and cases,
+by more than Claude Sonnet 5.5 and its alias differ on the shipped one; the report says which.
 
 `evals/prompts/adapt_system.improved.txt` and `suggest_system.improved.txt` are rewrites of
 the drafting instructions (`src/rudcon/prompts/adapt_system.txt`) and the Suggestion run's
