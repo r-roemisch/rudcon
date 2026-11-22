@@ -1,0 +1,129 @@
+/* Calmer screens (docs/SPEC.md, section 4.9): one main thing per screen, the rest behind
+ * plainly named folds. Deciding, Inspiration, Ideas, the Start page and the Channel pages.
+ * The tokens are styles.css's. */
+
+/* ── A fold: its name, and one quiet line on how it stands ─────────────────────────── */
+
+.fold {
+  border-top: 1px solid var(--rule);
+}
+
+.fold:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.fold-summary {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 3.25rem;
+  padding: 0.85rem 0 0.7rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold-summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+
+.fold[open] > .fold-summary::before {
+  content: "▾";
+}
+
+.fold-summary:hover .fold-title {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.fold-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
+}
+
+.fold-title {
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+
+.fold-line {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.fold-body {
+  padding: 0.25rem 0 1.75rem 1.25rem;
+}
+
+/* ── Deciding ──────────────────────────────────────────────────────────────────────── */
+
+.deciding-work {
+  max-width: 46rem;
+}
+
+.deciding-facts {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.deciding-idea-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1vw + 1.15rem, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.deciding-note {
+  max-width: 38em;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-family: var(--writing);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.deciding-note-empty {
+  font-family: var(--font);
+  font-size: 0.9375rem;
+}
+
+.deciding-decision {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.75rem 0 2.75rem;
+}
+
+.deciding-decision > .notice {
+  margin: 0;
+}
+
+/* The Judge and Has it been done? sit in folds named after them: their own headings and
+   frames give way to the fold's. */
+.deciding-folds .judge-panel {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.deciding-folds .judge-panel > .judge-title {
+  display: none;
+}
+
+.deciding-folds .done-check {
+  padding-top: 0;
+  border-top: none;
+}
+
+.deciding-folds .stack .notice {
+  margin: 0;
+}

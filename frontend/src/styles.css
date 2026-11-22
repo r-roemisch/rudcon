@@ -3769,7 +3769,6 @@ code {
 .sharpen {
   display: grid;
   gap: 0.6rem;
-  margin-top: 1rem;
 }
 
 .sharpen .form-actions {
@@ -4010,60 +4009,9 @@ code {
   min-width: 0;
 }
 
-.deciding-idea-title {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-  font-weight: 750;
-  line-height: 1.2;
-}
-
-.deciding-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
-.deciding-idea .stack {
-  margin-top: 0.75rem;
-}
-
-.deciding-worth {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  padding: 1rem 1.1rem 1.2rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.75rem;
-  background: var(--well);
-}
-
-.deciding-worth-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-
-.deciding-worth .judge-panel {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.deciding-decision {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 2px solid var(--ink);
-}
-
-.deciding-decision .form-actions,
-.drop-form {
-  margin: 0;
-}
-
 .drop-form {
   display: grid;
+  margin: 0;
   gap: 0.4rem;
   max-width: 40rem;
 }
@@ -4110,13 +4058,6 @@ code {
   .deciding-picker select {
     width: 100%;
     min-width: 0;
-  }
-}
-
-@media (min-width: 90rem) {
-  .deciding-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
-    align-items: start;
   }
 }
 

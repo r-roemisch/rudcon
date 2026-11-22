@@ -104,10 +104,10 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 3. Deciding whether an Idea is worth writing
 
 1. On **Ideas**, click an Idea and press **Decide on this**. It opens on **Deciding**.
-2. If it is vague, press **Sharpen**, and **Use this** under the clearest variant.
-3. Under **The Judge**, tick the Criteria that matter and press **Judge**. Each Criterion gets one line: a level from 1 to 5, and **sure** or **unsure**. Click a line for its five written levels, a **Second opinion** with a reason, and **Your level** if you see it differently.
-4. Press **Has it been done?**, check the search and its cost, and press **Search**. Read how much is already out there and which angle seems missing. **Add to the Idea** beside a page lets the Judge use it for Timeliness.
-5. Decide. **Go: write the Core text** opens it in the Content Workshop; **Later** sends it back to Ideas; **Drop** discards it, and a line on why teaches the Suggestions what you don't want.
+2. If it is vague, open **Sharpen**, press **Sharpen**, and **Use this** under the clearest variant.
+3. Open **The Judge**, tick the Criteria that matter and press **Judge**. Each Criterion gets one line: a level from 1 to 5, and **sure** or **unsure**. Click a line for its five written levels, a **Second opinion** with a reason, and **Your level** if you see it differently.
+4. Open **Has it been done?**, press the button of the same name, check the search and its cost, and press **Search**. Read how much is already out there and which angle seems missing. **Add to the Idea** beside a page lets the Judge use it for Timeliness.
+5. Decide, with the three buttons under the Idea's title. **Go: write the Core text** opens it in the Content Workshop; **Later** sends it back to Ideas; **Drop** discards it, and a line on why teaches the Suggestions what you don't want.
 
 ### 4. Asking the Council and using its proposals
 
@@ -321,10 +321,12 @@ Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
 
 ### Working on an Idea
 
-- **The Idea:** its words, note, Subject and links, to change. **Save changes** appears once you change something.
-- **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+The opened Idea shows its title and note, and under them the three choices of *Your decision*. What helps you decide is folded below them, each fold with one line on how it stands: each Criterion's level from the last Verdict, or when the web was last searched. Click a fold to open it.
+
 - **The Judge** gives each Criterion you tick one line: its level and **sure** or **unsure**. Click a line for the rest (see *The Judge* below).
 - **Has it been done?** searches the web for what is already published on the Idea. It shows the search it plans, the Idea's title, and what it costs, usually a cent or two: change the words, add up to two more searches, then press **Search**, or **Not now**. A Model then writes two or three sentences on how much is already out there and which angle seems missing, and lists the pages it found. **Add to the Idea** beside a page puts it among the Idea's links, where the Judge can use it for Timeliness. **Check again** searches anew.
+- **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+- **Change the Idea:** its words, note, Subject and links. **Save changes** appears once you change something.
 
 ### Your decision
 

@@ -229,7 +229,9 @@ def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_worksho
     _button(page, "Decide on this").click()
     expect(page).to_have_url(f"{rudcon.base}/deciding/{number}")
     expect(page.locator(".deciding-pick")).to_have_count(3)
-    worth = page.locator(".deciding-worth")
+    worth = page.locator(".deciding-judge")
+    worth.locator(".fold-summary").click()  # the Judge is folded under the decision
+    expect(worth.locator(".fold-line")).to_have_text("Not judged yet")
     _button(page, "Judge", worth).click()
     rows = worth.locator(".verdict-row-compact")
     expect(rows.first).to_contain_text("Fit")
@@ -237,6 +239,7 @@ def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_worksho
     rows.first.locator("summary").click()
     expect(rows.first.get_by_role("button", name="Second opinion")).to_be_visible()
     expect(page.locator(".deciding-pick", has_text=SHADOW)).to_contain_text("judged")
+    expect(worth.locator(".fold-line")).to_contain_text("Fit")
 
     _button(page, "Go: write the Core text").click()
     expect(page).to_have_url(f"{rudcon.base}/workshop/{number}")
@@ -263,6 +266,7 @@ def test_later_sends_an_idea_back_and_drop_keeps_the_reason(page, rudcon):
 def test_has_it_been_done_asks_first_then_its_pages_can_join_the_idea(page, rudcon):
     number = rudcon.idea(EXTENSIONS)
     page.goto(f"/deciding/{number}")
+    page.locator(".deciding-done .fold-summary").click()
     check = page.locator(".done-check")
     _button(page, "Has it been done?", check).click()
     expect(check).to_contain_text("It costs about $")
@@ -271,6 +275,7 @@ def test_has_it_been_done_asks_first_then_its_pages_can_join_the_idea(page, rudc
     assert not [b for b in rudcon.models.asked if "plugins" in b]  # nothing searched yet
     _button(page, "Search", check).click()
     expect(check.locator(".done-check-summary")).to_have_text(DONE_SUMMARY)
+    expect(page.locator(".deciding-done .fold-line")).to_contain_text("1 page found")
     _button(page, "Add to the Idea", check).click()
     expect(check).to_contain_text("On the Idea")
     links = rudcon.api("GET", f"/api/ideas/{number}").json()["links"]
