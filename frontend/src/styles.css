@@ -3777,17 +3777,6 @@ code {
 
 /* ── Inspiration: Suggestions in rows, grouped by run ──────────────────────────────── */
 
-.inspiration-find {
-  display: grid;
-  gap: 0.6rem;
-  max-width: 60rem;
-  margin: 0 0 2rem;
-}
-
-.inspiration-find > .form-actions {
-  align-items: center;
-}
-
 .inspiration-settings > summary {
   width: fit-content;
   color: var(--muted);

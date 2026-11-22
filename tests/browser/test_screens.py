@@ -215,7 +215,8 @@ def test_inspiration_shows_rows_by_run_and_accepting_one_adds_it_to_ideas(page, 
     on_ideas = rudcon.api("GET", "/api/ideas?status=open&stage=new").json()["ideas"]
     assert title in [i["title"] for i in on_ideas]
 
-    # The older run's group is cleared unread, without counting as dismissed.
+    # The older run's group is folded, and cleared unread, without counting as dismissed.
+    page.locator(".inspiration-older .fold-summary").click()
     older = groups.nth(1)
     _button(page, "Clear these", older).click()
     _button(page, "Clear them", older).click()

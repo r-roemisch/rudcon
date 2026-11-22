@@ -95,11 +95,11 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 ### 2. Getting Suggestions, with and without web search
 
-1. Open **Inspiration** and press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses; change them under **Subject and Tools**.
+1. Open **Inspiration**, open **Find Suggestions** below the Suggestions waiting, and press the button of the same name. The fold's line says which Subject and Tools the run uses; change them under **Subject and Tools**.
 2. The Tools **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected.
-3. Each Suggestion is one row: its title, Subject and reason. Click a row for its note and the sources it rests on. **Accept** the ones you want; they go to **Ideas**. **Dismiss** the rest.
+3. Each Suggestion is one row: its title, Subject and reason. Click a row for its note and the sources it rests on. **Accept** the ones you want; they go to **Ideas**, and **Decide on this now** takes the last one straight to **Deciding**. **Dismiss** the rest.
 4. To include the web, tick **Web search** too. The run stops and shows the searches it plans and their cost: edit them and press **Search**, or **Skip searching**.
-5. **Keep** beside a web source adds that page to a Knowledge base. Suggestions from an earlier run that you never got to: **Clear these** above their group.
+5. **Keep** beside a web source adds that page to a Knowledge base. Suggestions from an earlier run that you never got to: open **Older Suggestions** and press **Clear these** above their group.
 
 ### 3. Deciding whether an Idea is worth writing
 
@@ -274,7 +274,7 @@ To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rud
 
 ### Finding Suggestions
 
-Press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses: the ones you chose last time, or the defaults from **Settings → Tools**. To change them, open **Subject and Tools**: choose one Subject or all of them, and tick the Tools.
+**Find Suggestions** is folded below the Suggestions; it is open by itself when none are waiting or a run is under way. Its line says which Subject and Tools the run uses: the ones you chose last time, or the defaults from **Settings → Tools**. Open it and press **Find Suggestions**. To change the Subject and Tools first, open **Subject and Tools**: choose one Subject or all of them, and tick the Tools.
 
 - With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
 - With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
@@ -284,12 +284,12 @@ A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; ea
 
 ### The Suggestions
 
-Each run's Suggestions are a group under the day they were found, the newest at the top. A Suggestion is one row: its title, its Subject and its reason in one line. Trends and new topics show up as reasons, not as lists of their own.
+The newest run's Suggestions are at the top of the screen, under the day they were found. Older runs wait folded under **Older Suggestions**, each run a group of its own. A Suggestion is one row: its title, its Subject and its reason in one line. Trends and new topics show up as reasons, not as lists of their own.
 
 - **Click a row** to read its note with the angle, what it rests on (your documents, your published Pieces, your Ideas, or web pages) and the thumbs. **Keep** beside a web source adds that page to a Subject's Knowledge base.
-- **Accept** makes it an Idea on **Ideas**, with its reason in the note and its web sources as links.
+- **Accept** makes it an Idea on **Ideas**, with its reason in the note and its web sources as links. **Decide on this now**, beside the notice that says so, moves that Idea on to **Deciding** and opens it there.
 - **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.
-- **Clear these**, above an older group, sets aside the Suggestions you never got to. They are not counted as dismissed, since you did not read them.
+- **Clear these**, above an older group under **Older Suggestions**, sets aside the Suggestions you never got to. They are not counted as dismissed, since you did not read them.
 
 ## Ideas
 

@@ -3,8 +3,11 @@ import { Link } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ConfirmButton } from "../components/ConfirmButton";
+import { DecideNow } from "../components/DecideNow";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Fold } from "../components/Fold";
 import { KeepSource } from "../components/KeepSource";
+import { More } from "../components/More";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { SearchConfirm } from "../components/SearchConfirm";
 import { Thumbs } from "../components/Thumbs";
@@ -22,14 +25,23 @@ import {
   setAsideRun,
   startRun,
   type Suggestion,
+  type SuggestionGroup,
   type SuggestionsPage,
 } from "../suggest";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
 
-// Inspiration (docs/SPEC.md, sections 4.2 and 6.2): Suggestions for new Ideas, one row each,
-// grouped by the run that found them, the newest on top. A row opens to show the note, what
-// it rests on and the thumbs; Accept adds it to Ideas. An older group can be cleared unread.
+// Inspiration (docs/SPEC.md, sections 4.2, 4.9 and 6.2): Suggestions for new Ideas, one row
+// each, grouped by the run that found them. Its one main thing is the newest run's
+// Suggestions. A row opens to show the note, what it rests on and the thumbs; Accept adds it
+// to Ideas, and Decide on this now takes that Idea on to Deciding. Folded below: the older
+// runs, each of which can be cleared unread, and Find Suggestions with its Subject and Tools,
+// open by itself when nothing waits or a run is under way.
+
+interface Accepted {
+  title: string;
+  ideaId: number;
+}
 
 function day(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
@@ -43,7 +55,7 @@ export function InspirationPage() {
   const [tools, setTools] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [accepted, setAccepted] = useState<string[]>([]);
+  const [accepted, setAccepted] = useState<Accepted[]>([]);
 
   useEffect(() => {
     readSuggestions().then(
@@ -91,71 +103,55 @@ export function InspirationPage() {
   const ticked = page ? page.tools.filter((t) => tools.has(t.key)).map((t) => t.name) : [];
   const chosenSubject = subject === "all" ? "All Subjects" : subjectList.find((s) => s.id === subject)?.name;
 
+  const [newest, ...older] = groups;
+  const olderCount = older.reduce((sum, group) => sum + group.suggestions.length, 0);
+  const lastAccepted = accepted.at(-1);
+  const earlier = accepted.slice(0, -1);
+  const runNeedsYou = state === "waiting" || state === "failed" || state === "interrupted";
+  const group = (item: SuggestionGroup, clearable: boolean) => (
+    <section key={item.runId ?? "none"} className="suggestion-group" aria-label={`Found ${day(item.at)}`}>
+      <div className="suggestion-group-head">
+        <h2 className="suggestion-group-title">
+          {day(item.at) || "Earlier"}
+          <span className="count">{item.suggestions.length}</span>
+        </h2>
+        {clearable && item.runId !== null ? (
+          <ConfirmButton
+            label="Clear these"
+            question={`Clear these ${item.suggestions.length} without deciding on them?`}
+            confirm="Clear them"
+            disabled={busy}
+            onConfirm={() => void run(() => setAsideRun(item.runId!))}
+          />
+        ) : null}
+      </div>
+      <ul className="suggestion-rows">
+        {item.suggestions.map((suggestion) => (
+          <SuggestionRow
+            key={suggestion.id}
+            item={suggestion}
+            subjects={subjectList}
+            onAccepted={(ideaId) => {
+              removeOne(suggestion.id);
+              setAccepted([...accepted, { title: suggestion.title, ideaId }]);
+            }}
+            onDismissed={() => removeOne(suggestion.id)}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
     <article>
       <ScreenTitle screen={INSPIRATION} />
       <p className="purpose">{INSPIRATION.purpose}</p>
 
-      {page ? (
-        <section className="inspiration-find" aria-label="Find Suggestions">
-          <div className="form-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy || state === "working" || state === "waiting"}
-              onClick={() => void run(() => startRun(subject === "all" ? [] : [subject], [...tools]))}
-            >
-              {looking ? "Looking for Suggestions…" : "Find Suggestions"}
-            </button>
-            <span className="hint">
-              {chosenSubject}; {ticked.length ? ticked.join(", ") : "no Tools"}.
-            </span>
-          </div>
-          <details className="inspiration-settings">
-            <summary>Subject and Tools</summary>
-            <div className="suggest-form">
-              <label className="inline-select">
-                <span>For</span>
-                <select
-                  value={subject}
-                  onChange={(event) => setSubject(event.target.value === "all" ? "all" : Number(event.target.value))}
-                >
-                  <option value="all">All Subjects</option>
-                  {subjectList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <fieldset className="chat-tools">
-                <legend className="visually-hidden">Tools the run may use</legend>
-                {page.tools.map((tool) => (
-                  <label key={tool.key} className="chip">
-                    <input type="checkbox" checked={tools.has(tool.key)} onChange={() => toggle(tool.key)} />
-                    <span>{tool.name}</span>
-                  </label>
-                ))}
-              </fieldset>
-              <p className="hint">
-                Web search, if ticked, shows its searches and their cost and waits for you. The ticks you start
-                with are set in <Link to="/settings#tools">Settings</Link>.
-              </p>
-            </div>
-          </details>
-          {page.run && page.run.trail.length && (state === "done" || state === "waiting") ? (
-            <details className="inspiration-settings">
-              <summary>How the last run searched</summary>
-              <ul className="chat-trail">
-                {page.run.trail.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </section>
+      {looking ? (
+        <p className="inspiration-looking" role="status">
+          Looking for Suggestions… They appear here in about half a minute.
+        </p>
       ) : null}
-
       {page?.run && state === "waiting" ? (
         <SearchConfirm
           lead="The run wants to search the web."
@@ -179,52 +175,104 @@ export function InspirationPage() {
         </div>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
-      {accepted.length ? (
-        <p className="notice notice-done" role="status">
-          Added to Ideas: {accepted.map((title) => `“${title}”`).join(", ")}. <Link to={IDEAS.path}>Go to Ideas</Link>
-        </p>
+      {lastAccepted ? (
+        <DecideNow key={lastAccepted.ideaId} ideaId={lastAccepted.ideaId}>
+          <p>
+            Added to Ideas: “{lastAccepted.title}”.
+            {earlier.length ? ` Before it: ${earlier.map((a) => `“${a.title}”`).join(", ")}.` : ""}{" "}
+            <Link to={IDEAS.path}>Go to Ideas</Link>
+          </p>
+        </DecideNow>
       ) : null}
 
       {page && !groups.length && state !== "working" ? (
-        <p className="empty">
-          No Suggestions waiting. Press Find Suggestions: a Model looks at what you published, how it did, your
-          Ideas and your Knowledge base, and proposes new Ideas.
-        </p>
+        <div className="empty inspiration-empty">
+          <p>No Suggestions waiting.</p>
+          <More>
+            Find Suggestions, below: a Model looks at what you published, how it did, your Ideas and your Knowledge
+            base, and proposes new Ideas.
+          </More>
+        </div>
       ) : null}
 
-      {groups.map((group, index) => (
-        <section key={group.runId ?? "none"} className="suggestion-group" aria-label={`Found ${day(group.at)}`}>
-          <div className="suggestion-group-head">
-            <h2 className="suggestion-group-title">
-              {day(group.at) || "Earlier"}
-              <span className="count">{group.suggestions.length}</span>
-            </h2>
-            {index > 0 && group.runId !== null ? (
-              <ConfirmButton
-                label="Clear these"
-                question={`Clear these ${group.suggestions.length} without deciding on them?`}
-                confirm="Clear them"
-                disabled={busy}
-                onConfirm={() => void run(() => setAsideRun(group.runId!))}
-              />
+      {newest ? group(newest, false) : null}
+
+      {page ? (
+        <div className="inspiration-folds">
+          {older.length ? (
+            <Fold
+              title="Older Suggestions"
+              line={
+                older.length === 1
+                  ? `${olderCount} found on ${day(older[0]?.at ?? null) || "an earlier day"}`
+                  : `${olderCount} from ${older.length} earlier runs`
+              }
+              className="inspiration-older"
+            >
+              {older.map((item) => group(item, true))}
+            </Fold>
+          ) : null}
+          <Fold
+            title="Find Suggestions"
+            line={`${chosenSubject}; ${ticked.length ? ticked.join(", ") : "no Tools"}`}
+            open={!groups.length || looking || runNeedsYou}
+            className="inspiration-find"
+          >
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button"
+                disabled={busy || state === "working" || state === "waiting"}
+                onClick={() => void run(() => startRun(subject === "all" ? [] : [subject], [...tools]))}
+              >
+                {looking ? "Looking for Suggestions…" : "Find Suggestions"}
+              </button>
+            </div>
+            <details className="inspiration-settings">
+              <summary>Subject and Tools</summary>
+              <div className="suggest-form">
+                <label className="inline-select">
+                  <span>For</span>
+                  <select
+                    value={subject}
+                    onChange={(event) => setSubject(event.target.value === "all" ? "all" : Number(event.target.value))}
+                  >
+                    <option value="all">All Subjects</option>
+                    {subjectList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset className="chat-tools">
+                  <legend className="visually-hidden">Tools the run may use</legend>
+                  {page.tools.map((tool) => (
+                    <label key={tool.key} className="chip">
+                      <input type="checkbox" checked={tools.has(tool.key)} onChange={() => toggle(tool.key)} />
+                      <span>{tool.name}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <p className="hint">
+                  Web search, if ticked, shows its searches and their cost and waits for you. The ticks you start
+                  with are set in <Link to="/settings#tools">Settings</Link>.
+                </p>
+              </div>
+            </details>
+            {page.run && page.run.trail.length && (state === "done" || state === "waiting") ? (
+              <details className="inspiration-settings">
+                <summary>How the last run searched</summary>
+                <ul className="chat-trail">
+                  {page.run.trail.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
-          </div>
-          <ul className="suggestion-rows">
-            {group.suggestions.map((item) => (
-              <SuggestionRow
-                key={item.id}
-                item={item}
-                subjects={subjectList}
-                onAccepted={() => {
-                  removeOne(item.id);
-                  setAccepted([...accepted, item.title]);
-                }}
-                onDismissed={() => removeOne(item.id)}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+          </Fold>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -273,18 +321,17 @@ function SuggestionRow({
 }: {
   item: Suggestion;
   subjects: Subject[];
-  onAccepted: () => void;
+  onAccepted: (ideaId: number) => void;
   onDismissed: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const act = async (work: () => Promise<unknown>, after: () => void) => {
+  const act = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
       await work();
-      after();
     } catch (caught) {
       setError(asApiError(caught));
       setBusy(false);
@@ -299,10 +346,23 @@ function SuggestionRow({
       </button>
       <span className="suggestion-row-subject">{subject?.name ?? ""}</span>
       <span className="suggestion-row-actions">
-        <button type="button" className="button button-small" disabled={busy} onClick={() => void act(() => acceptSuggestion(item.id), onAccepted)}>
+        <button
+          type="button"
+          className="button button-small button-quiet"
+          disabled={busy}
+          onClick={() => void act(async () => onAccepted((await acceptSuggestion(item.id)).idea_id))}
+        >
           Accept
         </button>
-        <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void act(() => dismissSuggestion(item.id), onDismissed)}>
+        <button
+          type="button"
+          className="link-button"
+          disabled={busy}
+          onClick={() => void act(async () => {
+            await dismissSuggestion(item.id);
+            onDismissed();
+          })}
+        >
           Dismiss
         </button>
       </span>

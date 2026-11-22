@@ -67,6 +67,32 @@ def test_the_counter_counts_every_click_and_no_typing(page, clicks):
     assert clicks.count == 2
 
 
+def test_a_suggestion_becomes_an_idea_in_three_clicks_from_inspiration(page, rudcon, clicks):
+    page.goto("/")
+    clicks.start()
+    _sidebar(page, "Inspiration").click()
+    row = page.locator(".suggestion-row").first
+    title = row.locator(".suggestion-row-title").inner_text()
+    row.get_by_role("button", name="Accept", exact=True).click()
+    expect(page.locator(".decide-now")).to_contain_text("Added to Ideas")
+    on_ideas = rudcon.api("GET", "/api/ideas?status=open&stage=new").json()["ideas"]
+    assert title in [idea["title"] for idea in on_ideas]
+    clicks.at_most(3)
+
+
+def test_a_suggestion_just_accepted_is_opened_on_deciding_in_three_clicks(page, rudcon, clicks):
+    page.goto("/")
+    clicks.start()
+    _sidebar(page, "Inspiration").click()
+    row = page.locator(".suggestion-row").first
+    title = row.locator(".suggestion-row-title").inner_text()
+    row.get_by_role("button", name="Accept", exact=True).click()
+    page.get_by_role("button", name="Decide on this now", exact=True).click()
+    number = rudcon.idea(title)
+    _opened_on_deciding(page, rudcon, number, title)
+    clicks.at_most(3)
+
+
 def test_an_idea_is_opened_on_deciding_from_ideas_in_three_clicks(page, rudcon, clicks):
     number = rudcon.idea(SHADOW)
     title = rudcon.api("GET", f"/api/ideas/{number}").json()["title"]
