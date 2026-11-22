@@ -1217,18 +1217,6 @@ mark {
   margin-top: 0.45rem;
 }
 
-.idea-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  margin-bottom: 1rem;
-}
-
-.idea-filters .segmented {
-  margin: 0;
-}
-
 .segmented .tab-count {
   display: inline-block;
   margin-left: 0.4rem;
@@ -1505,34 +1493,6 @@ mark {
   .piece-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* The Adaptation rules, folded at the bottom of a Channel's page. */
-.rules-fold > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.9rem;
-  cursor: pointer;
-}
-
-.rules-fold > summary .section-title {
-  margin: 0;
-}
-
-/* The flex summary loses the browser's own arrow: draw it, turned down when open. */
-.rules-fold > summary::before {
-  content: "▸";
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-
-.rules-fold[open] > summary::before {
-  content: "▾";
-}
-
-.rules-fold[open] > summary {
-  margin-bottom: 1.25rem;
 }
 
 /* An explanation's rest, behind More. */
@@ -2540,56 +2500,6 @@ code {
   font-weight: 600;
 }
 
-.waiting {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem;
-  max-width: 64rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.waiting li {
-  display: grid;
-  align-content: start;
-  gap: 0.15rem;
-  padding: 0.8rem 0.95rem 0.85rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.6rem;
-}
-
-.waiting li[data-empty] {
-  color: var(--muted);
-  border-style: dashed;
-}
-
-.waiting-number {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.waiting-label {
-  font-weight: 600;
-}
-
-.waiting-where,
-.waiting-split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.75rem;
-  margin-top: 0.25rem;
-  font-size: 0.9375rem;
-}
-
-.waiting-split a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
 .best {
   display: grid;
   gap: 0;
@@ -3410,7 +3320,6 @@ code {
 .sharpen {
   display: grid;
   gap: 0.6rem;
-  margin-top: 1rem;
 }
 
 .sharpen .form-actions {
@@ -3418,17 +3327,6 @@ code {
 }
 
 /* ── Inspiration: Suggestions in rows, grouped by run ──────────────────────────────── */
-
-.inspiration-find {
-  display: grid;
-  gap: 0.6rem;
-  max-width: 60rem;
-  margin: 0 0 2rem;
-}
-
-.inspiration-find > .form-actions {
-  align-items: center;
-}
 
 .inspiration-settings > summary {
   width: fit-content;
@@ -3651,60 +3549,9 @@ code {
   min-width: 0;
 }
 
-.deciding-idea-title {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-  font-weight: 750;
-  line-height: 1.2;
-}
-
-.deciding-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
-.deciding-idea .stack {
-  margin-top: 0.75rem;
-}
-
-.deciding-worth {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  padding: 1rem 1.1rem 1.2rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.75rem;
-  background: var(--well);
-}
-
-.deciding-worth-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-
-.deciding-worth .judge-panel {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.deciding-decision {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 2px solid var(--ink);
-}
-
-.deciding-decision .form-actions,
-.drop-form {
-  margin: 0;
-}
-
 .drop-form {
   display: grid;
+  margin: 0;
   gap: 0.4rem;
   max-width: 40rem;
 }
@@ -3715,13 +3562,6 @@ code {
 
 .drop-form .hint {
   font-weight: 400;
-}
-
-.close-idea {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
 }
 
 @media (min-width: 64rem) {
@@ -3751,13 +3591,6 @@ code {
   .deciding-picker select {
     width: 100%;
     min-width: 0;
-  }
-}
-
-@media (min-width: 90rem) {
-  .deciding-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
-    align-items: start;
   }
 }
 

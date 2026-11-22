@@ -99,9 +99,3 @@ export const changeIdea = (
 ) => api<Idea>(`/api/ideas/${id}`, { method: "PATCH", body: change });
 
 export const deleteIdea = (id: number) => api<void>(`/api/ideas/${id}`, { method: "DELETE" });
-
-export const STATUS_LABELS: Record<IdeaStatus, string> = {
-  open: "Open",
-  closed: "Closed",
-  discarded: "Discarded",
-};

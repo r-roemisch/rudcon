@@ -236,12 +236,28 @@ def test_inspiration_shows_rows_by_run_and_accepting_one_adds_it_to_ideas(page, 
     on_ideas = rudcon.api("GET", "/api/ideas?status=open&stage=new").json()["ideas"]
     assert title in [i["title"] for i in on_ideas]
 
-    # The older run's group is cleared unread, without counting as dismissed.
+    # The older run's group is folded, and cleared unread, without counting as dismissed.
+    page.locator(".inspiration-older .fold-summary").click()
     older = groups.nth(1)
     _button(page, "Clear these", older).click()
     _button(page, "Clear them", older).click()
     expect(groups).to_have_count(1)
     assert rudcon.api("GET", "/api/lessons").json()["since_review"]["suggestion"] == 1
+
+
+def test_closed_and_discarded_ideas_are_folded_below_and_a_discarded_one_comes_back(page, rudcon):
+    discarded = rudcon.api("GET", "/api/ideas?status=discarded").json()["ideas"][0]
+    page.goto("/ideas")
+    folded = page.locator(".ideas-discarded")
+    expect(folded.locator(".fold-line")).to_contain_text("1 Idea")
+    expect(page.locator(".idea-head", has_text=discarded["title"])).to_have_count(0)  # not loaded
+    folded.locator(".fold-summary").click()
+    folded.locator(".idea-head", has_text=discarded["title"]).click()
+    _button(page, "Restore", folded).click()
+    expect(page.locator(".ideas-open .idea-head", has_text=discarded["title"])).to_be_visible()
+    expect(folded.locator(".fold-line")).to_contain_text("0 Ideas")
+    page.locator(".ideas-closed .fold-summary").click()
+    expect(page.locator(".ideas-closed .idea")).to_have_count(1)
 
 
 def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_workshop(page, rudcon):
@@ -250,7 +266,9 @@ def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_worksho
     _button(page, "Decide on this").click()
     expect(page).to_have_url(f"{rudcon.base}/deciding/{number}")
     expect(page.locator(".deciding-pick")).to_have_count(3)
-    worth = page.locator(".deciding-worth")
+    worth = page.locator(".deciding-judge")
+    worth.locator(".fold-summary").click()  # the Judge is folded under the decision
+    expect(worth.locator(".fold-line")).to_have_text("Not judged yet")
     _button(page, "Judge", worth).click()
     rows = worth.locator(".verdict-row-compact")
     expect(rows.first).to_contain_text("Fit")
@@ -258,6 +276,7 @@ def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_worksho
     rows.first.locator("summary").click()
     expect(rows.first.get_by_role("button", name="Second opinion")).to_be_visible()
     expect(page.locator(".deciding-pick", has_text=SHADOW)).to_contain_text("judged")
+    expect(worth.locator(".fold-line")).to_contain_text("Fit")
 
     _button(page, "Go: write the Core text").click()
     expect(page).to_have_url(f"{rudcon.base}/workshop/{number}")
@@ -284,6 +303,7 @@ def test_later_sends_an_idea_back_and_drop_keeps_the_reason(page, rudcon):
 def test_has_it_been_done_asks_first_then_its_pages_can_join_the_idea(page, rudcon):
     number = rudcon.idea(EXTENSIONS)
     page.goto(f"/deciding/{number}")
+    page.locator(".deciding-done .fold-summary").click()
     check = page.locator(".done-check")
     _button(page, "Has it been done?", check).click()
     expect(check).to_contain_text("It costs about $")
@@ -292,6 +312,7 @@ def test_has_it_been_done_asks_first_then_its_pages_can_join_the_idea(page, rudc
     assert not [b for b in rudcon.models.asked if "plugins" in b]  # nothing searched yet
     _button(page, "Search", check).click()
     expect(check.locator(".done-check-summary")).to_have_text(DONE_SUMMARY)
+    expect(page.locator(".deciding-done .fold-line")).to_contain_text("1 page found")
     _button(page, "Add to the Idea", check).click()
     expect(check).to_contain_text("On the Idea")
     links = rudcon.api("GET", f"/api/ideas/{number}").json()["links"]
@@ -349,8 +370,18 @@ def test_the_start_page_can_be_tried_again(page):
     expect(again).to_be_visible()
     page.evaluate("() => { window.down = false; }")
     again.click()
-    expect(page.locator("#channels-heading")).to_be_visible()
+    expect(page.locator("#waiting-heading")).to_be_visible()
     expect(page.locator(".notice-error")).to_have_count(0)
+
+
+def test_the_start_page_continues_with_what_waits_longest_and_folds_the_rest(page, rudcon):
+    page.goto("/")
+    expect(page.locator(".waiting-line")).to_contain_text("3 Pieces to approve")
+    expect(page.locator(".tile").first).not_to_be_visible()  # Your Channels is folded
+    page.locator(".start-channels .fold-summary").click()
+    expect(page.locator(".tile")).to_have_count(4)
+    page.get_by_role("link", name="Continue", exact=True).click()
+    expect(page).to_have_url(f"{rudcon.base}/workshop/{rudcon.idea('What your AI vendor')}")
 
 
 def test_removing_a_council_round_asks_first(page, rudcon):
@@ -428,6 +459,20 @@ def test_below_the_wide_layout_an_answer_does_not_move_the_page(page, rudcon):
 
 
 # ── Fixes A3 and A4: long jobs, seen from other screens ──────────────────────────────
+
+
+def test_a_channel_page_folds_its_connection_numbers_and_rules_below_its_pieces(page):
+    page.goto("/channels/x")
+    expect(page.locator(".piece-row")).to_have_count(2)  # in work, and waiting for Hand-off
+    expect(page.locator(".channel-connection .fold-line")).to_contain_text("Demo mode")
+    expect(page.locator(".channel-statistics .fold-line")).to_contain_text("860 followers")
+    expect(page.locator(".stat-row")).to_have_count(0)  # loaded once its fold is opened
+    page.locator(".channel-statistics .fold-summary").click()
+    expect(page.locator(".stat-row")).to_be_visible()
+    page.locator(".channel-published .fold-summary").click()
+    expect(page.locator(".piece-numbers tbody tr")).to_have_count(2)
+    page.locator(".channel-rules .fold-summary").click()
+    expect(_button(page, "Save the rules").first).to_be_visible()
 
 
 def test_a_draft_asked_for_elsewhere_shows_on_the_channel_and_piece_pages_and_arrives(page, rudcon):

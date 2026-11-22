@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { safeHref } from "../knowledge";
 import type { ChannelKey } from "../screens";
 import {
   disconnectYoutube,
+  NO_CONNECTION,
   numbersLine,
-  readStatistics,
+  type PublishedRow,
   refreshConnection,
   type Statistics,
   trend,
@@ -15,13 +16,13 @@ import {
   xOn,
   youtubeSignIn,
 } from "../stats";
-import { useLoad } from "../useLoad";
 import { DailyChart, shortDay } from "./DailyChart";
 import { ErrorNotice } from "./ErrorNotice";
 import { More } from "./More";
 
-// The first two blocks of a Channel page (docs/SPEC.md, section 4.4): its Connection, and
-// its numbers with the numbers of each published Piece.
+// What a Channel page folds below its Pieces (docs/SPEC.md, sections 4.4 and 4.9): its
+// Connection, its Statistics, and the numbers of each published Piece. Each goes into a fold
+// of its own; the page loads this file only once one of them is first opened.
 
 function when(iso: string | null): string {
   return iso
@@ -29,66 +30,12 @@ function when(iso: string | null): string {
     : "";
 }
 
-// One line, and the rest behind More.
-const NO_CONNECTION: Partial<Record<ChannelKey, [string, string]>> = {
-  website: [
-    "No Connection yet, so no numbers.",
-    "The Website gets a Connection once the site is live and has an analytics tool.",
-  ],
-  linkedin: [
-    "No Connection, so no numbers.",
-    "LinkedIn gives no statistics to a personal account. Your LinkedIn posts still go through Rudcon and the Archive.",
-  ],
-};
-
-export function ChannelStats({ channel }: { channel: ChannelKey }) {
-  const stats = useLoad(() => readStatistics(channel), [channel]);
-  const [params, setParams] = useSearchParams();
-  const returned = params.get("connection");
-
-  // Coming back from Google's sign-in: say how it went once, then tidy the address.
-  useEffect(() => {
-    if (returned) {
-      const timer = window.setTimeout(() => setParams({}, { replace: true }), 8000);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [returned, setParams]);
-
-  if (stats.state.status === "loading") {
-    return null;
-  }
-  if (stats.state.status === "failed") {
-    return <ErrorNotice error={stats.state.error} onRetry={stats.reload} />;
-  }
-  const data = stats.state.data;
-  if (data.connection.kind === "none") {
-    return (
-      <section className="section" aria-labelledby="connection-heading">
-        <h2 id="connection-heading" className="section-title">
-          Connection
-        </h2>
-        <p className="quiet-note">{NO_CONNECTION[channel]?.[0]}</p>
-        <More>
-          <p className="hint">{NO_CONNECTION[channel]?.[1]}</p>
-        </More>
-      </section>
-    );
-  }
-  return (
-    <>
-      {returned === "done" ? (
-        <div className="notice notice-done" role="status">
-          <p>YouTube is connected. Rudcon read its numbers just now and refreshes them once a day.</p>
-        </div>
-      ) : null}
-      <ConnectionBlock channel={channel} data={data} onChanged={stats.reload} />
-      {data.numbers ? <NumbersBlock channel={channel} data={data} /> : null}
-    </>
-  );
+// Its first sentence is the fold's line; the fold holds the rest.
+export function NoConnection({ channel }: { channel: ChannelKey }) {
+  return <p className="no-connection">{NO_CONNECTION[channel]?.[1]}</p>;
 }
 
-function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; data: Statistics; onChanged: () => void }) {
+export function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; data: Statistics; onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const { connection } = data;
@@ -115,15 +62,12 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
 
   if (connection.demo) {
     return (
-      <section className="section connection-block" aria-labelledby="connection-heading">
-        <h2 id="connection-heading" className="section-title">
-          Connection
-        </h2>
+      <div className="connection-block">
         <p>
-          Demo mode: the numbers below are samples. Nothing is read from {channel === "x" ? "X" : "YouTube"} while
-          Demo mode is on.
+          Demo mode: the numbers are samples. Nothing is read from {channel === "x" ? "X" : "YouTube"} while Demo mode
+          is on.
         </p>
-      </section>
+      </div>
     );
   }
 
@@ -166,16 +110,13 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
   }
 
   return (
-    <section className="section connection-block" aria-labelledby="connection-heading">
-      <h2 id="connection-heading" className="section-title">
-        Connection
-      </h2>
+    <div className="connection-block">
       {state}
       {connection.last_error ? (
         <div className="notice notice-warn" role="alert">
           <p>
             {connection.last_error}
-            {data.numbers && connection.on ? ` The numbers below are from ${when(data.numbers.taken_at)}.` : ""}
+            {data.numbers && connection.on ? ` The numbers shown are from ${when(data.numbers.taken_at)}.` : ""}
           </p>
         </div>
       ) : null}
@@ -227,11 +168,11 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
         </>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
-    </section>
+    </div>
   );
 }
 
-function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics }) {
+export function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics }) {
   const numbers = data.numbers!;
   const split = numbers.details.split;
   const audienceName = channel === "youtube" ? "Subscribers" : "Followers";
@@ -240,10 +181,7 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
   const chartTitle = channel === "youtube" ? "Views per day" : "Impressions by the day a post went out";
   const change = numbers.audience_change;
   return (
-    <section className="section" aria-labelledby="numbers-heading">
-      <h2 id="numbers-heading" className="section-title">
-        Statistics
-      </h2>
+    <div className="numbers-block">
       <div className="stat-row">
         <div className="stat">
           <p className="stat-name">{audienceName}</p>
@@ -316,9 +254,14 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
           </More>
         </>
       )}
+    </div>
+  );
+}
 
-      <h3 className="chart-title">Your published Pieces</h3>
-      {data.pieces.length === 0 ? (
+export function PublishedPieces({ channel, pieces }: { channel: ChannelKey; pieces: PublishedRow[] }) {
+  return (
+    <>
+      {pieces.length === 0 ? (
         <p className="empty">Nothing published here yet.</p>
       ) : (
         <table className="data-table piece-numbers">
@@ -330,7 +273,7 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
             </tr>
           </thead>
           <tbody>
-            {data.pieces.map((row) => {
+            {pieces.map((row) => {
               const href = safeHref(row.url);
               return (
                 <tr key={row.id}>
@@ -351,6 +294,6 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
           </tbody>
         </table>
       )}
-    </section>
+    </>
   );
 }

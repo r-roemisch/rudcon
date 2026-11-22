@@ -1,8 +1,10 @@
-import { type FormEvent, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
+import { DecideNow } from "../components/DecideNow";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Fold } from "../components/Fold";
 import { IdeaFields, useIdeaEdits } from "../components/IdeaFields";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { ScreenTitle } from "../components/ScreenTitle";
@@ -13,7 +15,6 @@ import {
   deleteIdea,
   type Idea,
   listIdeas,
-  STATUS_LABELS,
   type IdeaStatus,
 } from "../ideas";
 import { addedOn, listSubjects, type Subject } from "../knowledge";
@@ -21,9 +22,11 @@ import { DECIDING, IDEAS, INSPIRATION } from "../screens";
 import { mayDropUnsaved } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 
-// Ideas (docs/SPEC.md, section 4.2): capture one in a line; one line per Idea, opened in
-// place for quick changes; **Decide on this** moves it to Deciding. Suggestions are on
-// Inspiration, the Judge and Sharpen on Deciding.
+// Ideas (docs/SPEC.md, sections 4.2 and 4.9): capture one in a line, then Decide on this now
+// takes it on to Deciding. Its one main thing is the open Ideas waiting here, one line each,
+// opened in place for quick changes; **Decide on this** moves one to Deciding. The closed and
+// the discarded Ideas are folded below. Suggestions are on Inspiration, the Judge and Sharpen
+// on Deciding.
 
 const SUBJECT_KEY = "rudcon-capture-subject";
 
@@ -50,48 +53,31 @@ function remember(subjectId: number | null) {
 
 export function IdeasPage() {
   const subjects = useLoad(listSubjects, []);
-  const [status, setStatus] = useState<IdeaStatus>("open");
   const [filter, setFilter] = useState<number | null>(null);
+  // Bumped when an Idea moves, so the folded lists load again too.
+  const [moved, setMoved] = useState(0);
   // The open Ideas here are those not yet being decided on and without a Core text.
-  const ideas = useLoad(() => listIdeas(status, filter, status === "open" ? "new" : null), [status, filter]);
+  const ideas = useLoad(() => listIdeas("open", filter, "new"), [filter]);
   const subjectList = subjects.state.status === "ready" ? subjects.state.data : [];
   const counts = ideas.state.status === "ready" ? ideas.state.data.counts : null;
+  const changed = () => {
+    ideas.reload();
+    setMoved((n) => n + 1);
+  };
+  const many = (n: number) => (n === 1 ? "1 Idea" : `${n} Ideas`);
 
   return (
     <article>
       <ScreenTitle screen={IDEAS} />
       <p className="purpose">{IDEAS.purpose}</p>
 
-      <Capture
-        subjects={subjectList}
-        onCaptured={() => {
-          setStatus("open");
-          ideas.reload();
-        }}
-      />
+      <Capture subjects={subjectList} onCaptured={ideas.reload} />
 
-      <section className="section" aria-labelledby="ideas-heading">
-        <h2 id="ideas-heading" className="visually-hidden">
-          Your Ideas
-        </h2>
-        <div className="idea-filters">
-          <fieldset className="segmented">
-            <legend className="visually-hidden">Which Ideas to show</legend>
-            {(["open", "closed", "discarded"] as const).map((value) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="idea-status"
-                  checked={status === value}
-                  onChange={() => setStatus(value)}
-                />
-                <span>
-                  {STATUS_LABELS[value]}
-                  {counts ? <span className="tab-count">{value === "open" ? counts.new : counts[value]}</span> : null}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+      <section className="section ideas-open" aria-labelledby="ideas-heading">
+        <div className="ideas-head">
+          <h2 id="ideas-heading" className="ideas-title">
+            Open Ideas {counts ? <span className="count">{counts.new}</span> : null}
+          </h2>
           {subjectList.length > 0 ? (
             <label className="inline-select">
               <span>Subject</span>
@@ -108,7 +94,7 @@ export function IdeasPage() {
               </select>
             </label>
           ) : null}
-          {status === "open" && counts && counts.deciding > 0 ? (
+          {counts && counts.deciding > 0 ? (
             <Link className="hint" to={DECIDING.path}>
               {counts.deciding} on Deciding
             </Link>
@@ -120,14 +106,77 @@ export function IdeasPage() {
         {ideas.state.status === "ready" ? (
           <IdeaList
             ideas={ideas.state.data.ideas}
-            status={status}
+            status="open"
             filtered={filter !== null}
             subjects={subjectList}
-            onChanged={ideas.reload}
+            onChanged={changed}
           />
         ) : null}
       </section>
+
+      <div className="ideas-folds">
+        <Fold
+          title="Closed Ideas"
+          line={counts ? `${many(counts.closed)}, closed in the Content Workshop` : ""}
+          className="ideas-closed"
+          lazy
+        >
+          <FoldedIdeas status="closed" filter={filter} moved={moved} subjects={subjectList} onChanged={changed} />
+        </Fold>
+        <Fold
+          title="Discarded Ideas"
+          line={counts ? `${many(counts.discarded)}, discarded here or dropped on Deciding` : ""}
+          className="ideas-discarded"
+          lazy
+        >
+          <FoldedIdeas status="discarded" filter={filter} moved={moved} subjects={subjectList} onChanged={changed} />
+        </Fold>
+      </div>
     </article>
+  );
+}
+
+// The closed or the discarded Ideas, loaded once their fold is first opened.
+function FoldedIdeas({
+  status,
+  filter,
+  moved,
+  subjects,
+  onChanged,
+}: {
+  status: "closed" | "discarded";
+  filter: number | null;
+  moved: number;
+  subjects: Subject[];
+  onChanged: () => void;
+}) {
+  const ideas = useLoad(() => listIdeas(status, filter), [status, filter]);
+  // An Idea moved: load again, keeping the list on screen if that fails (useLoad).
+  const seen = useRef(moved);
+  const { reload } = ideas;
+  useEffect(() => {
+    if (seen.current !== moved) {
+      seen.current = moved;
+      reload();
+    }
+  }, [moved, reload]);
+  if (ideas.state.status === "failed") {
+    return <ErrorNotice error={ideas.state.error} onRetry={ideas.reload} />;
+  }
+  if (ideas.state.status !== "ready") {
+    return <p className="quiet">Loading…</p>;
+  }
+  return (
+    <>
+      <ReloadFailed error={ideas.state.reloadError} onRetry={ideas.reload} />
+      <IdeaList
+        ideas={ideas.state.data.ideas}
+        status={status}
+        filtered={filter !== null}
+        subjects={subjects}
+        onChanged={onChanged}
+      />
+    </>
   );
 }
 
@@ -138,7 +187,7 @@ function Capture({ subjects, onCaptured }: { subjects: Subject[]; onCaptured: ()
   const [subjectId, setSubjectId] = useState<number | null>(rememberedSubject);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [captured, setCaptured] = useState("");
+  const [captured, setCaptured] = useState<{ id: number; title: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // A remembered Subject that has since been removed counts as none.
   const chosen = subjects.some((subject) => subject.id === subjectId) ? subjectId : null;
@@ -153,7 +202,7 @@ function Capture({ subjects, onCaptured }: { subjects: Subject[]; onCaptured: ()
     try {
       const idea = await captureIdea(text, chosen);
       setText("");
-      setCaptured(idea.title);
+      setCaptured({ id: idea.id, title: idea.title });
       onCaptured();
     } catch (caught) {
       setError(asApiError(caught));
@@ -179,7 +228,7 @@ function Capture({ subjects, onCaptured }: { subjects: Subject[]; onCaptured: ()
           placeholder="Capture an Idea"
           onChange={(event) => {
             setText(event.target.value);
-            setCaptured("");
+            setCaptured(null);
           }}
         />
         {subjects.length > 0 ? (
@@ -204,11 +253,13 @@ function Capture({ subjects, onCaptured }: { subjects: Subject[]; onCaptured: ()
           Capture
         </button>
       </div>
-      <p className="hint" aria-live="polite">
-        {captured
-          ? `Captured “${captured}”.`
-          : "Press Enter to capture. A web address in the line is kept as a link."}
-      </p>
+      {captured ? (
+        <DecideNow key={captured.id} ideaId={captured.id}>
+          <p>Captured “{captured.title}”. It waits under Open Ideas.</p>
+        </DecideNow>
+      ) : (
+        <p className="hint">Press Enter to capture. A web address in the line is kept as a link.</p>
+      )}
       {error ? <ErrorNotice error={error} /> : null}
     </form>
   );
@@ -243,7 +294,12 @@ function IdeaList({
   subjects: Subject[];
   onChanged: () => void;
 }) {
-  const [openId, setOpenId] = useState<number | null>(null);
+  // An address ending in #idea-12, as the start page's Continue gives, opens that Idea.
+  const { hash } = useLocation();
+  const [openId, setOpenId] = useState<number | null>(() => {
+    const asked = /^#idea-(\d+)$/.exec(hash);
+    return asked ? Number(asked[1]) : null;
+  });
   if (ideas.length === 0) {
     if (filtered) return <p className="empty">No Ideas here for this Subject.</p>;
     return status === "open" ? <EmptyOpen /> : <p className="empty">{EMPTY[status]}</p>;

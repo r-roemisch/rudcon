@@ -26,6 +26,10 @@ rudcon = "rudcon.cli:run"
 tracing = [
     "langfuse>=5.2,<6",
 ]
+# The Evaluation (docs/SPEC.md, section 17; evals/README.md): Ragas reads for meaning.
+eval = [
+    "ragas>=0.4.4,<0.5",
+]
 
 [dependency-groups]
 dev = [
@@ -65,6 +69,8 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 # Demo mode's sample texts: one paragraph per line, as the Author's Core texts are written.
 "src/rudcon/demo.py" = ["E501"]
+# The Evaluation's tables of made-up practices and planted instructions: one entry per line.
+"evals/golden.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["rudcon", "tests"]
+known-first-party = ["rudcon", "tests", "evals"]

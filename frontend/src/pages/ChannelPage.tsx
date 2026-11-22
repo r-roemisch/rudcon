@@ -1,25 +1,49 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
-import { ChannelStats } from "../components/ChannelStats";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Fold } from "../components/Fold";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { changeRules, type Format, limitLabel, type Piece, piecePath, readChannel, resetRules } from "../pieces";
 import type { Screen } from "../screens";
+import { connectionLine, numbersSummary, readStatistics } from "../stats";
 import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
 
-// A Channel's page (docs/SPEC.md, section 4.4): an overview. One line per Piece in work
-// or waiting for Hand-off, each opening the Piece's own page; then the Connection and
-// numbers; then the Adaptation rules, folded.
+// A Channel's page (docs/SPEC.md, sections 4.4 and 4.9): an overview. Its one main thing is
+// the Pieces in work and waiting for Hand-off, one line each, opening the Piece's own page.
+// Folded below, each fold saying how it stands: the Connection, the Statistics, the published
+// Pieces and the Adaptation rules. What the first three show is loaded once one is opened.
+
+const parts = () => import("../components/ChannelStats");
+const NoConnection = lazy(() => parts().then((module) => ({ default: module.NoConnection })));
+const ConnectionBlock = lazy(() => parts().then((module) => ({ default: module.ConnectionBlock })));
+const NumbersBlock = lazy(() => parts().then((module) => ({ default: module.NumbersBlock })));
+const PublishedPieces = lazy(() => parts().then((module) => ({ default: module.PublishedPieces })));
+
+function Later({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<p className="quiet">Loading…</p>}>{children}</Suspense>;
+}
 
 export function ChannelPage({ screen }: { screen: Screen }) {
   const key = screen.channel!;
   const page = useLoad(() => readChannel(key), [key]);
+  const stats = useLoad(() => readStatistics(key), [key]);
+  const [params, setParams] = useSearchParams();
+  const returned = params.get("connection");
+
+  // Coming back from Google's sign-in: say how it went once, then tidy the address.
+  useEffect(() => {
+    if (returned) {
+      const timer = window.setTimeout(() => setParams({}, { replace: true }), 8000);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [returned, setParams]);
   // A draft asked for elsewhere, such as in the Content Workshop, shows up when it is ready.
   usePoll(page.state.status === "ready" && page.state.data.in_work.some((piece) => piece.drafting), page.reload);
 
@@ -58,24 +82,72 @@ export function ChannelPage({ screen }: { screen: Screen }) {
           )}
         </section>
 
-        <ChannelStats channel={key} />
-
-        <details className="section rules-fold">
-          <summary>
-            <h2 className="section-title">Adaptation rules</h2>
-            <span className="hint">What a Model follows for {data.channel.name}, beside your Voice guide.</span>
-          </summary>
-          {data.voice_guide_set ? null : (
-            <p className="quiet-note">
-              No Voice guide yet, so drafts are written plainly. <Link to="/settings#voice-guide">Write one</Link>
-            </p>
-          )}
-          <div className="rules-list">
-            {data.formats.map((format) => (
-              <RulesEditor key={format.key} channel={key} format={format} />
-            ))}
-          </div>
-        </details>
+        <div className="channel-folds">
+          {stats.state.status === "failed" ? <ErrorNotice error={stats.state.error} onRetry={stats.reload} /> : null}
+          {stats.state.status === "ready" ? (
+            <>
+              <Fold
+                title="Connection"
+                line={connectionLine(key, stats.state.data.connection)}
+                className="channel-connection"
+                open={returned !== null}
+                lazy
+              >
+                <Later>
+                  {stats.state.data.connection.kind === "none" ? (
+                    <NoConnection channel={key} />
+                  ) : (
+                    <ConnectionBlock channel={key} data={stats.state.data} onChanged={stats.reload} />
+                  )}
+                </Later>
+              </Fold>
+              {stats.state.data.numbers ? (
+                <Fold
+                  title="Statistics"
+                  line={numbersSummary(key, stats.state.data.numbers)}
+                  className="channel-statistics"
+                  lazy
+                >
+                  <Later>
+                    <NumbersBlock channel={key} data={stats.state.data} />
+                  </Later>
+                </Fold>
+              ) : null}
+              {stats.state.data.connection.kind !== "none" ? (
+                <Fold
+                  title="Published Pieces"
+                  line={
+                    stats.state.data.pieces.length === 0
+                      ? "None yet"
+                      : `${stats.state.data.pieces.length} published here, with their numbers`
+                  }
+                  className="channel-published"
+                  lazy
+                >
+                  <Later>
+                    <PublishedPieces channel={key} pieces={stats.state.data.pieces} />
+                  </Later>
+                </Fold>
+              ) : null}
+            </>
+          ) : null}
+          <Fold
+            title="Adaptation rules"
+            line={`What a Model follows for ${data.channel.name}, beside your Voice guide${data.voice_guide_set ? "" : "; no Voice guide yet"}`}
+            className="channel-rules"
+          >
+            {data.voice_guide_set ? null : (
+              <p className="quiet-note">
+                No Voice guide yet, so drafts are written plainly. <Link to="/settings#voice-guide">Write one</Link>
+              </p>
+            )}
+            <div className="rules-list">
+              {data.formats.map((format) => (
+                <RulesEditor key={format.key} channel={key} format={format} />
+              ))}
+            </div>
+          </Fold>
+        </div>
       </>
     );
   }
@@ -84,6 +156,11 @@ export function ChannelPage({ screen }: { screen: Screen }) {
     <article className="channel-page" data-channel={key}>
       <ScreenTitle screen={screen} />
       <p className="purpose">{screen.purpose}</p>
+      {returned === "done" ? (
+        <div className="notice notice-done" role="status">
+          <p>YouTube is connected. Rudcon read its numbers just now and refreshes them once a day.</p>
+        </div>
+      ) : null}
       {body}
     </article>
   );

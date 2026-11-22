@@ -85,29 +85,29 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 1. From an Idea to a published Short and X post
 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
-2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
+2. Press **Decide on this now**, beside the notice that it was captured. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it, and its tab beside the text opens with the Verdict.
 4. Under the text, in **Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
 5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description right in its Preview; the counters show the limits. Press **Approve** (or Ctrl+Enter). **Next Piece** at the top takes you to the X post.
 6. The panel beside the Preview turns into the Hand-off: press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
-8. When nothing more will come of the Idea, press **More** at the top of its Core text's page, then **Close the Idea**, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
+8. When nothing more will come of the Idea, press **More** at the top of its Core text's page, then **Close the Idea**, so it stops counting as open. Reopen it on **Ideas**, under **Closed Ideas**, to send its Core text to more Channels later.
 
 ### 2. Getting Suggestions, with and without web search
 
-1. Open **Inspiration** and press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses; change them under **Subject and Tools**.
+1. Open **Inspiration**, open **Find Suggestions** below the Suggestions waiting, and press the button of the same name. The fold's line says which Subject and Tools the run uses; change them under **Subject and Tools**.
 2. The Tools **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected.
-3. Each Suggestion is one row: its title, Subject and reason. Click a row for its note and the sources it rests on. **Accept** the ones you want; they go to **Ideas**. **Dismiss** the rest.
+3. Each Suggestion is one row: its title, Subject and reason. Click a row for its note and the sources it rests on. **Accept** the ones you want; they go to **Ideas**, and **Decide on this now** takes the last one straight to **Deciding**. **Dismiss** the rest.
 4. To include the web, tick **Web search** too. The run stops and shows the searches it plans and their cost: edit them and press **Search**, or **Skip searching**.
-5. **Keep** beside a web source adds that page to a Knowledge base. Suggestions from an earlier run that you never got to: **Clear these** above their group.
+5. **Keep** beside a web source adds that page to a Knowledge base. Suggestions from an earlier run that you never got to: open **Older Suggestions** and press **Clear these** above their group.
 
 ### 3. Deciding whether an Idea is worth writing
 
 1. On **Ideas**, click an Idea and press **Decide on this**. It opens on **Deciding**.
-2. If it is vague, press **Sharpen**, and **Use this** under the clearest variant.
-3. Under **The Judge**, tick the Criteria that matter and press **Judge**. Each Criterion gets one line: a level from 1 to 5, and **sure** or **unsure**. Click a line for its five written levels, a **Second opinion** with a reason, and **Your level** if you see it differently.
-4. Press **Has it been done?**, check the search and its cost, and press **Search**. Read how much is already out there and which angle seems missing. **Add to the Idea** beside a page lets the Judge use it for Timeliness.
-5. Decide. **Go: write the Core text** opens it in the Content Workshop; **Later** sends it back to Ideas; **Drop** discards it, and a line on why teaches the Suggestions what you don't want.
+2. If it is vague, open **Sharpen**, press **Sharpen**, and **Use this** under the clearest variant.
+3. Open **The Judge**, tick the Criteria that matter and press **Judge**. Each Criterion gets one line: a level from 1 to 5, and **sure** or **unsure**. Click a line for its five written levels, a **Second opinion** with a reason, and **Your level** if you see it differently.
+4. Open **Has it been done?**, press the button of the same name, check the search and its cost, and press **Search**. Read how much is already out there and which angle seems missing. **Add to the Idea** beside a page lets the Judge use it for Timeliness.
+5. Decide, with the three buttons under the Idea's title. **Go: write the Core text** opens it in the Content Workshop; **Later** sends it back to Ideas; **Drop** discards it, and a line on why teaches the Suggestions what you don't want.
 
 ### 4. Asking the Council and using its proposals
 
@@ -126,15 +126,16 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 6. Turning on the X Connection
 
 1. Create an app at console.x.com, buy a little credit, and copy its four credentials into `.env` (see *The X Connection*). Start Rudcon again.
-2. On **X**, under **Connection**, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
+2. On **X**, open **Connection** below the Pieces, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
 3. Your followers, impressions and each published post's numbers appear. Rudcon reads them once a day while it runs; **Turn the X Connection off** stops it.
 
 ### 7. Reading the start page
 
-1. Open **Start page**. Each Channel's tile shows its audience and its reach over 28 days, with how they changed.
-2. **Waiting for you** counts what needs you: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
-3. **Best Pieces** lists what reached the most people. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
-4. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
+1. Open **Start page**. Under **Waiting for you**, the card shows the one thing that has waited longest for you; **Continue** opens it.
+2. The line under the card counts all that waits: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each count links to where it waits.
+3. Open **Your Channels**: each Channel's tile shows its audience and its reach over 28 days, with how they changed, and what waits on that Channel. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
+4. Open **Best Pieces** for what reached the most people.
+5. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
 
 ### 8. Building a Knowledge base and seeing a Model cite it
 
@@ -208,7 +209,7 @@ The list shows each document with whose text it is, its kind, when it was added,
 
 ### The starter sources
 
-Rudcon comes with a list of starter sources for the three Subjects it was built for: 66, from governments, standards bodies, research papers, AI makers and respected practitioners, listed with their addresses in `scripts/starter_sources.txt`. They are not added by themselves.
+Rudcon comes with a list of starter sources for the three Subjects it was built for: 222, from governments, standards bodies, research papers, AI makers and respected practitioners, listed with their addresses in `scripts/starter_sources.txt`. They are not added by themselves.
 
 To add them to a fresh installation, start Rudcon, then run this in a second terminal in the `rudcon` folder:
 
@@ -216,7 +217,7 @@ To add them to a fresh installation, start Rudcon, then run this in a second ter
 uv run python scripts/add_sources.py scripts/starter_sources.txt
 ```
 
-It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. One site refuses Rudcon's requests, so 65 go in; download that document in your browser and add it as a file instead.
+It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. The first 66 were chosen on 19 November 2026; 156 more were added on 22 November to triple the Knowledge bases before the Evaluation. Three of the 222 are refused by their sites (two are marked as refused in the list and skipped), so 221 go in; download such a document in your browser and add it as a file instead.
 
 ### What it costs, and what leaves your machine
 
@@ -274,7 +275,7 @@ To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rud
 
 ### Finding Suggestions
 
-Press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses: the ones you chose last time, or the defaults from **Settings → Tools**. To change them, open **Subject and Tools**: choose one Subject or all of them, and tick the Tools.
+**Find Suggestions** is folded below the Suggestions; it is open by itself when none are waiting or a run is under way. Its line says which Subject and Tools the run uses: the ones you chose last time, or the defaults from **Settings → Tools**. Open it and press **Find Suggestions**. To change the Subject and Tools first, open **Subject and Tools**: choose one Subject or all of them, and tick the Tools.
 
 - With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
 - With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
@@ -284,12 +285,12 @@ A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; ea
 
 ### The Suggestions
 
-Each run's Suggestions are a group under the day they were found, the newest at the top. A Suggestion is one row: its title, its Subject and its reason in one line. Trends and new topics show up as reasons, not as lists of their own.
+The newest run's Suggestions are at the top of the screen, under the day they were found. Older runs wait folded under **Older Suggestions**, each run a group of its own. A Suggestion is one row: its title, its Subject and its reason in one line. Trends and new topics show up as reasons, not as lists of their own.
 
 - **Click a row** to read its note with the angle, what it rests on (your documents, your published Pieces, your Ideas, or web pages) and the thumbs. **Keep** beside a web source adds that page to a Subject's Knowledge base.
-- **Accept** makes it an Idea on **Ideas**, with its reason in the note and its web sources as links.
+- **Accept** makes it an Idea on **Ideas**, with its reason in the note and its web sources as links. **Decide on this now**, beside the notice that says so, moves that Idea on to **Deciding** and opens it there.
 - **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.
-- **Clear these**, above an older group, sets aside the Suggestions you never got to. They are not counted as dismissed, since you did not read them.
+- **Clear these**, above an older group under **Older Suggestions**, sets aside the Suggestions you never got to. They are not counted as dismissed, since you did not read them.
 
 ## Ideas
 
@@ -297,21 +298,21 @@ Each run's Suggestions are a group under the day they were found, the newest at 
 
 ### Capturing an Idea
 
-Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row.
+Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row. Beside the notice that it was captured, **Decide on this now** moves the Idea straight on to **Deciding** and opens it there.
 
 - **A web address in the line** is taken out and kept as one of the Idea's links: "Explain the lethal trifecta https://simonwillison.net/… with one picture" becomes the Idea "Explain the lethal trifecta with one picture" with that link.
 - **The Subject** next to the box goes with each Idea you capture, and is remembered in this browser. Choose **No Subject** if it fits none.
 
 ### Looking after your Ideas
 
-The list shows your **Open**, **Closed** or **Discarded** Ideas, one line each, newest first, with their counts. **Open** holds the Ideas waiting here; those on Deciding are counted beside the list, and those with a Core text are in the Content Workshop. **Subject** narrows the list to one Subject.
+**Open Ideas** lists the Ideas waiting here, one line each, newest first; those on Deciding are counted beside the list, and those with a Core text are in the Content Workshop. **Closed Ideas** and **Discarded Ideas** are folded below it, each with its count: click one to open it. **Subject** narrows all three to one Subject.
 
 Click an Idea to open it. There you can:
 
 - change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**. **Decide on this** and **Discard** save your changes first; opening another Idea asks before dropping them;
 - **Decide on this** when it is worth a closer look: it moves to **Deciding** and opens there;
-- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting;
-- **Reopen** a closed Idea, which sends it back to the Content Workshop with its Core text.
+- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good, under **Discarded Ideas**; Rudcon asks once more before deleting;
+- **Reopen** a closed Idea, under **Closed Ideas**, which sends it back to the Content Workshop with its Core text.
 
 Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
 
@@ -321,16 +322,18 @@ Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
 
 ### Working on an Idea
 
-- **The Idea:** its words, note, Subject and links, to change. **Save changes** appears once you change something.
-- **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+The opened Idea shows its title and note, and under them the three choices of *Your decision*. What helps you decide is folded below them, each fold with one line on how it stands: each Criterion's level from the last Verdict, or when the web was last searched. Click a fold to open it.
+
 - **The Judge** gives each Criterion you tick one line: its level and **sure** or **unsure**. Click a line for the rest (see *The Judge* below).
 - **Has it been done?** searches the web for what is already published on the Idea. It shows the search it plans, the Idea's title, and what it costs, usually a cent or two: change the words, add up to two more searches, then press **Search**, or **Not now**. A Model then writes two or three sentences on how much is already out there and which angle seems missing, and lists the pages it found. **Add to the Idea** beside a page puts it among the Idea's links, where the Judge can use it for Timeliness. **Check again** searches anew.
+- **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+- **Change the Idea:** its words, note, Subject and links. **Save changes** appears once you change something.
 
 ### Your decision
 
 - **Go: write the Core text** starts the Core text and opens it in the Content Workshop.
 - **Later** sends the Idea back to Ideas. What you gathered stays with it: its Verdict, its links, and the answer to Has it been done?
-- **Drop** discards it. Write a line on why, if you like, such as "done to death" or "too technical": it becomes Feedback that teaches the Suggestions what you don't want. A dropped Idea can be restored from **Discarded** on Ideas.
+- **Drop** discards it. Write a line on why, if you like, such as "done to death" or "too technical": it becomes Feedback that teaches the Suggestions what you don't want. A dropped Idea can be restored from **Discarded Ideas** on Ideas.
 
 Each choice saves what you typed in the Idea's fields first.
 
@@ -376,15 +379,14 @@ Then come **Its Pieces**: every Piece made from the Core text, with its Format, 
 
 ### Closing the Idea
 
-When nothing more will come of an Idea, press **More** at the top of its Core text's page, then **Close the Idea**, and **Close it**. The Piece's page offers it too, once the Idea's last Piece is published. It leaves the Workshop and stops counting as waiting. To send its Core text to more Channels later, reopen it on **Ideas**, under **Closed**.
+When nothing more will come of an Idea, press **More** at the top of its Core text's page, then **Close the Idea**, and **Close it**. The Piece's page offers it too, once the Idea's last Piece is published. It leaves the Workshop and stops counting as waiting. To send its Core text to more Channels later, reopen it on **Ideas**, under **Closed Ideas**.
 
 ## The Channel pages
 
 Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. It is an overview:
 
 1. **In work** and **Waiting for Hand-off**: one line per Piece, with its Format, its Idea, where it stands ("Draft", "Draft, 2 things to fix", "Approved, ready to post") and its planned day. Click a line to open the Piece's own page.
-2. The Channel's **Connection** and **Statistics**, where it has them (see *Connecting YouTube* below), and your published Pieces with their numbers.
-3. The **Adaptation rules**, folded at the bottom: click to open them.
+2. Folded below them, each with one line on how it stands: the Channel's **Connection**; its **Statistics**, where it has them (see *Connecting YouTube* below); **Published Pieces**, yours on this Channel with their numbers, where it has a Connection; and the **Adaptation rules**. Click a fold to open it.
 
 Longer explanations on these pages wait behind **More**.
 
@@ -485,7 +487,7 @@ Connecting needs a Google sign-in client of your own. It takes about fifteen min
    RUDCON_GOOGLE_CLIENT_SECRET=…
    ```
 
-6. On the **YouTube** page, press **Connect with Google**, sign in with the account that owns the channel, and allow both read-only permissions. Because the app is not verified, Google first warns that it "hasn't verified this app"; choose **Advanced**, then go on to Rudcon. You land back on the YouTube page, which reads the numbers at once.
+6. On the **YouTube** page, open **Connection** and press **Connect with Google**, sign in with the account that owns the channel, and allow both read-only permissions. Because the app is not verified, Google first warns that it "hasn't verified this app"; choose **Advanced**, then go on to Rudcon. You land back on the YouTube page, with Connection open, which reads the numbers at once.
 
 ### Day to day
 
@@ -539,13 +541,13 @@ Impressions are counted by the day a post went out. X keeps a post's click numbe
 
 ## The start page
 
-**Start page** at the top of the sidebar shows how things stand.
+**Start page** at the top of the sidebar shows what is waiting for you first, and folds the rest below it.
 
-- **Your Channels:** a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page.
-- **Waiting for you:** Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
-- **Best Pieces:** your five published Pieces that reached the most people, as their platform counts it.
+- **Waiting for you:** one card with the thing that has waited longest, and **Continue**, which opens that very Idea, Core text or Piece. It counts an Idea on Deciding from when it went there, a Core text in work from when it last changed, and a Piece from when it came to need you: a first draft, your approval or Hand-off. An Idea still on Ideas is offered only when nothing else waits. Under the card, one line counts all that waits: Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces to draft and Pieces to hand off. Each count is a link to where it waits; a count of Pieces leads to the Channel where most of them are.
+- **Your Channels**, folded: a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed, and the Pieces waiting on that Channel. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page. The fold's line gives each audience.
+- **Best Pieces**, folded: your five published Pieces that reached the most people, as their platform counts it.
 
-Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, shown once a Connection is on, reads both at once.
+Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, inside Your Channels once a Connection is on, reads both at once.
 
 ## Demo mode
 

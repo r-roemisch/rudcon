@@ -36,6 +36,27 @@ export interface Counted {
   by_channel: Partial<Record<ChannelKey, number>>;
 }
 
+// The one thing waiting longest for the Author, offered to continue with (src/rudcon/start.py).
+export interface Longest {
+  kind: "decide" | "write" | "draft" | "approve" | "hand_off" | "look_at";
+  idea_id: number;
+  idea_title: string;
+  piece_id: number | null;
+  channel: ChannelKey | null;
+  format_name: string | null;
+  since: string;
+}
+
+// Where the Continue card leads: straight to that Idea or Piece.
+export function continueTo(longest: Longest): string {
+  if (longest.piece_id !== null && longest.channel !== null) {
+    return `/channels/${longest.channel}/pieces/${longest.piece_id}`;
+  }
+  if (longest.kind === "decide") return `/deciding/${longest.idea_id}`;
+  if (longest.kind === "write") return `/workshop/${longest.idea_id}`;
+  return `/ideas#idea-${longest.idea_id}`;
+}
+
 export interface StartPageData {
   tiles: Tile[];
   best: BestPiece[];
@@ -46,6 +67,7 @@ export interface StartPageData {
     to_approve: Counted;
     to_draft: Counted;
     to_hand_off: Counted;
+    longest: Longest | null;
   };
 }
 

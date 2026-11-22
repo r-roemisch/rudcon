@@ -1,24 +1,28 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { DoneCheckPanel } from "../components/DoneCheck";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Fold } from "../components/Fold";
 import { IdeaFields, useIdeaEdits } from "../components/IdeaFields";
 import { JudgePanel } from "../components/JudgePanel";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { SharpenPanel } from "../components/SharpenPanel";
 import { drop, type Idea, type IdeaLink, ideaToOpen, later, listIdeas, readIdea } from "../ideas";
+import { ideaVerdicts, type Verdict } from "../judge";
 import { listSubjects, type Subject } from "../knowledge";
 import { DECIDING, IDEAS } from "../screens";
 import { useLoad } from "../useLoad";
 import { startCoreText } from "../workshop";
 
-// Deciding (docs/SPEC.md, section 4.2): the Ideas on the table at the left, the one opened at
-// the right, worked on until the Author knows. Its words, note and links; Sharpen; the Judge,
-// one line per Criterion; Has it been done?. It ends in Go (the Core text starts), Later (back
-// to Ideas) or Drop (discarded, with an optional reason that teaches the Suggestion run).
+// Deciding (docs/SPEC.md, sections 4.2 and 4.9): the Ideas on the table at the left, the one
+// opened at the right. Its one main thing is the decision on that Idea: its title and note,
+// then Go (the Core text starts), Later (back to Ideas) or Drop (discarded, with an optional
+// reason that teaches the Suggestion run). The helpers are folded under it, each fold saying
+// how it stands: the Judge, one line per Criterion; Has it been done?; Sharpen; and the
+// Idea's words, note, Subject and links, to change.
 
 const LAST_KEY = "rudcon-deciding-last";
 
@@ -41,6 +45,24 @@ function rememberOpened(id: number | null) {
   } catch {
     // Storage is blocked: Deciding opens the first Idea instead.
   }
+}
+
+function day(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+// The Judge's latest Verdict in one line, for its fold: each Criterion and its level.
+export function verdictLine(verdict: Verdict): string {
+  return verdict.results
+    .map((result) => {
+      if (result.refused || (result.kind === "level" && result.level === null)) {
+        return `${result.name}: no answer`;
+      }
+      const value =
+        result.kind === "percent" ? `${result.percent}%` : String(Math.min(5, Math.max(1, Math.round(result.level ?? 1))));
+      return `${result.name} ${value}${result.sure === false ? " (unsure)" : ""}`;
+    })
+    .join(", ");
 }
 
 // What a move said ("… went back to Ideas."), carried with the address: a new address
@@ -208,10 +230,22 @@ function IdeaWork({
   const edits = useIdeaEdits(idea);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [fieldError, setFieldError] = useState<ApiError | null>(null);
   const [dropping, setDropping] = useState(false);
   const [reason, setReason] = useState("");
+  // The latest Verdict, for the Judge's fold line; undefined while it loads.
+  const [verdict, setVerdict] = useState<Verdict | null | undefined>(undefined);
+  const [variants, setVariants] = useState(0);
   const navigate = useNavigate();
   const title = edits.title.trim() || idea.title;
+
+  const loadVerdict = useCallback(
+    () => ideaVerdicts(idea.id).then((found) => setVerdict(found[0] ?? null), () => setVerdict(null)),
+    [idea.id],
+  );
+  useEffect(() => {
+    void loadVerdict();
+  }, [loadVerdict]);
 
   const act = async (kind: string, work: () => Promise<void>) => {
     setBusy(kind);
@@ -226,11 +260,18 @@ function IdeaWork({
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    void act("save", async () => {
-      const saved = await edits.keep();
-      if (saved) onSaved(saved);
-      setBusy(null);
-    });
+    setFieldError(null);
+    setBusy("save");
+    edits.keep().then(
+      (saved) => {
+        if (saved) onSaved(saved);
+        setBusy(null);
+      },
+      (caught: unknown) => {
+        setFieldError(asApiError(caught));
+        setBusy(null);
+      },
+    );
   };
 
   // A page found by Has it been done? joins the Idea's links, with what was typed, saved.
@@ -260,41 +301,34 @@ function IdeaWork({
       await edits.keep();
       await drop(idea.id, reason);
       edits.release();
-      onMoved(`“${title}” was dropped. To bring it back, restore it under Discarded on Ideas.`);
+      onMoved(`“${title}” was dropped. To bring it back, restore it under Discarded Ideas on Ideas.`);
     });
   };
 
+  const subject = idea.subject_id === null ? null : subjects.find((s) => s.id === idea.subject_id)?.name;
+  const facts = [
+    subject ?? "No Subject",
+    idea.links.length === 1 ? "1 link" : `${idea.links.length} links`,
+    idea.deciding_since ? `on Deciding since ${day(idea.deciding_since)}` : "",
+  ].filter(Boolean);
+  const note = edits.note.trim();
+  const done = idea.done_check;
+
+  let judgeLine = "Not judged yet";
+  if (verdict === undefined) {
+    judgeLine = "";
+  } else if (verdict) {
+    judgeLine = verdictLine(verdict);
+  }
+
   return (
     <div className="deciding-work">
+      <p className="deciding-facts">{facts.join(", ")}</p>
       <h2 className="deciding-idea-title">{idea.title}</h2>
-      <div className="deciding-columns">
-        <section className="deciding-idea" aria-labelledby="the-idea-heading">
-          <h3 id="the-idea-heading" className="judge-title">
-            The Idea
-          </h3>
-          <form className="stack" onSubmit={save}>
-            <IdeaFields edits={edits} subjects={subjects} onError={setError} />
-            {edits.edited ? (
-              <div className="form-actions">
-                <button type="submit" className="button button-small" disabled={busy !== null || !edits.title.trim()}>
-                  Save changes
-                </button>
-              </div>
-            ) : null}
-          </form>
-          <SharpenPanel ideaId={idea.id} onChanged={onSharpened} />
-        </section>
-        <section className="deciding-worth" aria-labelledby="worth-heading">
-          <h3 id="worth-heading" className="deciding-worth-title">
-            Is it worth your time?
-          </h3>
-          <JudgePanel ideaId={idea.id} which="idea" hasSources={idea.links.length > 0} compact onJudged={onJudged} />
-          <DoneCheckPanel idea={idea} onAdd={addLink} />
-        </section>
-      </div>
+      {note ? <p className="deciding-note">{note}</p> : <p className="deciding-note deciding-note-empty">No note yet.</p>}
 
       <section className="deciding-decision" aria-labelledby="decision-heading">
-        <h3 id="decision-heading" className="deciding-worth-title">
+        <h3 id="decision-heading" className="visually-hidden">
           Your decision
         </h3>
         <div className="form-actions">
@@ -338,6 +372,60 @@ function IdeaWork({
         ) : null}
         {error ? <ErrorNotice error={error} /> : null}
       </section>
+
+      <div className="deciding-folds">
+        <Fold title="The Judge" line={judgeLine} className="deciding-judge">
+          <JudgePanel
+            ideaId={idea.id}
+            which="idea"
+            hasSources={idea.links.length > 0}
+            compact
+            onJudged={() => {
+              onJudged();
+              void loadVerdict();
+            }}
+          />
+        </Fold>
+        <Fold
+          title="Has it been done?"
+          line={
+            done
+              ? `Searched on ${day(done.at)}, ${done.links.length === 1 ? "1 page" : `${done.links.length} pages`} found`
+              : "A web search for what is already published on it"
+          }
+          className="deciding-done"
+        >
+          <DoneCheckPanel idea={idea} onAdd={addLink} onAnswered={(answer) => onSaved({ ...idea, done_check: answer })} />
+        </Fold>
+        <Fold
+          title="Sharpen"
+          line={
+            variants
+              ? `${variants === 1 ? "1 variant" : `${variants} variants`} to look at`
+              : "For a vague Idea: up to three sharper variants"
+          }
+          className="deciding-sharpen"
+        >
+          <SharpenPanel ideaId={idea.id} onChanged={onSharpened} onVariants={setVariants} />
+        </Fold>
+        <Fold
+          title="Change the Idea"
+          line={edits.edited ? "Changed, not saved yet" : "Its words, note, Subject and links"}
+          className="deciding-change"
+        >
+          <form className="stack" onSubmit={save}>
+            <IdeaFields edits={edits} subjects={subjects} onError={setFieldError} />
+            {edits.edited ? (
+              <div className="form-actions">
+                <button type="submit" className="button button-small" disabled={busy !== null || !edits.title.trim()}>
+                  Save changes
+                </button>
+              </div>
+            ) : null}
+            {fieldError ? <ErrorNotice error={fieldError} /> : null}
+          </form>
+        </Fold>
+      </div>
     </div>
   );
 }

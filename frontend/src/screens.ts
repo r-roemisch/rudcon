@@ -14,7 +14,7 @@ export interface Screen {
 export const START: Screen = {
   path: "/",
   name: "Start page",
-  purpose: "How your Channels are doing, your best Pieces, and what is waiting for you.",
+  purpose: "What is waiting for you, how your Channels are doing, and your best Pieces.",
 };
 
 export const INSPIRATION: Screen = {

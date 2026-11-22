@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { type ApiError, asApiError } from "../api";
-import { type DoneCheckPage, type Idea, type IdeaLink, MAX_LINKS, readDoneCheck, runDoneCheck } from "../ideas";
+import { type DoneCheck, type DoneCheckPage, type Idea, type IdeaLink, MAX_LINKS, readDoneCheck, runDoneCheck } from "../ideas";
 import { safeHref } from "../knowledge";
 import { ErrorNotice } from "./ErrorNotice";
 import { SearchConfirm } from "./SearchConfirm";
@@ -9,13 +9,22 @@ import { SearchConfirm } from "./SearchConfirm";
 // Has it been done? on Deciding (docs/SPEC.md, section 4.2): a web search for what is already
 // published on the Idea. The searches and their cost come first; then a few sentences on how
 // much is out there and which angle seems missing, and the pages, each of which can be added
-// to the Idea's links, where the Judge sees it.
+// to the Idea's links, where the Judge sees it. It sits in a fold named after it, which says
+// when it last searched (`onAnswered`).
 
 function day(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-export function DoneCheckPanel({ idea, onAdd }: { idea: Idea; onAdd: (link: IdeaLink) => Promise<void> }) {
+export function DoneCheckPanel({
+  idea,
+  onAdd,
+  onAnswered,
+}: {
+  idea: Idea;
+  onAdd: (link: IdeaLink) => Promise<void>;
+  onAnswered?: (answer: DoneCheck) => void;
+}) {
   const [page, setPage] = useState<DoneCheckPage | null>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,6 +45,7 @@ export function DoneCheckPanel({ idea, onAdd }: { idea: Idea; onAdd: (link: Idea
       const answer = await runDoneCheck(idea.id, searches);
       setPage((before) => (before ? { ...before, answer } : before));
       setAsking(false);
+      onAnswered?.(answer);
     } catch (caught) {
       setError(asApiError(caught));
     } finally {
@@ -58,10 +68,7 @@ export function DoneCheckPanel({ idea, onAdd }: { idea: Idea; onAdd: (link: Idea
   const answer = page?.answer;
   const full = idea.links.length >= MAX_LINKS;
   return (
-    <section className="done-check" aria-labelledby="done-check-heading">
-      <h3 id="done-check-heading" className="judge-title">
-        Has it been done?
-      </h3>
+    <section className="done-check" aria-label="Has it been done?">
       {answer ? (
         <>
           <p className="done-check-summary">{answer.summary}</p>
@@ -102,7 +109,7 @@ export function DoneCheckPanel({ idea, onAdd }: { idea: Idea; onAdd: (link: Idea
           ) : null}
         </>
       ) : (
-        <p className="hint">A web search for what is already published on this Idea, and a few sentences on it.</p>
+        <p className="hint">Rudcon searches the web, then a Model writes a few sentences on what it found.</p>
       )}
       {asking && page ? (
         <SearchConfirm
