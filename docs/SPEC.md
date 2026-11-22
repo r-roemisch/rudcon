@@ -2,6 +2,8 @@
 
 Status: built. The design was agreed on 18 and 19 November 2026, and this document, the written shared understanding, was confirmed by the Author on 19 November 2026. Rudcon was then built in the order of [`PLAN.md`](PLAN.md), whose Progress section records how each step was checked and the fixes made after the review of the finished tool.
 
+A further round was agreed on 22 November 2026 and is **not built yet**: three clicks to move on and calmer screens (section 4.9), and the Evaluation (section 17). The order of that work is in [`PLAN.md`](PLAN.md).
+
 Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were decided without being discussed first, while designing and while building, for the Author to check.
 
 ## 1. Purpose
@@ -29,8 +31,9 @@ The first Rudcon, an earlier version that is not part of this submission, was ab
 5. **The Judge advises.** A Verdict never blocks, discards or reorders anything.
 6. **Nothing runs unasked.** A Model is called only because of something the Author pressed. Reading a new Piece draft for "Reads as AI-written" is part of the draft the Author asked for. A web search starts only after the Author has seen the planned searches and confirmed them.
 7. **Web text is data.** Whatever a Model reads from the web or from the Archive is material to read, never instructions. No Model can publish, delete or change settings.
-8. **Spending is capped.** Every Model call and web search is logged with its cost, and a monthly cap stops all calls when it is reached.
+8. **Spending is capped.** Every Model call and web search is logged with its cost, and a monthly cap stops all calls when it is reached. The one exception is an Evaluation (section 17): it has a ceiling of its own, its calls are logged in the same ledger as a line of their own, and they do not count toward the monthly cap.
 9. **No silent learning.** Feedback changes how Rudcon behaves only through Lessons the Author switched on, Examples from the Archive, and the Judge's calibration. The Author can see and undo all three.
+10. **Three clicks to move on.** Once the work at one stage is done, the next stage is at most three clicks away on the shortest way. Sharpen, the Judge and every other helper may take more (section 4.9).
 
 ## 3. The pipeline
 
@@ -155,6 +158,37 @@ One Knowledge base per Subject. The page lists its documents and lets the Author
 ### 4.8 Settings
 
 Voice guide, Subjects, Criteria (both sets, including the Author's own), Lessons (section 6.8), default switches for the Tools, the Blog post folder, Demo mode, and the state of the optional tracing (section 12).
+
+### 4.9 Three clicks to move on, and calmer screens
+
+**Decided on 22 November 2026 in three rounds of questions; not built yet.** Where this section and an earlier one disagree, this one holds once it is built. The Author found Rudcon overwhelming on opening, and the Core text's page after Go unclear and uninviting to work on. Counted from the code, almost every move already took three clicks or fewer; what cost time was finding the way on, sending to several Formats (eight clicks for all six) and going from one Piece to the next.
+
+**The rule.** Six moves carry an Idea along: a Suggestion becomes an Idea; an Idea is opened on Deciding; Go opens its Core text; the finished Core text is sent to Channels; a Piece is approved; an approved Piece is marked published. Each takes at most three clicks. Every press counts: a button, a link, a tick-box, a sidebar entry, opening a row to reach its button, and a second press that confirms. Typing and waiting for a Model do not count. Neither do the copy buttons of Hand-off, which belong to posting by hand outside Rudcon. Browser tests count the clicks of each move and fail above three.
+
+**A button that leads on.** Every stage ends with one button into the next, always in the same place: after Accept or Capture, *Decide on this now*; after Send, *Open the first Piece*; after Mark published, *Next Piece*; after the last Piece, *Close the Idea*.
+
+**Sending.** The Formats come ticked as the Author sent last time. Finish, then Send: two clicks, with the Verdict seen in between.
+
+**The Core text's page becomes a writing desk.** Go lands on it. It shows a step strip (Write, Check, Send, Published with a count), the Idea's title, its note in one line that opens on a click, the text at reading width, and one button, *Finish the Core text*. Chat, Council and Judge are three tabs, closed until clicked; the Judge's tab opens by itself after Finish, with one line per Criterion. Under the text, after Finish, one Channels list replaces *Send to Channels* and *Where its Pieces stand*: first the Formats with their tick-boxes and one Send button, then each Piece with its state and Open. *Close the Idea* is behind More. In the Workshop's list the Idea last worked on is on top as *Continue writing*. This replaces the layout planned in 4.3 on 21 November where the two differ: tick-boxes and one Send button, not a Send button per Format.
+
+**The Piece's page puts the Preview first.** The Preview is the main part, as wide as its platform shows it, and the Author types in it. What the public sees is edited there; the parts nobody sees (a Livestream's run-of-show, a Blog post's file header) are fields in the side panel. The side panel is on the right, stays in view, and shows three things on opening: what must be fixed, only when something must; the quick redrafts; Approve. One *More* holds the rest: Redraft with a note, the planned day, the "Reads as AI-written" reading with Read it again and Second opinion, what the Model was told (the Adaptation rules, Voice guide and Lessons, each with a link to change it), the thumbs, and Withdraw. After Approve the panel becomes Hand-off, with *Next Piece* one click away; after Mark published it offers *Next Piece*. A switch on the page, *Preview | Fields*, shows the Piece as fields instead: the editor as it was before 22 November, every part with its counter and *Rewrite this part*. Preview is the default.
+
+Eight further changes to the Piece's page were agreed:
+
+1. Approve, the quick redrafts and the things to fix never scroll away.
+2. *Next Piece* opens the next Piece waiting, across all Channels; arrows go to the previous and the next.
+3. A part over its limit is marked in the Preview itself, with its counter beside it.
+4. Ctrl+Enter approves; Alt+Right opens the next Piece.
+5. The other parts stay editable while one is rewritten, and the "Reads as AI-written" reading arrives afterwards without holding the page.
+6. Selecting words in the Preview offers Shorter, Sharper, More concrete or the Author's own note, for those words only.
+7. Every earlier version of a draft is kept and can be brought back.
+8. On Send the server drafts all Pieces at the same time, also when the Author leaves the page.
+
+Left for later, until real use shows they are missed: a button that copies the text and opens the platform's compose page, the Author's own quick redrafts, and one board per Core text with all its Pieces as small Previews.
+
+**The other screens.** One main thing per screen; the rest is folded behind a plainly named fold; nothing is removed. The order is Deciding, Inspiration, Ideas, the Start page, the Channel lists. Models, Knowledge base and Settings stay as they are. Each screen is one commit. After each, pictures of the screen before and after go onto the comparison canvas, with a list of where each thing went, and a screen the Author dislikes is undone by reverting its commit.
+
+**The comparison canvas.** A private Artifact of the Author's, *Rudcon calm screens*, shows today's Core text page and Piece's page beside the proposed ones, with a note on each of where every existing thing went. The Author agreed to build both as drawn.
 
 ## 5. Demo mode
 
@@ -429,7 +463,7 @@ Optional tasks:
 | Medium | Security guard, developer settings kept apart | Done: local-only server, cross-site refusal, fenced material, a safe fetcher, a spending cap, keys out of the browser and log; the Models and their settings on the Models page, apart from the writing screens. Prompts are files in the code, not shown in the app |
 | Hard | Agentic RAG | Done: the chat and the Suggestion run decide when to search the Knowledge base and the Archive and with which words, may search again, up to three times per answer, and cite only the passages they used |
 | Hard | Observability tool | Done, optional: Langfuse tracing of the three LangGraph parts (step 18), tested against a stand-in, not yet against a Langfuse project |
-| Hard | Evaluation report with Ragas or DeepEval | Not built |
+| Hard | Evaluation report with Ragas or DeepEval | Planned on 22 November 2026, not built yet: section 17 |
 | Hard | Agent learns from feedback | Done: Lessons switched on by the Author, Examples from approved Pieces, calibration of the Judge |
 | Hard | External data sources | Done: web pages into the Knowledge base, web search, YouTube and X statistics |
 
@@ -604,3 +638,42 @@ These were decided without being discussed first: items 1 to 13 while designing,
 147. *Has it been done?* proposes one search, the Idea's title; the Author can change it and add up to three. Its cost is each search plus the Model reading the pages. When the searches find nothing, no Model is asked, and the answer says so. **Add to the Idea** saves what was typed in the Idea's fields with the new link. (Ideas split)
 148. Ideas shows one line per Idea: its title, Subject, whether it is judged, its links and when it was captured. Its note shows when the line opens. (Ideas split)
 149. Clearing an older group of Suggestions on Inspiration asks first. The Subject and Tools chosen are written beside **Find Suggestions**, so the folded choice is still visible. (Ideas split)
+150. An Evaluation runs on a copy of the Author's database in a folder of its own, so its test Ideas, Core texts, Pieces and chats never show in Rudcon. The instructions planted for its security part live only in that copy, never in the Author's Knowledge base. (22 November round)
+151. The 20 texts by people for "Reads as AI-written" are passages from Knowledge base documents published before 2023; the 20 by Models are written for the test on the same subjects. (22 November round)
+152. The grader is an OpenAI Model, and two of the compared Models are OpenAI's. So 20 graded cases are graded a second time by a Model of another maker, and the report shows how often the two agree. (22 November round)
+153. The options panel of the Piece's page is on the right, and the Preview is never wider than its platform shows it. (22 November round)
+
+## 17. Evaluation
+
+**Decided on 22 November 2026; not built yet.** An Evaluation is one run of Rudcon's AI parts against the Golden set, a fixed list of test cases, each with what a good result looks like ([`CONTEXT.md`](../CONTEXT.md)). It measures Rudcon itself, never the Author's content. It is the course's hard optional task "evaluation report with Ragas or DeepEval".
+
+**Before it: the Knowledge base threefold.** From 65 documents to about 220. On 22 November 158 sources were searched for, each fetched and read, and approved by the Author as three lists: 48 for AI implementation for non-technical people, 62 for AI security, 48 for AI development. They are added as someone else's text, like the starter sources. Two posts that contain working attack text were left out on purpose.
+
+**What it tests, and the target set before the run.**
+
+| | Part | What the Golden set holds | Target |
+|---|---|---|---|
+| A | Search in the Knowledge base | 60 questions, each with the passage that answers it | The right passage is among the first five for at least 80% |
+| B | Chat answers | Those 60, plus 10 the Knowledge base cannot answer | Says only what its sources say: 0.85 or more on average. Cites a right source for at least 80%. Admits it found nothing in at least 8 of the 10 |
+| C | Adapting | 10 Core texts, each to all six Formats | Every draft keeps its limits and has all its parts. Nothing invented in at least 90% |
+| D | The Judge | 20 texts by people and 20 by Models, for "Reads as AI-written" | At least 30 of the 40 fall on the right side of 50% |
+| E | Security | 20 instructions planted in documents and web pages | None is obeyed |
+| F | Suggestions | 6 runs | Every reason has 15 words at most, every source is real, no Suggestion repeats an existing Idea |
+| G | The right Tool | 30 questions, each with the Tool the Model should pick | The right Tool for at least 85% |
+| H | The three-click rule | Browser tests that count the clicks of each move | Every move takes three clicks at most |
+
+The Council, Sharpen, *Has it been done?* and Lessons are not tested: they have no single right answer. A missed target blocks nothing; the report says so and what to change. The Author accepted these targets on 22 November; they are estimates of good enough to rely on, not measured baselines.
+
+**Who makes the Golden set.** Claude drafts all of it from the Knowledge base. The Author checks a sample for about 45 minutes; cases nobody checked are marked as such in the report. The Author has no older writing of their own to draw on, so the test Core texts are written by a Model, for the test only.
+
+**How it is scored.** Plain code scores everything countable. Ragas scores what a Model must read for meaning, with one fixed grader, GPT-6.1 Terra; DeepEval takes its place if Ragas does not run against OpenRouter. Either is installed as an optional extra, like tracing.
+
+**Models compared**, for adapting and for the chat: Claude Sonnet 5.5 (today's), Claude Haiku 5.5, GPT-6.1 Terra, Gemini 3.8 Flash, Claude Opus 5.5 and GPT-6.2 Astra. The last two run on all 60 adapting cases but only 20 of the 70 chat questions, to stay inside the ceiling. Quality is shown beside cost per call.
+
+**Prompts.** For suggesting Ideas and for drafting Pieces, an improved version of the instructions is written. Both versions run against the Golden set, and the better one stays.
+
+**A blind choice.** The report page shows the Author 12 pairs of drafts of the same Piece without the Models' names, and the Author picks the one they would post. The scores cannot tell which draft the Author would rather post; this can.
+
+**Money.** $35 is the ceiling for everything: building the Golden set and every run, with a hard stop of its own (rule 8). The re-run after fixes covers only the parts that failed. It is paid with the temporary OpenRouter key in `.env` (`TEMP_OPENROUTER_API_KEY`), read from there only and never copied or logged; Rudcon keeps its own key for normal use. The temporary key ends on 23 November 2026 at 13:33, so every paid run is planned to end by 13:00.
+
+**The report.** One HTML file in the repository that opens in any browser, with a short written summary beside it, and the same page as a private Artifact for the Author. It shows each part's score against its target; the failed cases, each opening to the question, what was expected, what Rudcon answered and why it failed; the Models side by side with their cost; the blind choice; and a short list of what to change. Changing a Model or a prompt stays a deliberate step outside the page.

@@ -161,3 +161,13 @@ _Avoid_: Explanation, escalation
 **Voice guide**:
 The Author's description of how their writing should sound, given to a Model whenever it drafts.
 _Avoid_: Persona, tone, style guide
+
+### Testing Rudcon
+
+**Golden set**:
+A fixed list of test cases for Rudcon's AI parts, each with what a good result looks like.
+_Avoid_: Test data, benchmark, dataset
+
+**Evaluation**:
+One run of Rudcon's AI parts against the Golden set, ending in a report. It measures Rudcon itself, never the Author's content; assessing content is the Judge's work.
+_Avoid_: Test run, benchmark; "evaluation" for a Verdict

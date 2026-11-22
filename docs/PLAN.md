@@ -131,13 +131,32 @@ On 21 November 2026 the Author found the Ideas screen a wall of text with no ove
 
 539 server tests, 87 tests of the screens' own logic and 28 tests in the browser pass. Not yet checked against the real services: *Has it been done?* with a real web search, and a real Suggestion run keeping its reasons to 15 words.
 
+### After the design round of 22 November: three clicks, calmer screens, the Evaluation
+
+On 22 November 2026 the Author asked for three things: to move on in the pipeline in three clicks at most, the Preview as the main part of the Piece's page, and a Golden set with Evaluations inside $35. The design was agreed in three rounds of questions and written into the spec (2, 4.9, 16 items 150 to 153, and 17). **Nothing below is built yet; building waits for the Author's go.**
+
+The last push of significant changes is on 23 November 2026 at 17:00; after it, only fixes and Evaluations. The temporary OpenRouter key ends on 23 November at 13:33, so every Evaluation run that uses it is planned to end by 13:00.
+
+| Step | What | Checked by |
+|---|---|---|
+| 1 | The Knowledge base threefold: the 158 approved sources added, each as someone else's text | The count per Subject, and what each site refused |
+| 2 | The Golden set, the Evaluation's runner, a first Evaluation of parts A to G, the report page. The Author checks a sample of the Golden set for about 45 minutes | The report itself; the runner's own tests against stand-in Models |
+| 3 | The comparison of six Models, the two improved prompts and the blind choice, run beside the steps below | The report |
+| 4 | The way on: a button into the next stage, the Formats ticked as last time, *Next Piece*; browser tests that count the clicks of each move (part H) | Those browser tests |
+| 5 | The writing desk: the Core text's page with its step strip, tabs and one Channels list | Browser tests; pictures of before and after on the canvas |
+| 6 | The Piece's page with the Preview first, and changes 1 to 4 of spec 4.9 | Browser tests; the canvas |
+| 7 | The other screens, one commit each: Deciding, Inspiration, Ideas, the Start page, the Channel lists | The canvas after each |
+| 8 | Changes 5 to 8 of spec 4.9; a second Evaluation of the parts that failed; the user guide, README and workflow chart brought up to date | Every test, and the report |
+
+Each step is committed on its own with every test passing, so stopping anywhere leaves a working Rudcon. If time runs out, the first to go are changes 5 to 8, then the screens of step 7 from the end of their list.
+
 ### What comes next
 
 | Step | What | Who |
 |---|---|---|
 | Real Connections | A Google sign-in client for YouTube, and X credentials if X's numbers are wanted; then one real refresh each | The Author |
 | A first Voice guide | Then one real draft per Channel, to see it followed | The Author |
-| Evaluation report | A fixed set of questions about a Knowledge base, scored with Ragas: does search find the right passages, and do chat answers cite only what was found | After an estimate of its cost |
+| Evaluation report | Designed on 22 November 2026 (spec 17) and planned in the block above | On the Author's go |
 | Two weeks of real use | No new features; whatever gets in the way is fixed | The Author uses, Rudcon is fixed |
 | Then features | In the order real use suggests; likely live progress for long jobs, Core text history, a calendar of planned Pieces | |
 
