@@ -11,7 +11,7 @@ from rudcon.db import session_scope
 from rudcon.tables import ChatMessage, Feedback, Verdict
 from tests.fakes import DRAFTS, chat_answer
 from tests.test_judge import _idea
-from tests.test_pieces import _finished, _sent
+from tests.test_pieces import _finished, _read, _sent
 
 
 def _all(kind: str | None = None) -> list[dict]:
@@ -166,10 +166,11 @@ def test_a_new_piece_with_a_withdrawn_ones_number_starts_clean(client, model):
     model()
     idea = _finished(client)
     old = _sent(client, idea, ("x", "x_post"))[-1]
-    drafted = client.post(f"/api/pieces/{old['id']}/draft", json={}).json()
-    assert drafted["ai_written"] is not None  # every draft is read for it
+    client.post(f"/api/pieces/{old['id']}/draft", json={})
+    assert _read(client, old["id"])["ai_written"] is not None  # every draft is read for it
     _thumb(client, "piece", old["id"], False, reason="Too salesy.")
     client.post(f"/api/pieces/{old['id']}/draft", json={"note": "Calmer."})
+    _read(client, old["id"])
     with session_scope() as db:
         [verdict] = db.scalars(select(Verdict.id).where(Verdict.target == "piece")).all()[-1:]
     client.put(f"/api/verdicts/{verdict}/correction",

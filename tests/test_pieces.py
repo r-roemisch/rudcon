@@ -14,7 +14,7 @@ from sqlalchemy import select
 from rudcon import drafting, lengths, running
 from rudcon.db import session_scope
 from rudcon.tables import Feedback, Piece
-from tests.fakes import DRAFTS, OPTIONS, adapter, chat_answer
+from tests.fakes import DRAFTS, OPTIONS, adapter, chat_answer, decider
 
 CORE = (
     "An AI agent leaks data when three things meet: it reads your private data, it reads "
@@ -275,6 +275,34 @@ def _until(check, timeout: float = 15) -> None:
         time.sleep(0.05)
 
 
+def _read(client, piece_id: int) -> dict:
+    """The Piece once its new draft has been read for whether it sounds AI-written, which
+    happens on the server after the draft is in."""
+    _until(lambda: not client.get(f"/api/pieces/{piece_id}").json()["ai_reading"])
+    return client.get(f"/api/pieces/{piece_id}").json()
+
+
+def test_a_draft_comes_at_once_and_its_ai_written_reading_after_it(client, model):
+    fake = model()
+    gate = asyncio.Event()
+
+    async def held(request):  # the reading waits until the test lets it go
+        await gate.wait()
+        return decider(request)
+
+    fake.answers["/alpha/decisions"] = [held]
+    [piece] = _sent(client, _finished(client), ("x", "x_post"))
+    drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={}).json()
+    assert drafted["drafted"] is True
+    assert drafted["ai_reading"] is True and drafted["ai_written"] is None  # pending
+    # The draft can be worked on while it is read.
+    edit = {"fields": {"text": "Edited while it is read."}, "base_revision": drafted["revision"]}
+    assert client.put(f"/api/pieces/{piece['id']}", json=edit).status_code == 200
+    client.portal.call(gate.set)
+    read = _read(client, piece["id"])
+    assert read["ai_reading"] is False and read["ai_written"]["percent"] == 31
+
+
 def test_sent_pieces_are_drafted_on_the_server_three_at_a_time(client, model):
     at_once = {"now": 0, "most": 0}
 
@@ -301,7 +329,7 @@ def test_sent_pieces_are_drafted_on_the_server_three_at_a_time(client, model):
     assert at_once["most"] == drafting.AT_ONCE
     # Each draft is read for whether it sounds AI-written, as a draft asked for by hand is.
     for piece in pieces:
-        assert client.get(f"/api/pieces/{piece['id']}").json()["ai_written"] is not None
+        assert _read(client, piece["id"])["ai_written"] is not None
 
 
 def test_drafts_on_the_server_stop_at_the_cap_and_each_piece_says_why(client, model):

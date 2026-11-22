@@ -11,7 +11,7 @@ import httpx2 as httpx
 from rudcon import settings_store
 from rudcon.db import session_scope
 from tests.fakes import chat_answer
-from tests.test_pieces import CORE, _finished, _sent
+from tests.test_pieces import CORE, _finished, _read, _sent
 
 
 def _idea(client, title="Explain prompt injection to managers", links=()) -> int:
@@ -181,7 +181,7 @@ def test_every_draft_is_read_for_whether_it_sounds_ai_written(client, model):
     fake = model()
     [piece] = _sent(client, _finished(client), ("x", "x_post"))
     drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={}).json()
-    reading = drafted["ai_written"]
+    reading = _read(client, piece["id"])["ai_written"]
     assert reading["percent"] == 31 and reading["sure"] is False and reading["outdated"] is False
     assert _asked(fake)["questions"] == {"ai_written": {
         "type": "noul", "instructions": reading["question"]}}  # fmt: skip
@@ -200,7 +200,8 @@ def test_a_draft_stands_when_the_judge_fails(client, model):
     [piece] = _sent(client, _finished(client), ("x", "x_post"))
     drafted = client.post(f"/api/pieces/{piece['id']}/draft", json={})
     assert drafted.status_code == 200
-    assert drafted.json()["drafted"] is True and drafted.json()["ai_written"] is None
+    assert drafted.json()["drafted"] is True
+    assert _read(client, piece["id"])["ai_written"] is None
 
 
 # ── Second opinions and corrections ───────────────────────────────────────────────────

@@ -235,6 +235,9 @@ export interface PreviewEditing {
   // Where the parts' ids start, so each label and counter is unique on the page.
   idBase: string;
   readOnly: boolean;
+  // The part being rewritten, which waits for its new versions while the others can be
+  // typed in.
+  held?: { key: string; post: number | null } | null;
   set: (key: string, value: string | string[]) => void;
   // What goes under a part beside its counter: Rewrite this part, and its three versions.
   tools: (part: Part, post: number | null) => ReactNode;
@@ -255,6 +258,7 @@ function TypeIn({
   className = "",
   fold = null,
   rows = 1,
+  post = null,
 }: {
   id: string;
   label: string;
@@ -266,7 +270,9 @@ function TypeIn({
   className?: string;
   fold?: number | null;
   rows?: number;
+  post?: number | null;
 }) {
+  const held = edit.held?.key === part.key && (edit.held.post ?? null) === post;
   const marks = [
     { from: fold, kind: "folded" },
     { from: overFrom(value, part.limit, part.unit), kind: "over" },
@@ -288,7 +294,7 @@ function TypeIn({
         aria-describedby={part.limit === null ? undefined : `${id}-count`}
         value={value}
         placeholder={placeholder}
-        readOnly={edit.readOnly}
+        readOnly={edit.readOnly || held}
         rows={1}
         spellCheck
         onChange={(event) => onChange(event.target.value)}
@@ -395,6 +401,7 @@ function XThreadEdit({ format, fields, name, edit }: EditProps) {
                 edit={edit}
                 placeholder={index === 0 ? "The first post, which works on its own" : "The next post"}
                 className="pv-text"
+                post={index}
                 onChange={(next) => setPost(index, next)}
               />
               <PartFoot part={part} value={post} id={id} edit={edit} post={index}>
@@ -402,7 +409,7 @@ function XThreadEdit({ format, fields, name, edit }: EditProps) {
                   <button
                     type="button"
                     className="link-button"
-                    disabled={edit.readOnly}
+                    disabled={edit.readOnly || edit.held?.key === "posts"}
                     onClick={() => edit.set("posts", [...list.slice(0, index + 1), "", ...list.slice(index + 1)])}
                   >
                     Add a post after this one
@@ -412,7 +419,7 @@ function XThreadEdit({ format, fields, name, edit }: EditProps) {
                   <button
                     type="button"
                     className="link-button"
-                    disabled={edit.readOnly}
+                    disabled={edit.readOnly || edit.held?.key === "posts"}
                     onClick={() => edit.set("posts", list.filter((_, i) => i !== index))}
                   >
                     Remove post {index + 1}

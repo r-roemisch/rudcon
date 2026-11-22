@@ -58,7 +58,11 @@ export function PiecePage({ screen }: { screen: Screen }) {
   const navigate = useNavigate();
   const ready = page.state.status === "ready";
   // A draft asked for elsewhere, such as in the Content Workshop, shows up when it is ready.
-  usePoll(ready && page.state.status === "ready" && page.state.data.piece.drafting, page.reload);
+  // So does the reading of a new draft for whether it sounds AI-written.
+  usePoll(
+    ready && page.state.status === "ready" && (page.state.data.piece.drafting || page.state.data.piece.ai_reading),
+    page.reload,
+  );
 
   // Alt+Right opens the next Piece waiting, Alt+Left the one before. On a Mac, Option with
   // an arrow moves by word inside a text, so there it is left to the text.
@@ -395,7 +399,11 @@ function DraftWork({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [piece.revision, piece.drafting]);
 
-  const locked = busy !== null || elsewhere;
+  // A redraft replaces the whole draft, so it holds every part. While one part is
+  // rewritten only that part waits; the others can still be typed in (docs/SPEC.md, 4.9).
+  const whole = (busy !== null && busy !== "rewriting") || elsewhere;
+  const locked = whole || busy === "rewriting";
+  const held = busy === "rewriting" && rewrite !== null ? { key: rewrite.part, post: rewrite.post } : null;
   const canApprove = !locked && found.length === 0;
 
   // Ctrl+Enter approves, when nothing must be fixed. In the redraft note it is left alone.
@@ -448,7 +456,7 @@ function DraftWork({
       </>
     );
   };
-  const editing: PreviewEditing = { idBase: `pv-${piece.id}`, readOnly: locked, set: setPart, tools, onKeyDown };
+  const editing: PreviewEditing = { idBase: `pv-${piece.id}`, readOnly: whole, held, set: setPart, tools, onKeyDown };
 
   const editorFor = (part: Part) => (
     <PartEditor
@@ -457,7 +465,7 @@ function DraftWork({
       part={part}
       format={format}
       value={editor.value[part.key]}
-      readOnly={locked}
+      readOnly={whole || held?.key === part.key}
       onChange={(value) => setPart(part.key, value)}
       rewrite={rewrite?.part === part.key ? rewrite : null}
       onRewrite={(post) => void askRewrite(part.key, post)}
@@ -564,6 +572,7 @@ function DraftWork({
           <span>{piece.redraft_notes.length === 1 ? "Redrafted once" : `Redrafted ${piece.redraft_notes.length} times`}</span>
         ) : null}
         <SaveStatus state={editor.state} />
+        {piece.ai_reading ? <span className="pp-pending">Reading whether it sounds AI-written…</span> : null}
       </p>
     </div>
   );
@@ -1286,6 +1295,16 @@ function AiWritten({ piece, onChanged }: { piece: Piece; onChanged: () => void }
       {busy === "judge" ? "Reading…" : reading ? "Read it again" : "Read it now"}
     </button>
   );
+  if (piece.ai_reading && busy === null) {
+    return (
+      <div className="ai-written">
+        <p>
+          Reads as AI-written: <span className="pp-pending">being read…</span>
+        </p>
+        <p className="hint">{AI_WRITTEN_LIMITS}</p>
+      </div>
+    );
+  }
   return (
     <div className="ai-written">
       {reading && !reading.refused ? (

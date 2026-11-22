@@ -1726,3 +1726,9 @@
   background: var(--alert-bg);
   font-size: 0.9375rem;
 }
+
+/* Something on its way from the server: the AI-written reading of a new draft. */
+.pp-pending {
+  color: var(--warn);
+  font-style: italic;
+}

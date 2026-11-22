@@ -32,6 +32,7 @@ SWITCHING = "Rudcon is switching Demo mode. Try again in a moment."
 # How running work is named when the Author is told to wait for it.
 NAMES = {
     "draft": "a Piece being drafted",
+    "ai reading": "a Piece being read for whether it sounds AI-written",
     "part options": "a part of a Piece being rewritten",
     "council seat": "a Council member's answer",
     "council summary": "a Council summary",

@@ -669,6 +669,29 @@ def test_the_preview_is_typed_into_marks_what_is_over_and_ctrl_enter_approves(pa
     expect(page).not_to_have_url(f"{rudcon.base}/channels/x/pieces/{piece}")
 
 
+def test_while_one_part_is_rewritten_the_others_can_still_be_typed_in(page, rudcon):
+    idea = rudcon.idea(RED_TEAM)
+    short = {"targets": [{"channel": "youtube", "format": "short"}]}
+    [piece] = [p for p in rudcon.api("POST", f"/api/ideas/{idea}/pieces", short).json()["pieces"]
+               if p["format"] == "short"]  # fmt: skip
+    assert rudcon.api("POST", f"/api/pieces/{piece['id']}/draft", {}).status_code == 200
+    page.goto(f"/channels/youtube/pieces/{piece['id']}")
+    preview = page.locator(".pp-preview")
+    gate = rudcon.models.hold("draft")
+    hook_foot = preview.locator(".pv-part-foot", has_text="Hook")
+    _button(page, "Rewrite this part", hook_foot).click()
+    expect(preview.get_by_role("status")).to_have_text("Writing three versions…")
+    hook = preview.get_by_label("Hook, said in the first seconds")
+    expect(hook).to_have_attribute("readonly", "")  # the part being rewritten waits
+    title = preview.get_by_label("Title, as YouTube shows it")
+    expect(title).not_to_have_attribute("readonly", "")
+    title.fill("A title typed meanwhile")
+    gate.set()
+    _button(page, "Use this", preview.locator(".rewrite-option").first).click()
+    expect(hook).to_have_value(OPTIONS[0])
+    expect(title).to_have_value("A title typed meanwhile")
+
+
 def test_a_threads_posts_are_added_and_removed_in_the_preview(page, rudcon):
     idea = rudcon.idea(RED_TEAM)
     thread = {"targets": [{"channel": "x", "format": "x_thread"}]}

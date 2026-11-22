@@ -132,6 +132,8 @@ def view(db: Session, piece: Piece) -> dict:
         "drafting": running.is_running("draft", piece.id),
         # Why its draft, made on the server after a Send, failed.
         "draft_error": None if drafted else draft_failure(piece.id),
+        # Its new draft is being read for whether it sounds AI-written.
+        "ai_reading": running.is_running("ai reading", piece.id),
         "fields": fields,
         "problems": lengths.problems(fmt, fields) if drafted else [],
         "revision": piece.revision,

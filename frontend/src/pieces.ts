@@ -55,6 +55,8 @@ export interface Piece {
   drafting: boolean;
   // Why its draft, made on the server after a Send, failed; null otherwise.
   draft_error: string | null;
+  // Its new draft is being read for whether it sounds AI-written: the reading is pending.
+  ai_reading: boolean;
   fields: Fields;
   problems: string[];
   revision: number;

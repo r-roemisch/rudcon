@@ -10,7 +10,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from rudcon import archive, feedback, lessons, pieces, settings_store
+from rudcon import archive, drafting, feedback, lessons, pieces, running, settings_store
 from rudcon.channels import BY_KEY, find_format, format_data
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
@@ -142,12 +142,9 @@ async def draft(piece_id: int, body: Redraft) -> dict:
     """Draft a Piece, redraft it following the Author's note, or bring the Core text's
     changes into it. Waits for the Model."""
     await pieces.draft(piece_id, body.note, update=body.update)
-    # Every draft is read for whether it sounds AI-written. It only advises: a failure
-    # leaves the draft as it is, and the Piece can be judged again on its own.
-    try:
-        await judge.judge_piece(piece_id)
-    except RudconError as failure:
-        log.info("piece %d not judged: %s", piece_id, failure.message)
+    # Every draft is read for whether it sounds AI-written: afterwards, so the draft can be
+    # worked on at once while the reading is shown as pending.
+    drafting.read_soon(piece_id)
     with session_scope() as db:
         return pieces.view(db, pieces.piece_or_404(db, piece_id))
 
@@ -163,7 +160,8 @@ async def judge_piece(piece_id: int) -> dict:
     """Read again whether the Piece reads as AI-written, after the Author's edits."""
     with session_scope() as db:
         pieces.piece_or_404(db, piece_id)
-    await judge.judge_piece(piece_id)
+    with running.job("ai reading", piece_id):
+        await judge.judge_piece(piece_id)
     with session_scope() as db:
         return pieces.view(db, pieces.piece_or_404(db, piece_id))
 
