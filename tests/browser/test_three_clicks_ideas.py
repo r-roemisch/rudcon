@@ -9,6 +9,8 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.browser.clicks_record import record
+
 pytestmark = pytest.mark.browser
 
 SHADOW = "Shadow AI"  # on Ideas
@@ -38,8 +40,10 @@ class Clicks:
     def count(self) -> int:
         return int(self.page.evaluate("() => sessionStorage.getItem('rudcon-clicks') || '0'"))
 
-    def at_most(self, limit: int) -> None:
-        assert self.count <= limit, f"the move took {self.count} clicks, more than {limit}"
+    def at_most(self, limit: int, *, move: str) -> None:
+        count = self.count
+        record(move, count, limit)
+        assert count <= limit, f"the move took {count} clicks, more than {limit}"
 
 
 @pytest.fixture
@@ -77,7 +81,7 @@ def test_a_suggestion_becomes_an_idea_in_three_clicks_from_inspiration(page, rud
     expect(page.locator(".decide-now")).to_contain_text("Added to Ideas")
     on_ideas = rudcon.api("GET", "/api/ideas?status=open&stage=new").json()["ideas"]
     assert title in [idea["title"] for idea in on_ideas]
-    clicks.at_most(3)
+    clicks.at_most(3, move="1. A Suggestion becomes an Idea")
 
 
 def test_a_suggestion_just_accepted_is_opened_on_deciding_in_three_clicks(page, rudcon, clicks):
@@ -90,7 +94,7 @@ def test_a_suggestion_just_accepted_is_opened_on_deciding_in_three_clicks(page, 
     page.get_by_role("button", name="Decide on this now", exact=True).click()
     number = rudcon.idea(title)
     _opened_on_deciding(page, rudcon, number, title)
-    clicks.at_most(3)
+    clicks.at_most(3, move="2. An Idea is opened on Deciding: a Suggestion just accepted")
 
 
 def test_an_idea_is_opened_on_deciding_from_ideas_in_three_clicks(page, rudcon, clicks):
@@ -102,7 +106,7 @@ def test_an_idea_is_opened_on_deciding_from_ideas_in_three_clicks(page, rudcon, 
     page.locator(".idea-head", has_text=SHADOW).click()
     page.get_by_role("button", name="Decide on this", exact=True).click()
     _opened_on_deciding(page, rudcon, number, title)
-    clicks.at_most(3)
+    clicks.at_most(3, move="2. An Idea is opened on Deciding: from Ideas")
 
 
 def test_an_idea_just_captured_is_opened_on_deciding_in_three_clicks(page, rudcon, clicks):
@@ -115,4 +119,4 @@ def test_an_idea_just_captured_is_opened_on_deciding_in_three_clicks(page, rudco
     expect(page.locator(".decide-now")).to_contain_text(f"Captured “{title}”")
     page.get_by_role("button", name="Decide on this now", exact=True).click()
     _opened_on_deciding(page, rudcon, rudcon.idea(title), title)
-    clicks.at_most(3)
+    clicks.at_most(3, move="2. An Idea is opened on Deciding: an Idea just captured")

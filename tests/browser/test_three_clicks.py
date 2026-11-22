@@ -9,6 +9,8 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.browser.clicks_record import record
+
 pytestmark = pytest.mark.browser
 
 MOST = 3
@@ -41,8 +43,10 @@ class Presses:
     def count(self) -> int:
         return int(self.page.evaluate(f'Number(sessionStorage.getItem("{self.KEY}") || 0)'))
 
-    def at_most(self, most: int = MOST) -> None:
-        assert 0 < self.count <= most, f"{self.count} presses; at most {most} are allowed"
+    def at_most(self, most: int = MOST, *, move: str) -> None:
+        count = self.count
+        record(move, count, most)
+        assert 0 < count <= most, f"{count} presses; at most {most} are allowed"
 
 
 def _button(page: Page, name: str):
@@ -63,7 +67,7 @@ def test_go_on_deciding_opens_the_core_text(page, rudcon):
     _button(page, "Go: write the Core text").click()
     expect(page).to_have_url(f"{rudcon.base}/workshop/{number}")
     expect(page.get_by_role("textbox", name="Core text", exact=True)).to_be_visible()
-    presses.at_most()
+    presses.at_most(move="3. Go opens the Core text")
 
 
 def test_a_finished_core_text_is_sent_to_the_formats_ticked_last_time(page, rudcon):
@@ -76,7 +80,7 @@ def test_a_finished_core_text_is_sent_to_the_formats_ticked_last_time(page, rudc
     expect(page.locator(".verdict")).to_be_visible()  # the Verdict is seen in between
     _button(page, "Send to 2 Formats").click()
     expect(page.get_by_role("link", name="Open the first Piece")).to_be_visible()
-    presses.at_most(2)
+    presses.at_most(2, move="4. The finished Core text is sent to Channels")
     pieces = rudcon.api("GET", f"/api/ideas/{number}/core-text").json()["pieces"]
     assert sorted(p["format"] for p in pieces) == ["linkedin_post", "x_post"]
 
@@ -96,7 +100,7 @@ def test_a_piece_is_approved_and_marked_published_then_the_next_one_opens(page, 
     expect(approve).to_be_enabled()
     approve.click()
     expect(page.get_by_label("Where it is published")).to_be_visible()
-    presses.at_most()
+    presses.at_most(move="5. A Piece is approved")
     piece = page.url.rsplit("/", 1)[1]
 
     # An approved Piece is marked published: the address is typed, which does not count.
@@ -104,7 +108,7 @@ def test_a_piece_is_approved_and_marked_published_then_the_next_one_opens(page, 
     page.get_by_label("Where it is published").fill("https://x.com/someone/status/42")
     _button(page, "Mark published").click()
     expect(page.get_by_role("status").filter(has_text="It is in the Archive")).to_be_visible()
-    presses.at_most(1)
+    presses.at_most(1, move="6. An approved Piece is marked published")
     assert rudcon.api("GET", f"/api/pieces/{piece}").json()["status"] == "published"
 
     # From the published Piece to the next one waiting.
@@ -112,7 +116,7 @@ def test_a_piece_is_approved_and_marked_published_then_the_next_one_opens(page, 
     page.get_by_role("link", name="Next Piece:").click()
     expect(page).not_to_have_url(f"{rudcon.base}/channels/x/pieces/{piece}")
     expect(page.get_by_role("navigation", name="Pieces waiting")).to_be_visible()
-    presses.at_most(1)
+    presses.at_most(1, move="Next Piece, after Mark published")
 
 
 def test_an_approved_piece_waiting_for_hand_off_is_marked_published(page, rudcon):
@@ -124,7 +128,7 @@ def test_an_approved_piece_waiting_for_hand_off_is_marked_published(page, rudcon
     page.get_by_label("Where it is published").fill("https://www.youtube.com/live/abc123")
     _button(page, "Mark published").click()
     expect(page.get_by_role("status").filter(has_text="It is in the Archive")).to_be_visible()
-    presses.at_most()
+    presses.at_most(move="6. An approved Piece waiting for Hand-off is marked published")
 
 
 def test_next_piece_goes_through_every_piece_waiting_across_the_channels(page, rudcon):
@@ -150,5 +154,5 @@ def test_next_piece_goes_through_every_piece_waiting_across_the_channels(page, r
         presses.start()
         nav.get_by_role("link", name="Next Piece", exact=True).click()
         expect(page).not_to_have_url(here)
-        presses.at_most(1)
+        presses.at_most(1, move="Next Piece, through every Piece waiting on every Channel")
     assert seen == set(line), "Next Piece went through every Piece waiting, on every Channel"
