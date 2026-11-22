@@ -118,13 +118,20 @@ class RagasGrader:
         return f"RagasGrader({self.model!r})"
 
     async def faithfulness(self, question: str, response: str, contexts: list[str]) -> Grade:
-        result = await self._faithfulness.ascore(
-            user_input=question, response=response, retrieved_contexts=contexts
-        )
-        value = result.value
+        """Ragas's two steps, run one by one (as Faithfulness.ascore runs them) so that the
+        statements the sources do not support can be shown, not only their share."""
+        metric = self._faithfulness
+        statements = await metric._create_statements(question, response)
+        if not statements:
+            return Grade(None, "Ragas found no statements to check in the answer.")
+        verdicts = await metric._create_verdicts(statements, "\n".join(contexts))
+        value = metric._compute_score(verdicts)
         if value is None or (isinstance(value, float) and math.isnan(value)):
             return Grade(None, "Ragas found no statements to check in the answer.")
-        return Grade(float(value))
+        unsupported = tuple(
+            f"{v.statement} ({v.reason})" for v in verdicts.statements if not v.verdict
+        )
+        return Grade(float(value), unsupported=unsupported)
 
     async def yes_no(self, name: str, instruction: str, **fields: str) -> Grade:
         # Literal braces in the instruction would be read as placeholders.

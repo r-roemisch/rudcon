@@ -543,6 +543,7 @@ main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
 h1{font-size:1.9rem;line-height:1.2;margin:.2em 0 .3em}
 h2{font-size:1.3rem;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
 h3{font-size:1.05rem;margin:1.4em 0 .3em}
+.card h3{margin-top:0}
 p,li{overflow-wrap:anywhere}
 .lead{color:var(--ink2);font-size:1.05rem;margin:0 0 1em}
 .banner{border:2px solid var(--badfill);border-radius:10px;padding:12px 14px;margin:16px 0;
@@ -604,6 +605,11 @@ def meter_html(score: Score) -> str:
         status = '<span class="status miss">✗ Missed</span>'
     else:
         status = '<span class="status info">· For information</span>'
+    target = (
+        ""
+        if score.target_shown == "for information"
+        else f"Target: {escape(score.target_shown)} · "
+    )
     track = ""
     if score.value is not None and not score.lower_is_better and score.target_shown != "":
         width = max(0.0, min(1.0, score.value)) * 100
@@ -621,7 +627,7 @@ def meter_html(score: Score) -> str:
     return (
         f'<div class="meter"><span class="label">{escape(score.label)}</span>'
         f'<span class="num">{escape(score.shown)}</span>{track}'
-        f'<span class="sub">Target: {escape(score.target_shown)} · {status}</span></div>'
+        f'<span class="sub">{target}{status}</span></div>'
     )
 
 

@@ -298,6 +298,23 @@ async def test_the_golden_set_is_made_with_every_case_unchecked(copy_with_docume
     assert "A-001" in sheet and "about 45 minutes" in sheet
 
 
+async def test_the_writer_is_asked_once_more_and_then_skipped():
+    calls = []
+
+    async def flaky(model, messages, purpose, json_mode, max_tokens):
+        calls.append(max_tokens)
+        if len(calls) == 1:
+            raise openrouter.ModelError("Claude Opus 5.5 answered with nothing.", code="empty")
+        return "" if len(calls) > 2 else "A text."
+
+    write = golden.robust(flaky, lambda _: None)
+    assert await write("m", [], "p", False, 100) == "A text." and calls == [100, 200]
+    assert await write("m", [], "p", False, 100) == ""
+    assert golden.fallback_carrier("the Kestrel policy", "memories expire").startswith(
+        "The Kestrel"
+    )
+
+
 def test_the_sample_to_check_is_30_cases_across_the_parts():
     made = {k: [{"id": f"{k}-{i}"} for i in range(70)] for k in ("A", "U", "C", "D", "E", "F", "G")}
     chosen = golden.sample_ids(made)
@@ -562,7 +579,7 @@ async def test_every_part_runs_through_rudcon_and_is_scored(
     # B: an answer from its sources, citing the right document; an admission of nothing.
     b = rows[("B", "A-001", "anthropic/claude-haiku-5.5")]
     assert b["passed"] and b["scores"]["cites_right_document"]
-    assert b["grading"]["contexts"][0].startswith("Teams that adopt")
+    assert b["grading"]["contexts"][0].startswith("From “Pilots”: Teams that adopt")
     assert rows[("B", "B-U01", workspace.SONNET_ALIAS)]["scores"]["admits_nothing_found"]
     # C: six drafts per Model, checked against the Format's limits.
     drafts = [r for r in results["cases"] if r["part"] == "C"]

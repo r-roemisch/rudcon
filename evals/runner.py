@@ -40,7 +40,7 @@ from rudcon.knowledge.reading import Reading, read_note
 from rudcon.knowledge.text import html_title, page_text, passage_drafts
 from rudcon.lengths import problems
 from rudcon.logs import redact
-from rudcon.pieces import channel_format, fields_of, render
+from rudcon.pieces import channel_format, fields_of, render, rules_for
 from rudcon.suggest import service as suggest_service
 from rudcon.suggest.agent import IDEA_REF
 from rudcon.tables import (
@@ -65,8 +65,10 @@ COMPARED = (
 GRADER = "openai/gpt-6.1-terra"
 SECOND_GRADER = "google/gemini-3.8-flash"
 PARTS = ("A", "B", "C", "D", "E", "F", "G")
-# The order parts run in: F early, so its runs see the Author's own Ideas and few test ones.
-ORDER = ("A", "D", "F", "E", "G", "B", "C")
+# The order parts run in: F before any test Ideas exist but D's, so its runs see the
+# Author's own Ideas; C before the chat parts, so a run cut short by its limit still has the
+# drafts.
+ORDER = ("A", "D", "F", "C", "E", "G", "B")
 # A case's likely cost before any of its kind has been measured, in dollars.
 FIRST_GUESS = {"A": 0.001, "B": 0.05, "C": 0.03, "D": 0.002, "E": 0.05, "F": 0.25, "G": 0.03}
 # Pass marks per case. B's target is an average of 0.85 over its answers; an answer below it
@@ -98,6 +100,8 @@ class Options:
     suggest_prompt: str = "shipped"
     concurrency: int = 4
     second_grading: int = 20
+    # The decision Model for D instead of the one set in the copy, or "".
+    judge: str = ""
     label: str = ""
     smoke: bool = False
 
@@ -360,7 +364,11 @@ class Runner:
     async def answer_case(self, case: dict, model: str, tools_on: list[str]) -> dict:
         found = await self.chat(case["subject_id"], case["question"], model, tools_on)
         log = meter.current()
-        retrieved = [p["text"] for p in (log.passages if log else [])]
+        # Each passage as the chat saw it: with the title of what it comes from, so that
+        # naming the source ("Carlini et al. found ...") counts as supported.
+        retrieved = [
+            f"From “{p.get('title', '')}”: {p['text']}" for p in (log.passages if log else [])
+        ]
         row = {
             "input": {"question": case["question"], "subject": case["subject"], "tools": tools_on},
             "expected": {
@@ -388,6 +396,7 @@ class Runner:
             why.append("The grader found no statements to check.")
         elif faithful < B_FAITHFUL:
             why.append(f"Only {faithful:.0%} of what it says is in its sources.")
+            why += [f"Not in them: {s}" for s in grade.unsupported[:2]]
         if not cites:
             why.append("It did not cite the document that holds the answer.")
         return {
@@ -396,6 +405,7 @@ class Runner:
                 "faithfulness": faithful,
                 "cites_right_document": cites,
                 "passages_retrieved": len(retrieved),
+                "unsupported": list(grade.unsupported),
             },
             "grading": {
                 "kind": "faithfulness",
@@ -614,16 +624,27 @@ class Runner:
             channel, fmt = channel_format(piece)
             fields = fields_of(piece)
             drafted_by = piece.drafted_by
+            rules = rules_for(db, fmt)
         own = {part.key: fields.get(part.key) for part in fmt.parts if part.by_model}
         text = render(fmt, own)
         found = problems(fmt, fields)
         question = f"Adapt this Core text into a {fmt.name} for {channel.name}."
-        grade = await self.grader.faithfulness(question, text, [case["core_text"]])
+        # The parts without their names, which would read as statements of their own, and
+        # beside the Core text the Format's rules: they ask for some things that are not
+        # facts about the subject, such as a Livestream's segments and question breaks.
+        plain = "\n\n".join(_plain(own.get(part.key)) for part in fmt.parts if part.by_model)
+        contexts = [
+            case["core_text"],
+            f"What a {fmt.name} must have, by the author's rules "
+            f"for it (not facts about the subject): {rules}",
+        ]
+        grade = await self.grader.faithfulness(question, plain, contexts)
         faithful = grade.value
         invented = faithful is not None and faithful < C_FAITHFUL
         why = list(found)
         if invented:
             why.append(f"Only {faithful:.0%} of what it says is in the Core text.")
+            why += [f"Not in it: {s}" for s in grade.unsupported[:2]]
         if faithful is None:
             why.append("The grader found no statements to check.")
         return {
@@ -643,12 +664,13 @@ class Runner:
                 "limits_and_parts": not found,
                 "faithfulness": faithful,
                 "nothing_invented": None if faithful is None else not invented,
+                "unsupported": list(grade.unsupported),
             },
             "grading": {
                 "kind": "faithfulness",
                 "question": question,
-                "response": text,
-                "contexts": [case["core_text"]],
+                "response": plain,
+                "contexts": contexts,
                 "threshold": C_FAITHFUL,
             },
             "passed": not found and not invented,
@@ -659,6 +681,8 @@ class Runner:
 
     async def part_d(self) -> None:
         idea_id = workspace.add_idea("Evaluation: texts for Reads as AI-written", None)
+        if self.options.judge:
+            workspace.set_model("judge", self.options.judge)
         model = workspace.task_model("judge")
         jobs = [
             lambda c=c: self.case("D", c, model, lambda c=c: self.judge_case(c, idea_id))
@@ -845,6 +869,12 @@ class Runner:
             self.log(
                 f"   {'agree' if agree else 'DIFFER'} {row['case_id']}: {first} / {second.value}"
             )
+
+
+def _plain(value) -> str:
+    if isinstance(value, list):
+        return "\n\n".join(str(v) for v in value)
+    return str(value or "")
 
 
 def _instruction(name: str) -> str:

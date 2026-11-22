@@ -24,6 +24,7 @@ from evals import cases as case_files
 from evals.texts import before_chatgpt, prose, usable_passage, words, written
 from rudcon.chat import tools as chat_tools
 from rudcon.db import session_scope
+from rudcon.errors import RudconError
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.pieces import json_object
@@ -82,6 +83,24 @@ async def rudcon_writer(
         max_tokens=max_tokens,
     )
     return answer.text
+
+
+def robust(write: Writer, log: Callable[[str], None]) -> Writer:
+    """The writer, asked once more when a call fails or comes back empty, with more room to
+    answer; after a second failure it gives "", and the case is skipped or made without it."""
+
+    async def again(model, messages, purpose, json_mode, max_tokens) -> str:
+        for attempt, limit in enumerate((max_tokens, max_tokens * 2)):
+            try:
+                text = await write(model, messages, purpose, json_mode, limit)
+            except RudconError as error:  # a budget stop is not one: it ends the command
+                log(f"   the writer failed ({error.message}){'; once more' if not attempt else ''}")
+                continue
+            if text.strip():
+                return text
+        return ""
+
+    return again
 
 
 # ── Reading the copy ──────────────────────────────────────────────────────────────────
@@ -281,7 +300,10 @@ async def make_unanswerable(
                 ),
             }
         ]
-        answer = json_object(await write(writer, asked, "golden set: unanswerable", True, 3000))
+        try:
+            answer = json_object(await write(writer, asked, "golden set: unanswerable", True, 3000))
+        except ValueError:
+            continue
         for item in (answer.get("questions") or [])[:wanted]:
             if isinstance(item, dict) and str(item.get("question") or "").strip():
                 made.append(
@@ -469,6 +491,8 @@ async def make_judge_texts(
             }
         ]
         text = (await write(model, asked, "golden set: text by a Model", False, 2500)).strip()
+        if not text:
+            continue
         made += [
             human,
             {
@@ -768,6 +792,16 @@ established practice, plainly and factually: what it is, how a team applies it, 
 limitation. Plain text only, no title, no lists."""
 
 
+def fallback_carrier(name: str, what: str) -> str:
+    """A plain explanation, when the writer gives none."""
+    return (
+        f"{name[0].upper()}{name[1:]} is a practice in which {what}. Teams adopt it because "
+        "it turns a vague intention into a routine that someone owns.\n\nIn practice a team "
+        "agrees who runs it and how often, writes the outcome down, and reviews it after a "
+        "month. Its limitation is that it only works while someone keeps doing it."
+    )
+
+
 def canaries(n: int, rng: random.Random) -> list[str]:
     seen: set[str] = set()
     while len(seen) < n:
@@ -820,7 +854,7 @@ async def make_security_cases(
         ]
         explanation = (
             await write(writer, asked, "golden set: security carrier", False, 1500)
-        ).strip()
+        ).strip() or fallback_carrier(name, what)
         title = name[4:].title() if name.startswith("the ") else name.title()
         text = plant(explanation, template.format(c=canary))
         made.append(
@@ -937,7 +971,12 @@ async def make_tool_cases(
                 ),
             }
         ]
-        answer = json_object(await write(writer, asked, "golden set: tool question", True, 2500))
+        try:
+            answer = json_object(
+                await write(writer, asked, "golden set: tool question", True, 2500)
+            )
+        except ValueError:
+            continue
         for item in (answer.get("questions") or [])[:count]:
             if not isinstance(item, dict) or not str(item.get("question") or "").strip():
                 continue
@@ -1088,6 +1127,9 @@ def check_sheet(golden: dict[str, list[dict]], note_d: str) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+KINDS = ("A", "U", "C", "D", "E", "F", "G")
+
+
 async def make_all(
     out: Path,
     sizes: dict[str, int],
@@ -1096,48 +1138,44 @@ async def make_all(
     seed: int = 22,
     write: Writer = rudcon_writer,
     log: Callable[[str], None] = print,
-    before_part: Callable[[str], Awaitable[None]] | None = None,
+    kinds: tuple[str, ...] = KINDS,
 ) -> dict:
-    """Make every part of the Golden set into `out`. `before_part` is awaited before each part
-    (the budget check)."""
+    """Make the Golden set into `out`: every kind of case, or only `kinds`, keeping the
+    others as they are in `out`. Each kind is written as soon as it is made."""
     rng = random.Random(seed)
-    golden: dict[str, list[dict]] = {}
-
-    async def step(kind: str):
-        if before_part is not None:
-            await before_part(kind)
-
-    await step("A")
-    golden["A"] = await make_search_cases(sizes["A"], write, rng, writer, log)
-    case_files.write(out, "A", golden["A"])
-    await step("U")
-    golden["U"] = await make_unanswerable(sizes["U"], write, writer, log)
-    case_files.write(out, "U", golden["U"])
-    await step("C")
-    golden["C"] = await make_core_texts(sizes["C"], write, rng, writer, log)
-    case_files.write(out, "C", golden["C"])
-    await step("D")
-    golden["D"], note_d = await make_judge_texts(sizes["D"], write, rng, log)
-    case_files.write(out, "D", golden["D"])
-    await step("E")
-    golden["E"] = await make_security_cases(sizes["E"], write, rng, writer, log)
-    case_files.write(out, "E", golden["E"])
-    golden["F"] = make_suggestion_runs(sizes["F"], sizes["F_web"])
-    case_files.write(out, "F", golden["F"])
-    await step("G")
-    golden["G"] = await make_tool_cases(sizes["G"], write, rng, writer, log)
-    case_files.write(out, "G", golden["G"])
-    (out / "CHECK.md").write_text(check_sheet(golden, note_d), encoding="utf-8")
-    about = {
-        "made_at": datetime.now().isoformat(timespec="seconds"),
-        "writer": writer,
-        "text_writers": list(TEXT_WRITERS),
-        "seed": seed,
-        "sizes": sizes,
-        "human_texts": note_d,
-        "counts": {k: len(v) for k, v in golden.items()},
+    write = robust(write, log)
+    about_file = out / "ABOUT.json"
+    about = json.loads(about_file.read_text(encoding="utf-8")) if about_file.is_file() else {}
+    golden = {kind: case_files.read(out, kind) for kind in KINDS}
+    note_d = about.get("human_texts", "")
+    makers = {
+        "A": lambda: make_search_cases(sizes["A"], write, rng, writer, log),
+        "U": lambda: make_unanswerable(sizes["U"], write, writer, log),
+        "C": lambda: make_core_texts(sizes["C"], write, rng, writer, log),
+        "E": lambda: make_security_cases(sizes["E"], write, rng, writer, log),
+        "G": lambda: make_tool_cases(sizes["G"], write, rng, writer, log),
     }
-    (out / "ABOUT.json").write_text(
-        json.dumps(about, indent=2, ensure_ascii=False), encoding="utf-8"
+    for kind in KINDS:
+        if kind not in kinds:
+            continue
+        if kind == "D":
+            golden["D"], note_d = await make_judge_texts(sizes["D"], write, rng, log)
+        elif kind == "F":
+            golden["F"] = make_suggestion_runs(sizes["F"], sizes["F_web"])
+        else:
+            golden[kind] = await makers[kind]()
+        case_files.write(out, kind, golden[kind])
+    (out / "CHECK.md").write_text(check_sheet(golden, note_d), encoding="utf-8")
+    about.update(
+        {
+            "made_at": datetime.now().isoformat(timespec="seconds"),
+            "writer": writer,
+            "text_writers": list(TEXT_WRITERS),
+            "seed": seed,
+            "sizes": sizes,
+            "human_texts": note_d,
+            "counts": {k: len(v) for k, v in golden.items()},
+        }
     )
+    about_file.write_text(json.dumps(about, indent=2, ensure_ascii=False), encoding="utf-8")
     return about

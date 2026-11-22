@@ -13,6 +13,9 @@ class Grade:
     # when nothing could be scored.
     value: float | bool | None
     reason: str = ""
+    # For faithfulness: the statements its sources do not support, each with the grader's
+    # reason, so the report can say what was invented.
+    unsupported: tuple[str, ...] = ()
 
 
 class Grader(Protocol):

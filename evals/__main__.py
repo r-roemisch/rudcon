@@ -56,7 +56,10 @@ async def cmd_golden(args) -> None:
 
     out = _path(args.out)
     try:
-        about = await golden.make_all(out, sizes, writer=args.writer, seed=args.seed, write=write)
+        kinds = tuple(k.strip().upper() for k in args.kinds.split(",") if k.strip())
+        about = await golden.make_all(
+            out, sizes, writer=args.writer, seed=args.seed, write=write, kinds=kinds
+        )
         print(f"\nThe Golden set is in {out}: {about['counts']}. CHECK.md lists the sample.")
     except BudgetStop as stop:
         print(f"\nStopped: {stop} The parts finished so far are in {out}.")
@@ -78,6 +81,8 @@ async def cmd_run(args) -> None:
         raise EvalError(f"Not in the Model catalogue: {', '.join(missing)}.")
     golden_dir = _path(args.golden)
     found = cases.read_all(golden_dir)
+    if args.max_cases:
+        found = {kind: items[: args.max_cases] for kind, items in found.items()}
     if not any(found.values()):
         raise EvalError(f"There is no Golden set in {golden_dir}; make one with `golden` first.")
     budget = await Budget.open(key, args.limit)
@@ -98,6 +103,7 @@ async def cmd_run(args) -> None:
         suggest_prompt=args.suggest_prompt,
         concurrency=args.concurrency,
         second_grading=args.second_grading,
+        judge=args.judge,
         label=label,
         smoke=args.smoke,
     )
@@ -178,6 +184,12 @@ def parser() -> argparse.ArgumentParser:
     g.add_argument("--out", default="evals/golden", help="where to write it")
     g.add_argument("--writer", default=golden.WRITER, help="the Model that writes the cases")
     g.add_argument("--seed", type=int, default=22)
+    g.add_argument(
+        "--kinds",
+        default=",".join(golden.KINDS),
+        help="only these kinds of case, keeping the others in --out: A (search), "
+        "U (unanswerable), C, D, E, F, G",
+    )
 
     r = commands.add_parser("run", help="run Rudcon's AI parts against the Golden set")
     r.add_argument("--limit", type=float, required=True, help="most this run may spend, $")
@@ -194,7 +206,16 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--results", default="evals/results", help="where the results file goes")
     r.add_argument("--label", default="", help="a word for the run's name")
     r.add_argument("--smoke", action="store_true", help="mark the results as a smoke run")
+    r.add_argument(
+        "--max-cases",
+        type=int,
+        default=0,
+        help="at most this many cases of each kind (the first ones), such as 20",
+    )
     r.add_argument("--concurrency", type=int, default=4, help="cases run side by side")
+    r.add_argument(
+        "--judge", default="", help="the decision Model for D instead of the one set in Rudcon"
+    )
     r.add_argument(
         "--second-grading",
         type=int,
