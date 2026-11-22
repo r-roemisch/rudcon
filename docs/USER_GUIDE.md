@@ -87,8 +87,8 @@ Nine common tasks, from start to finish. Each section further down explains its 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
 2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
-4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
-5. Open **YouTube** in the sidebar. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. Do the same for the X post on **X**.
+4. Under **Send to Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
+5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. **Next Piece** at the top takes you to the X post.
 6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
 8. When nothing more will come of the Idea, press **Close the Idea** at the bottom of its Core text's page, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
@@ -121,7 +121,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Write the Core text until it says what you want. Use the **Chat** beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
 2. Press **Finish the Core text**, and read the Judge's Verdict on it.
-3. Under **Send to Channels**, tick each Format and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open on …** takes you to the Piece's own page.
+3. Under **Send to Channels**, the Formats you sent to last time come ticked; change the ticks if you like and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open the first Piece** takes you to the first one's own page.
 
 ### 6. Turning on the X Connection
 
@@ -366,7 +366,7 @@ If the same Core text was changed in another window, Rudcon refuses to write ove
 
 When the Core text says what you want it to say, press **Finish the Core text**. You can still change it afterwards.
 
-A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
+A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). The Formats you sent to last time come ticked. A Model then drafts each new Piece, one after another; each takes a few seconds, and **Open the first Piece** takes you to the first. Send the same Format again for a second Piece.
 
 **Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to the Piece's own page. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
 
@@ -387,6 +387,8 @@ Longer explanations on these pages wait behind **More**.
 ### A Piece's own page
 
 The Piece on the left, its **Preview** on the right. The Preview stays in view while you scroll. On a narrow screen, **Edit | Preview** at the top switches between them.
+
+**Next Piece**, at the top, opens the next Piece waiting for you on any Channel: drafts, and approved Pieces waiting for Hand-off. Those with a planned day come first, the earliest first, then the rest in the order they were sent; after the last comes the first again. The arrows beside it go to the one before and the one after, and "2 of 5 waiting" says where you are.
 
 A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
 
@@ -423,6 +425,7 @@ Once you approve a Piece, its page shows Hand-off, still beside the Preview, and
 1. Press **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
 2. For a Blog post, press **Write the Markdown file** instead. Rudcon writes it into the Blog post folder chosen in Settings, with a header your website reads: title, description, date and tags. Writing it again after a change overwrites the same file.
 3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then moves to the Archive, and its page links to it.
+4. **Next Piece: …** opens the next Piece waiting. After the last Piece of an Idea, the page offers **Close the Idea** as well.
 
 **Back to draft** makes an approved Piece editable again.
 

@@ -24,8 +24,8 @@ export function WorkshopPage() {
   } else if (rows.state.data.length === 0) {
     body = (
       <p className="empty">
-        Nothing in the Workshop yet. On the <Link to="/ideas">Ideas</Link> screen, open an Idea and press{" "}
-        <strong>Write the Core text</strong>.
+        Nothing in the Workshop yet. On <Link to="/deciding">Deciding</Link>, open an Idea and press{" "}
+        <strong>Go: write the Core text</strong>.
       </p>
     );
   } else {

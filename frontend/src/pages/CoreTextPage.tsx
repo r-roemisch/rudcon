@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ChatPanel } from "../components/ChatPanel";
+import { CloseIdea } from "../components/CloseIdea";
 import { CouncilPanel } from "../components/CouncilPanel";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
-import { changeIdea } from "../ideas";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
 import { draftPiece, PIECE_STATUS, type Piece, pieceBackupKey, piecePath, withdrawPiece } from "../pieces";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
@@ -60,6 +60,7 @@ export function CoreTextPage() {
 
 function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void }) {
   const { idea, core, pieces, channels } = data;
+  const navigate = useNavigate();
   const subjects = useLoad(listSubjects, []);
   const subjectName =
     idea.subject_id === null
@@ -85,6 +86,8 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
   const drafting = useDrafting(onChanged);
   // Finishing the Core text runs the Judge on it (docs/SPEC.md, section 6.3).
   const [justFinished, setJustFinished] = useState(false);
+  // The Pieces the last Send made here, so the first can be opened at once.
+  const [justSent, setJustSent] = useState<Piece[]>([]);
 
   // Where the cursor is, and what is selected: for Insert, Tighten selection, and a chat
   // message the Author sends with the selected passage.
@@ -244,16 +247,32 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
           }}
         />
       ) : idea.status === "open" ? (
-        <SendPanel
-          ideaId={idea.id}
-          channels={channels}
-          saveFirst={() => editor.save()}
-          onSent={(sent) => {
-            const before = new Set(pieces.map((piece) => piece.id));
-            onChanged();
-            void drafting.draftEach(sent.pieces.filter((piece) => !before.has(piece.id)).map((piece) => piece.id));
-          }}
-        />
+        <>
+          <SendPanel
+            ideaId={idea.id}
+            channels={channels}
+            lastSent={data.last_sent}
+            saveFirst={() => editor.save()}
+            onSent={(sent) => {
+              const before = new Set(pieces.map((piece) => piece.id));
+              const made = sent.pieces.filter((piece) => !before.has(piece.id));
+              setJustSent(made);
+              onChanged();
+              void drafting.draftEach(made.map((piece) => piece.id));
+            }}
+          />
+          {justSent.length > 0 ? (
+            <div className="sent-next" role="status">
+              <p>
+                {justSent.length === 1 ? "Sent to 1 Format." : `Sent to ${justSent.length} Formats.`} A Model drafts each
+                Piece in turn; you approve every one.
+              </p>
+              <Link className="button" to={piecePath(justSent[0]!)}>
+                Open the first Piece
+              </Link>
+            </div>
+          ) : null}
+        </>
       ) : (
         <section className="send-panel" aria-labelledby="send-heading">
           <h2 id="send-heading" className="section-title">
@@ -277,47 +296,17 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
       </div>
 
       <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
-      {idea.status === "open" ? <CloseIdea ideaId={idea.id} saveFirst={() => editor.save()} /> : null}
+      {idea.status === "open" ? (
+        <div className="section close-idea">
+          <CloseIdea ideaId={idea.id} saveFirst={() => editor.save()} onClosed={() => navigate("/workshop")} />
+          <span className="hint">When nothing more will come of this Idea.</span>
+        </div>
+      ) : null}
       </div>
       <ChatPanel ideaId={idea.id} selection={selection} saveFirst={() => editor.save()} onInsert={insert} />
       </div>
 
     </article>
-  );
-}
-
-// Closing an Idea happens here, where its Core text is (docs/SPEC.md, section 4.2): a closed
-// Idea leaves the Workshop and can be reopened on Ideas.
-function CloseIdea({ ideaId, saveFirst }: { ideaId: number; saveFirst: () => Promise<boolean> }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ApiError | null>(null);
-  const navigate = useNavigate();
-  const close = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (await saveFirst()) {
-        await changeIdea(ideaId, { status: "closed" });
-        navigate("/workshop");
-      }
-    } catch (caught) {
-      setError(asApiError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="section close-idea">
-      <ConfirmButton
-        label="Close the Idea"
-        question="Close it? Its Core text goes to no more Channels. You can reopen it on Ideas."
-        confirm="Close it"
-        disabled={busy}
-        onConfirm={() => void close()}
-      />
-      <span className="hint">When nothing more will come of this Idea.</span>
-      {error ? <ErrorNotice error={error} /> : null}
-    </div>
   );
 }
 
@@ -365,15 +354,20 @@ function FinishBar({
 function SendPanel({
   ideaId,
   channels,
+  lastSent,
   saveFirst,
   onSent,
 }: {
   ideaId: number;
   channels: ChannelInfo[];
+  lastSent: { channel: string; format: string }[];
   saveFirst: () => Promise<boolean>;
   onSent: (detail: WorkshopDetail) => void;
 }) {
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  // The Formats come ticked as they were sent last time (docs/SPEC.md, section 4.9).
+  const [chosen, setChosen] = useState<Set<string>>(
+    () => new Set(lastSent.map((target) => `${target.channel}:${target.format}`)),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const toggle = (key: string) => {
@@ -395,7 +389,6 @@ function SendPanel({
           return { channel: channel!, format: format! };
         });
         const sent = await sendToChannels(ideaId, targets);
-        setChosen(new Set());
         onSent(sent);
       }
     } catch (caught) {

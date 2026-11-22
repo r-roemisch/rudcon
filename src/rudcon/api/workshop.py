@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon import channels, feedback
+from rudcon import channels, feedback, settings_store
 from rudcon import pieces as pieces_service
 from rudcon.api.ideas import idea_or_404
 from rudcon.api.ideas import view as idea_view
@@ -34,6 +34,8 @@ from rudcon.tables import (
 router = APIRouter(prefix="/api")
 
 MAX_CORE_CHARS = 500_000
+# The Formats ticked at the last Send.
+SENT_KEY = "send_formats"
 
 
 class Save(BaseModel):
@@ -72,8 +74,21 @@ def core_view(core: CoreText) -> dict:
 def core_or_404(db: Session, idea_id: int) -> CoreText:
     core = db.scalar(select(CoreText).where(CoreText.idea_id == idea_id))
     if core is None:
-        raise NotFound("This Idea has no Core text yet. Start one from the Ideas screen.")
+        raise NotFound(
+            "This Idea has no Core text yet. Open it on Deciding and press Go: write the Core text."
+        )
     return core
+
+
+def last_sent(db: Session) -> list[dict]:
+    """The Formats the Author sent a Core text to last time, which come ticked next time.
+    A Format Rudcon no longer has is left out."""
+    stored = settings_store.get(db, SENT_KEY) or []
+    return [
+        {"channel": t["channel"], "format": t["format"]}
+        for t in stored
+        if isinstance(t, dict) and channels.find_format(t.get("channel"), t.get("format"))
+    ]
 
 
 def _detail(db: Session, idea: Idea, core: CoreText) -> dict:
@@ -83,6 +98,7 @@ def _detail(db: Session, idea: Idea, core: CoreText) -> dict:
         "core": core_view(core),
         "pieces": [pieces_service.view(db, piece) for piece in pieces],
         "channels": channels.as_data(),
+        "last_sent": last_sent(db),
     }
 
 
@@ -199,6 +215,9 @@ def send(idea_id: int, body: Send, db: Database) -> dict:
                 code="invalid_input",
                 status=422,
             )
+    # What was ticked comes ticked next time (docs/SPEC.md, section 4.9).
+    sent = {(t.channel, t.format): {"channel": t.channel, "format": t.format} for t in body.targets}
+    settings_store.put(db, SENT_KEY, list(sent.values()))
     for target in body.targets:
         db.add(
             Piece(

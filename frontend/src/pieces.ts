@@ -97,6 +97,25 @@ export const resetRules = (channel: string, format: string) =>
 
 export const readPiece = (id: number) => api<Piece>(`/api/pieces/${id}`);
 
+// One Piece in the waiting line, as Next Piece and its arrows name it.
+export interface QueuedPiece {
+  id: number;
+  channel: ChannelKey;
+  format_name: string;
+  idea_title: string;
+  status: PieceStatus;
+}
+
+// Where a Piece is among the Pieces waiting for the Author, across all Channels: drafts and
+// approved Pieces, those with a planned day first, then in the order they were sent. The
+// line goes round. A Piece no longer waiting has no position.
+export interface PieceQueue {
+  position: number | null;
+  total: number;
+  previous: QueuedPiece | null;
+  next: QueuedPiece | null;
+}
+
 // A Piece's own page: the Piece, its Channel and Format, and what its Preview and
 // Hand-off need.
 export interface PiecePageData {
@@ -107,6 +126,14 @@ export interface PiecePageData {
   blog_folder: string;
   // The name the Preview shows; "" until the Author sets one in Settings.
   preview_name: string;
+  queue: PieceQueue;
+  // Its Idea: whether it is open, and how many of its Pieces are not published yet.
+  idea: { status: string; pieces_left: number };
+}
+
+// "2 of 5 waiting", or "4 waiting" for a Piece that no longer waits.
+export function queueCount(queue: PieceQueue): string {
+  return queue.position === null ? `${queue.total} waiting` : `${queue.position} of ${queue.total} waiting`;
 }
 
 export const readPiecePage = (id: number) => api<PiecePageData>(`/api/pieces/${id}/page`);

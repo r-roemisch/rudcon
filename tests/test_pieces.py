@@ -449,6 +449,34 @@ def test_a_pieces_page_has_the_piece_its_format_and_what_the_preview_needs(clien
     assert client.get("/api/pieces/9999/page").status_code == 404
 
 
+def test_next_piece_goes_through_every_piece_waiting_planned_day_first(client, model):
+    model()
+    idea = _finished(client)
+    blog, x_post, short = _sent(client, idea, ("website", "blog_post"), ("x", "x_post"),
+                                ("youtube", "short"))  # fmt: skip
+    for piece in (blog, x_post):
+        assert client.post(f"/api/pieces/{piece['id']}/draft", json={}).status_code == 200
+    client.patch(f"/api/pieces/{short['id']}", json={"planned_for": "2026-12-01"})
+
+    def queue(piece: dict) -> dict:
+        return client.get(f"/api/pieces/{piece['id']}/page").json()["queue"]
+
+    first = queue(short)  # the one with a planned day comes first, then in the order sent
+    assert (first["position"], first["total"]) == (1, 3)
+    assert first["next"]["id"] == blog["id"] and first["previous"]["id"] == x_post["id"]
+    after_blog = {"id": x_post["id"], "channel": "x", "format_name": "X post",
+                  "idea_title": "Why agents leak data", "status": "draft"}  # fmt: skip
+    assert queue(blog)["next"] == after_blog
+    assert client.post(f"/api/pieces/{blog['id']}/approve").status_code == 200
+    assert queue(blog)["position"] == 2  # approved, it waits for Hand-off
+    url = "https://example.com/blog/leaks"
+    assert client.post(f"/api/pieces/{blog['id']}/publish", json={"url": url}).status_code == 200
+    published = client.get(f"/api/pieces/{blog['id']}/page").json()
+    assert published["queue"]["position"] is None and published["queue"]["total"] == 2
+    assert published["queue"]["next"]["id"] == x_post["id"]  # the one that came after it
+    assert published["idea"] == {"status": "open", "pieces_left": 2}
+
+
 def test_the_name_in_previews_is_set_in_settings(client, model):
     model()
     piece = _drafted(client, "linkedin", "linkedin_post")

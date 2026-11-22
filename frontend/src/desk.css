@@ -1,0 +1,88 @@
+/* The writing desk and the Piece's page (docs/SPEC.md, section 4.9): the way on from one
+ * stage to the next, the Core text's page as a writing desk, and the Piece's page with the
+ * Preview first. The tokens are styles.css's. */
+
+/* ── Next Piece ────────────────────────────────────────────────────────────────────── */
+
+.piece-queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0;
+}
+
+.piece-queue-empty {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.queue-count {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.queue-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.queue-arrow:hover {
+  background: var(--hover);
+  border-color: var(--field-border);
+}
+
+.next-offer {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
+.published-panel,
+.last-piece {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+}
+
+.published-panel > .notice {
+  margin: 0;
+}
+
+.last-piece {
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.last-piece p {
+  margin: 0;
+}
+
+/* After Send: the one button that leads on. */
+.sent-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  max-width: 52rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 4px solid var(--done);
+  border-radius: 0.5rem;
+  background: var(--done-bg);
+}
+
+.sent-next p {
+  flex: 1 1 18rem;
+  margin: 0;
+}

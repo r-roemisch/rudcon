@@ -28,6 +28,8 @@ export interface WorkshopDetail {
   core: CoreView;
   pieces: Piece[];
   channels: ChannelInfo[];
+  // The Formats ticked at the last Send, which come ticked again.
+  last_sent: { channel: string; format: string }[];
 }
 
 export interface WorkshopRow {

@@ -1,6 +1,7 @@
 import "@fontsource-variable/overpass";
 import "@fontsource-variable/source-serif-4";
 import "./styles.css";
+import "./desk.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

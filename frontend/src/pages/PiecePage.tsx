@@ -1,9 +1,11 @@
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
+import { CloseIdea } from "../components/CloseIdea";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { More } from "../components/More";
+import { NextPieceOffer, PieceQueueNav } from "../components/NextPiece";
 import { Preview } from "../components/Preview";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
@@ -55,18 +57,27 @@ export function PiecePage({ screen }: { screen: Screen }) {
   } else if (page.state.status === "loading") {
     body = <p className="quiet">Loading…</p>;
   } else {
-    const { piece, format, channel, preview_name: name, blog_folder: blogFolder } = page.state.data;
+    const { piece, format, channel, preview_name: name, blog_folder: blogFolder, queue, idea } = page.state.data;
     const toChannel = () => navigate(screen.path);
     let work;
     if (piece.status === "published") {
       work = (
         <PieceColumns
           main={
-            <div className="notice notice-done" role="status">
-              <p>
-                Published {when(piece.published_at)}. It is in the{" "}
-                <Link to={`/archive#idea-${piece.idea_id}`}>Archive</Link>, with its numbers.
-              </p>
+            <div className="published-panel">
+              <div className="notice notice-done" role="status">
+                <p>
+                  Published {when(piece.published_at)}. It is in the{" "}
+                  <Link to={`/archive#idea-${piece.idea_id}`}>Archive</Link>, with its numbers.
+                </p>
+              </div>
+              <NextPieceOffer queue={queue} />
+              {idea.status === "open" && idea.pieces_left === 0 ? (
+                <div className="last-piece">
+                  <p>That was the last Piece of this Idea. If nothing more will come of it:</p>
+                  <CloseIdea ideaId={piece.idea_id} className="button button-quiet" onClosed={page.reload} />
+                </div>
+              ) : null}
             </div>
           }
           side={<Preview format={format} fields={piece.fields} name={name} />}
@@ -99,8 +110,10 @@ export function PiecePage({ screen }: { screen: Screen }) {
           <p className="piece-page-from">
             {channel.name}, from <Link to={`/workshop/${piece.idea_id}`}>{piece.idea_title}</Link>
           </p>
+          <PieceQueueNav queue={queue} />
         </header>
-        {work}
+        {/* Next Piece may open another Piece of the same Channel: its editor starts afresh. */}
+        <Fragment key={piece.id}>{work}</Fragment>
       </>
     );
   }

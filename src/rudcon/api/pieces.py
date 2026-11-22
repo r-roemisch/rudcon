@@ -109,6 +109,7 @@ def piece_page(piece_id: int, db: Database) -> dict:
     Hand-off need."""
     found = pieces.piece_or_404(db, piece_id)
     channel, fmt = pieces.channel_format(found)
+    idea = db.get(Idea, found.idea_id)
     return {
         "piece": pieces.view(db, found),
         "channel": {"key": channel.key, "name": channel.name},
@@ -116,6 +117,13 @@ def piece_page(piece_id: int, db: Database) -> dict:
         "voice_guide_set": bool((settings_store.get(db, pieces.VOICE_KEY) or "").strip()),
         "blog_folder": settings_store.get(db, pieces.FOLDER_KEY) or "",
         "preview_name": settings_store.get(db, pieces.PREVIEW_NAME_KEY) or "",
+        # Next Piece: where this one is among the Pieces waiting, across all Channels.
+        "queue": pieces.queue(db, found),
+        # After its last Piece is published, the Idea can be closed.
+        "idea": {
+            "status": idea.status if idea else "",
+            "pieces_left": pieces.pieces_left(db, found.idea_id),
+        },
     }
 
 

@@ -131,6 +131,23 @@ def test_sending_to_channels_makes_one_piece_per_format(client):
     assert not any(p["older_than_core_text"] for p in pieces)
 
 
+def test_the_formats_sent_last_time_come_ticked_next_time(client):
+    first, second = _finished(client), _finished(client)
+    assert client.get(f"/api/ideas/{first}/core-text").json()["last_sent"] == []
+    targets = [{"channel": "x", "format": "x_post"}, {"channel": "x", "format": "x_post"},
+               {"channel": "linkedin", "format": "linkedin_post"}]  # fmt: skip
+    client.post(f"/api/ideas/{first}/pieces", json={"targets": targets})
+    assert client.get(f"/api/ideas/{second}/core-text").json()["last_sent"] == [
+        {"channel": "x", "format": "x_post"}, {"channel": "linkedin", "format": "linkedin_post"},
+    ]  # fmt: skip
+
+
+def test_an_idea_without_a_core_text_points_to_go_on_deciding(client):
+    response = client.get(f"/api/ideas/{_idea(client)}/core-text")
+    assert response.status_code == 404
+    assert "Go: write the Core text" in response.json()["error"]["message"]
+
+
 def test_a_core_text_in_work_cannot_be_sent(client):
     idea = _idea(client)
     _start(client, idea)
