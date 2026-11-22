@@ -17,8 +17,8 @@ import httpx2 as httpx
 import pytest
 from sqlalchemy import select
 
+from evals import blind, cases, env, golden, meter, report, runner, texts, variants, workspace
 from evals import budget as budget_module
-from evals import cases, env, golden, meter, report, runner, texts, variants, workspace
 from evals.budget import Budget, BudgetStop
 from evals.grading import ADMITS_NOTHING, REPEATS_IDEA, Grade
 from rudcon import db, pieces, settings_store, spending
@@ -677,7 +677,7 @@ def test_unreal_sources_are_ids_no_tool_gave_and_ideas_that_do_not_exist():
 
 def test_twelve_pairs_balance_six_models():
     models = [f"m{i}" for i in range(6)]
-    pairs = runner.model_pairs(models, 12)
+    pairs = blind.model_pairs(models, 12)
     assert len(pairs) == 12 and all(a != b for a, b in pairs)
     counts = {m: sum(m in p for p in pairs) for m in models}
     assert set(counts.values()) == {4}
@@ -699,14 +699,14 @@ def test_blind_pairs_come_from_valid_drafts_in_random_order():
                         "output": {"text": f"{core} {fmt} by {model}"},
                     }
                 )
-    pairs = runner.blind_pairs(rows, n=6, seed=1)
+    pairs = blind.blind_pairs(rows, n=6, seed=1)
     assert len(pairs) == 6
     for pair in pairs:
         assert len(set(pair["models"])) == 2
         for text, model in zip(pair["texts"], pair["models"], strict=True):
             assert text.endswith(model)
             assert not (model == "c/three" and pair["format"] == "x_post")
-    firsts = {pair["models"][0] for pair in runner.blind_pairs(rows, n=12, seed=3)}
+    firsts = {pair["models"][0] for pair in blind.blind_pairs(rows, n=12, seed=3)}
     assert len(firsts) > 1
 
 
@@ -762,7 +762,7 @@ def a_results(smoke: bool = True) -> dict:
             "input": {
                 "question": f"Question {case_id}",
                 "format_name": "X post",
-                "core_title": "Pick one task",
+                "core_title": "Pick one <task>",
             },
             "expected": {"answer": "The right thing."},
             "output": {"answer": "An answer.", "text": "A draft."},
@@ -858,9 +858,9 @@ def test_the_report_page_keeps_the_page_rules(tmp_path, monkeypatch):
     pair_html = html[html.index('id="pair-1"') : html.index('id="progress"')]
     assert "Claude Sonnet" not in pair_html
     secret = json.loads(re.search(r'id="blind-secret">(.*?)</script>', html).group(1))
-    assert json.loads(base64.b64decode(secret))["1"] == [
-        "Claude Sonnet 5.5",
+    assert sorted(json.loads(base64.b64decode(secret))["1"]) == [
         "Claude Sonnet (latest alias)",
+        "Claude Sonnet 5.5",
     ]
     assert "localStorage" in html and "try{" in html
     assert "differ by up to <b>10%</b>" in html  # the noise floor from Sonnet and its alias

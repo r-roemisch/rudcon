@@ -16,6 +16,7 @@ from html import escape
 from pathlib import Path
 from statistics import mean
 
+from evals.blind import blind_pairs
 from evals.cases import PART_NAMES, RESULTS_DIR
 from evals.workspace import SONNET_ALIAS
 
@@ -1013,7 +1014,8 @@ def page(runs: list[dict]) -> tuple[str, str]:
     floor = noise_floor(table)
     agree, regraded, second = agreement(runs)
     advice = to_change(parts, table)
-    pairs = next((r["blind_pairs"] for r in reversed(runs) if r.get("blind_pairs")), [])
+    # From every run's drafts with the shipped prompt, so Models run apart are paired too.
+    pairs = blind_pairs([r for r in rows if r.get("variant") in (None, "shipped")])
     prompts = prompt_outcome(rows)
     notes = list(dict.fromkeys(n for r in runs for n in r.get("notes", [])))
     notes_html = (
