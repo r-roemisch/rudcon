@@ -34,12 +34,14 @@ def test_an_empty_start_page_says_what_each_channel_has(client):
         ("youtube", "youtube", False, None), ("linkedin", "none", False, None),
     ]  # fmt: skip
     assert page["best"] == []
-    assert page["waiting"]["open_ideas"] == 0
+    assert page["waiting"]["ideas_to_look_at"] == 0 and page["waiting"]["ideas_to_decide"] == 0
 
 
 def test_what_is_waiting_is_counted_where_it_waits(client, model):
     model()
     client.post("/api/ideas", json={"title": "Just captured"})
+    weighed = client.post("/api/ideas", json={"title": "Being weighed"}).json()["id"]
+    client.post(f"/api/ideas/{weighed}/decide")
     idea = _finished(client)
     started = client.post("/api/ideas", json={"title": "In work"}).json()["id"]
     client.post(f"/api/ideas/{started}/core-text")
@@ -49,7 +51,7 @@ def test_what_is_waiting_is_counted_where_it_waits(client, model):
         client.post(f"/api/pieces/{piece['id']}/draft", json={})
     client.post(f"/api/pieces/{short['id']}/approve")
     waiting = client.get("/api/start").json()["waiting"]
-    assert waiting["open_ideas"] == 3
+    assert waiting["ideas_to_look_at"] == 1 and waiting["ideas_to_decide"] == 1
     assert waiting["core_texts_in_work"] == 1
     assert waiting["to_approve"] == {"total": 1, "by_channel": {"x": 1}}
     assert waiting["to_draft"] == {"total": 1, "by_channel": {"linkedin": 1}}
@@ -110,7 +112,7 @@ def test_demo_mode_shows_samples_and_leaves_the_real_data_alone(client):
     assert get_settings().demo_flag.exists()
     ideas = client.get("/api/ideas", params={"status": "open"}).json()["ideas"]
     assert "My real Idea" not in [i["title"] for i in ideas]
-    assert len(ideas) == 8
+    assert len(ideas) == 9
     assert [s["name"] for s in client.get("/api/subjects").json()] == ["AI security"]
     page = client.get("/api/start").json()
     assert all(t["numbers"] for t in page["tiles"] if t["kind"] != "none")
@@ -134,6 +136,13 @@ def test_demo_mode_shows_samples_and_leaves_the_real_data_alone(client):
     assert source["id"] == "P1" and "[P1]" in answer["text"] and answer["inserts"]
     document = client.get(f"/api/documents/{source['document_id']}")
     assert document.status_code == 200 and document.json()["title"] == source["title"]
+    # Every step of finding an Idea has samples: Inspiration, Ideas and Deciding.
+    waiting = client.get("/api/suggestions").json()["suggestions"]
+    assert len(waiting) == 5 and len({s["run_id"] for s in waiting}) == 2
+    assert len(client.get("/api/ideas", params={"stage": "new"}).json()["ideas"]) == 2
+    deciding = client.get("/api/ideas", params={"stage": "deciding"}).json()["ideas"]
+    weighed = next(i for i in deciding if i["judged"])
+    assert len(deciding) == 2 and weighed["done_check"]["summary"] and weighed["links"]
 
     assert client.put("/api/settings/demo", json={"on": False}).json() == {"demo": False}
     assert client.get("/api/health").json()["demo"] is False
@@ -194,7 +203,7 @@ def test_the_samples_are_built_once_and_anew_when_they_change(client, monkeypatc
     titles = [
         i["title"] for i in client.get("/api/ideas", params={"status": "open"}).json()["ideas"]
     ]
-    assert "Added during the demo" not in titles and len(titles) == 8
+    assert "Added during the demo" not in titles and len(titles) == 9
 
 
 def test_demo_mode_is_switched_only_when_no_work_runs(client, model):

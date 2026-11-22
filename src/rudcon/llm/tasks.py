@@ -28,7 +28,7 @@ class Task:
 
 TASKS: tuple[Task, ...] = (
     Task("suggest", "Suggestions and Sharpen", "language",
-         "Proposes Ideas, and sharpens vague ones.", 4000),
+         "Proposes Ideas, sharpens vague ones, and says whether one has been done.", 4000),
     Task("chat", "Chat", "language",
          "Talks with you beside the Core text.", 3000),
     Task("adapt", "Adapting", "language",

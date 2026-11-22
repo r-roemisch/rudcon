@@ -117,13 +117,45 @@ def test_a_dismissed_suggestion_leaves_the_list(client, run):
     assert [s["id"] for s in client.get("/api/suggestions").json()["suggestions"]] == [first["id"]]
 
 
-def test_with_the_judge_ticked_suggestions_arrive_judged(client, run):
+def test_suggestion_runs_do_not_judge(client, run):
+    script = run({"suggestions": [SUGGESTION]})
+    page = _start(client, tools=["judge", "ideas"]).json()
+    assert "judge" not in [t["key"] for t in page["tools"]]
+    [item] = page["suggestions"]
+    assert "verdict" not in item
+    assert client.post(f"/api/suggestions/{item['id']}/judge", json={}).status_code == 404
+    system = script.chat[0]["messages"][0]["content"]
+    assert "a one-line reason of at most 15 words" in system
+
+
+def test_suggestions_come_in_groups_by_run_and_an_older_group_can_be_set_aside(client, run):
+    from tests.test_feedback import _all
+
+    run({"suggestions": [SUGGESTION, {**SUGGESTION, "title": "Older, second"}]},
+        {"suggestions": [{**SUGGESTION, "title": "Newer"}]})  # fmt: skip
+    older = _start(client, tools=[]).json()["suggestions"]
+    page = _start(client, tools=[]).json()
+    titles = [s["title"] for s in page["suggestions"]]
+    assert titles == ["Newer", "Older, second", SUGGESTION["title"]]
+    newer_run, older_run = page["suggestions"][0]["run_id"], older[0]["run_id"]
+    assert newer_run != older_run and all(s["run_at"] for s in page["suggestions"])
+
+    page = client.post(f"/api/suggestions/runs/{older_run}/set-aside").json()
+    assert [s["title"] for s in page["suggestions"]] == ["Newer"]
+    assert _all("suggestion") == []  # set aside unread: no Feedback
+    assert client.post(f"/api/suggestions/{older[0]['id']}/accept").status_code == 409
+
+
+def test_dropping_an_accepted_suggestion_names_the_model_that_suggested_it(client, run):
+    from tests.test_feedback import _all
+
     run({"suggestions": [SUGGESTION]})
-    [item] = _start(client, tools=["judge"]).json()["suggestions"]
-    verdict = item["verdict"]
-    assert verdict["target"] == "suggestion" and verdict["results"][0]["level"] == 3.8
-    again = client.post(f"/api/suggestions/{item['id']}/judge", json={"criteria": ["depth"]})
-    assert [r["key"] for r in again.json()["results"]] == ["depth"]
+    [item] = _start(client, tools=[]).json()["suggestions"]
+    idea = client.post(f"/api/suggestions/{item['id']}/accept").json()["idea_id"]
+    client.post(f"/api/ideas/{idea}/decide")
+    client.post(f"/api/ideas/{idea}/drop", json={"reason": "Too broad."})
+    [dropped] = _all("drop")
+    assert dropped["model"] == item["model"] and dropped["value"]["suggested"] is True
 
 
 def test_no_usable_suggestions_fails_the_run_with_a_reason(client, run):

@@ -15,6 +15,7 @@ import {
   readBackups,
   readSettings,
   saveBlogFolder,
+  savePreviewName,
   saveVoiceGuide,
   type Settings,
   switchDemoMode,
@@ -57,6 +58,7 @@ export function SettingsPage() {
       {settings.state.status === "ready" ? (
         <>
           <VoiceGuide initial={settings.state.data.voice_guide} />
+          <PreviewName initial={settings.state.data.preview_name} />
           <BlogFolder initial={settings.state.data.blog_folder} />
           <CriteriaSection />
           <ToolsSection />
@@ -326,6 +328,60 @@ function VoiceGuide({ initial }: { initial: string }) {
           </button>
           <span className={`save-state ${changed ? "save-unsaved" : "save-saved"}`} role="status">
             {changed ? "Not saved yet" : saved ? "Saved" : ""}
+          </span>
+        </div>
+        {error ? <ErrorNotice error={error} /> : null}
+      </form>
+    </section>
+  );
+}
+
+// The name each Piece's Preview shows it under, with its initials as the picture.
+function PreviewName({ initial }: { initial: string }) {
+  const [name, setName] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const changed = name.trim() !== saved;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await savePreviewName(name);
+      setSaved(result.preview_name);
+      setName(result.preview_name);
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="section" id="preview-name" aria-labelledby="preview-name-heading">
+      <h2 id="preview-name-heading" className="section-title">
+        Name in previews
+      </h2>
+      <p className="section-lead">The name each Piece's Preview shows, with its initials as the picture.</p>
+      <form className="stack" onSubmit={(event) => void submit(event)}>
+        <div className="field">
+          <label htmlFor="preview-name-text">Name</label>
+          <input
+            id="preview-name-text"
+            value={name}
+            maxLength={60}
+            placeholder="You"
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <div className="form-actions">
+          <button type="submit" className="button" disabled={busy || !changed}>
+            Save the name
+          </button>
+          <span className="save-state" role="status">
+            {changed ? "Not saved yet" : saved ? `Previews show ${saved}` : "Previews show You"}
           </span>
         </div>
         {error ? <ErrorNotice error={error} /> : null}
@@ -612,7 +668,6 @@ const TOOL_NAMES: Record<string, [string, string]> = {
   statistics: ["Channel statistics", "Reads the stored numbers and your best Pieces."],
   ideas: ["Ideas", "Reads your existing Ideas, so nothing is suggested twice."],
   web_search: ["Web search", "Searches the live web, after showing you the searches and their cost."],
-  judge: ["Judge", "Suggestion runs only: each Suggestion arrives with a Verdict on your ticked Idea Criteria."],
 };
 
 function ToolsSection() {

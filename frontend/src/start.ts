@@ -40,7 +40,8 @@ export interface StartPageData {
   tiles: Tile[];
   best: BestPiece[];
   waiting: {
-    open_ideas: number;
+    ideas_to_look_at: number;
+    ideas_to_decide: number;
     core_texts_in_work: number;
     to_approve: Counted;
     to_draft: Counted;

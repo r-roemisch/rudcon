@@ -1,9 +1,10 @@
-"""Suggestions and Sharpen (docs/SPEC.md, sections 4.2 and 6.2).
+"""Suggestions on Inspiration, and Sharpen on Deciding (docs/SPEC.md, sections 4.2, 6.2).
 
 A Suggestion becomes an Idea only when the Author accepts it; dismissing keeps it, for
-Feedback (section 6.8). A run is saved after every step like a chat turn, waits for the
-Author before any web search, and can be resumed or discarded after a restart. With the
-Judge Tool ticked, every Suggestion arrives with a Verdict on the ticked Idea Criteria.
+Feedback (section 6.8). Setting aside an older run's Suggestions clears them unread and
+leaves no Feedback. A run is saved after every step like a chat turn, waits for the Author
+before any web search, and can be resumed or discarded after a restart. Suggestion runs do
+not judge: an Idea is judged on Deciding.
 """
 
 from __future__ import annotations
@@ -34,16 +35,14 @@ from rudcon.tables import Idea, IdeaLink, Subject, Suggestion, SuggestionRun, ut
 
 log = logging.getLogger("rudcon.suggest")
 
-TOOL_KEYS = [*tools.TOOLS, "judge"]
+TOOL_KEYS = list(tools.TOOLS)
 INTERRUPTED = "Rudcon stopped during this run. Resume it, or discard it."
 
 
 def tool_defaults(db) -> dict[str, bool]:
     stored = settings_store.get(db, TOOLS_KEY)
     stored = stored if isinstance(stored, dict) else {}
-    defaults = {key: bool(stored.get(key, tool.default_on)) for key, tool in tools.TOOLS.items()}
-    defaults["judge"] = bool(stored.get("judge", False))
-    return defaults
+    return {key: bool(stored.get(key, tool.default_on)) for key, tool in tools.TOOLS.items()}
 
 
 @asynccontextmanager
@@ -55,9 +54,7 @@ async def _graph():
 # ── Reading ───────────────────────────────────────────────────────────────────────────
 
 
-def _suggestion(db, item: Suggestion) -> dict:
-    from rudcon.judge import service as judge
-
+def _suggestion(db, item: Suggestion, run_at: dict | None = None) -> dict:
     return {
         "id": item.id,
         "kind": item.kind,
@@ -69,7 +66,8 @@ def _suggestion(db, item: Suggestion) -> dict:
         "status": item.status,
         "idea_id": item.idea_id,
         "model": item.model,
-        "verdict": judge.latest(db, "suggestion", item.id),
+        "run_id": item.run_id,
+        "run_at": (run_at or {}).get(item.run_id),
         "thumb": feedback.thumb(db, "suggestion", item.id),
         "created_at": item.created_at.isoformat(timespec="seconds") + "Z",
     }
@@ -96,10 +94,14 @@ def page(db) -> dict:
         .order_by(Suggestion.id.desc())
     ).all()
     names = {key: tool.name for key, tool in tools.TOOLS.items()}
-    names["judge"] = "Judge"
+    runs_of = {s.run_id for s in fresh}
+    run_at = {
+        r.id: r.created_at.isoformat(timespec="seconds") + "Z"
+        for r in db.scalars(select(SuggestionRun).where(SuggestionRun.id.in_(runs_of)))
+    }
     return {
         "run": _run_view(run),
-        "suggestions": [_suggestion(db, s) for s in fresh],
+        "suggestions": [_suggestion(db, s, run_at) for s in fresh],
         "tools": [{"key": k, "name": names[k], "on": on} for k, on in tool_defaults(db).items()],
     }
 
@@ -138,7 +140,7 @@ async def start(subject_ids: list[int], chosen_tools: list[str]) -> None:
         run_id = run.id
     state = {
         "model": model,
-        "tools": [k for k in picked if k != "judge"],
+        "tools": picked,
         "subjects": subjects,
         "fence": tools.Fence().tag,
         "outcomes": [],
@@ -151,7 +153,7 @@ async def start(subject_ids: list[int], chosen_tools: list[str]) -> None:
 async def _run(run_id: int, payload) -> None:
     with session_scope() as db:
         run = db.get(SuggestionRun, run_id)
-        thread, model, judged = run.thread, run.model, "judge" in json.loads(run.tools)
+        thread, model = run.thread, run.model
     config = {
         "configurable": {"thread_id": thread},
         **tracing.graph_config("suggestions", f"suggestion-run-{run_id}"),
@@ -175,7 +177,6 @@ async def _run(run_id: int, payload) -> None:
     if paused:
         _close(run_id, status="waiting", trail=trail, search_plan=paused[0].value)
         return
-    ids = []
     with session_scope() as db:
         for item in result.get("suggestions", []):
             for ref in item["rests_on"]:
@@ -194,18 +195,8 @@ async def _run(run_id: int, payload) -> None:
                 model=model,
             )
             db.add(suggestion)
-            db.flush()
-            ids.append(suggestion.id)
     _close(run_id, status="done", trail=trail)
     await runs.forget(thread)
-    if judged:
-        from rudcon.judge import service as judge
-
-        for suggestion_id in ids:
-            try:
-                await judge.judge_suggestion(suggestion_id)
-            except RudconError as failure:
-                log.info("suggestion %d not judged: %s", suggestion_id, failure.message)
 
 
 def _close(run_id: int, *, status: str, error: str = "", trail=None, search_plan=None) -> None:
@@ -251,7 +242,8 @@ async def resume(run_id: int) -> None:
         subjects = _subjects(db, json.loads(run.subjects))
         state = {
             "model": run.model,
-            "tools": [t for t in json.loads(run.tools) if t != "judge"],
+            # A run from before the Judge Tool was removed may still name it.
+            "tools": [t for t in json.loads(run.tools) if t in tools.TOOLS],
             "subjects": subjects,
             "fence": tools.Fence().tag,
             "outcomes": [],
@@ -270,6 +262,18 @@ def discard(db, run_id: int) -> None:
     ids = db.scalars(select(Suggestion.id).where(Suggestion.run_id == run.id)).all()
     feedback.removed(db, "suggestion", list(ids))
     db.delete(run)
+
+
+def set_aside(db, run_id: int) -> int:
+    """Clear a run's waiting Suggestions unread. They were never decided on, so they leave
+    no Feedback. Returns how many were set aside."""
+    run = _run_or_404(db, run_id)
+    waiting = db.scalars(
+        select(Suggestion).where(Suggestion.run_id == run.id, Suggestion.status == "new")
+    ).all()
+    for item in waiting:
+        item.status, item.decided_at = "set_aside", utcnow()
+    return len(waiting)
 
 
 def recover_interrupted() -> int:

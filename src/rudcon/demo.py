@@ -43,13 +43,15 @@ from rudcon.tables import (
     IdeaLink,
     Piece,
     Subject,
+    Suggestion,
+    SuggestionRun,
     Verdict,
     utcnow,
 )  # fmt: skip
 
 log = logging.getLogger("rudcon.demo")
 
-SAMPLE_VERSION = 5
+SAMPLE_VERSION = 6
 VERSION_KEY = "demo_sample_version"
 
 
@@ -170,6 +172,61 @@ IDEAS = [
     ("Comparing three prompt-injection benchmarks", "Too narrow for the audience.", "closed",
      FINISHED, 50),
     ("A tier list of AI security startups", "", "discarded", None, 45),
+    ("Shadow AI: the tools your team uses without asking", "", "open", None, 2),
+]  # fmt: skip
+
+# Ideas on Deciding (docs/SPEC.md, section 4.2), by number, and since how many days.
+DECIDING = {6: 2, 7: 1}
+
+# The sample answer to "Has it been done?" on the jailbreaks Idea.
+DONE_CHECK = {
+    "searches": ["Explain jailbreaks without the jargon"],
+    "summary": "A lot is published on jailbreaks, but almost all of it is for developers: "
+    "OWASP files them under prompt injection, and security blogs collect working examples. "
+    "Little explains them to non-technical readers with everyday comparisons, which is the "
+    "angle still open.",
+    "links": [
+        {"url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+         "title": "OWASP: Prompt Injection"},
+        {"url": "https://simonwillison.net/tags/prompt-injection/",
+         "title": "Simon Willison: prompt injection"},
+    ],
+    "model": "anthropic/claude-sonnet-5.5",
+}  # fmt: skip
+
+# Sample Suggestion runs: (days ago, [(title, note, reason, rests on)]). A rest is a
+# document's title, "idea:<number>" for an Idea in the Archive, or a web address.
+SUGGESTION_RUNS = [
+    (9, [
+        ("Five questions for your AI vendor, as a LinkedIn post",
+         "Turn the vendor questions into a post for the people who sign the contracts: one "
+         "question per line, and what a good answer sounds like.",
+         "Your vendor note fits LinkedIn's audience of buyers.",
+         ["Questions for your AI vendor about data retention"]),
+        ("Why your AI assistant should not see every customer",
+         "Take the support bot's fix, one customer at a time, and make it a rule any team can "
+         "apply to its own assistant.",
+         "Extends the support-bot story into a rule any team can use.",
+         ["Red-team notes: a support bot in one afternoon"]),
+    ]),
+    (1, [
+        ("The one question to ask before an agent reads your email",
+         "Turn the rule of two into a single question a manager can put to a vendor or to IT "
+         "before switching an assistant on.",
+         "Your agent-leak texts did best; this makes them practical.",
+         ["The rule of two for AI agents", "idea:0"]),
+        ("What a red team finds in one afternoon, as a Short",
+         "Cut the three attacks from the red-team notes into a 45-second script: one attack "
+         "per beat, then the fix.",
+         "Shorts did best last month, and your notes hold the story.",
+         ["Red-team notes: a support bot in one afternoon"]),
+        ("Prompt injection is not a bug you can patch",
+         "Explain why a filter will never be enough, with the OWASP entry as the source, and "
+         "what to do instead: give the agent less to do.",
+         "A common misunderstanding your Knowledge base can correct.",
+         ["https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+          "Prompt injection, explained for teams"]),
+    ]),
 ]  # fmt: skip
 
 CORE = {
@@ -271,6 +328,13 @@ def build() -> None:
             made = now - timedelta(days=days)
             idea = Idea(title=title, note=note, subject_id=subject.id, status=status,
                         created_at=made, updated_at=made)  # fmt: skip
+            if number in DECIDING:
+                idea.deciding_since = now - timedelta(days=DECIDING[number])
+            if number == 6:
+                idea.done_check = json.dumps({
+                    **DONE_CHECK,
+                    "at": (now - timedelta(days=1)).isoformat(timespec="seconds") + "Z",
+                })  # fmt: skip
             session.add(idea)
             session.flush()
             if number == 6:
@@ -316,6 +380,7 @@ def build() -> None:
 
         _statistics(session, now, numbers)
         _verdicts(session, now, ideas)
+        _suggestions(session, now, ideas, documents)
         _council(session, now, ideas[0])
         _chat(session, now, ideas[0], documents["The rule of two for AI agents"])
         settings_store.put(session, VERSION_KEY, SAMPLE_VERSION)
@@ -412,6 +477,18 @@ def _verdicts(session, now: datetime, ideas: list[Idea]) -> None:
             }
         },
     )
+    weighed = ideas[6]
+    keep(
+        "idea",
+        weighed.id,
+        f"{weighed.title}\n\n{weighed.note}",
+        {"past_core_texts": [ideas[1].title], "best_pieces": [ideas[0].title],
+         "web_sources": ["OWASP: Prompt Injection"]},
+        {"fit": _score(3.8, 0.88), "timeliness": _score(2.4, 0.36),
+         "originality": _score(2.6, 0.58), "depth": _score(2.9, 0.66),
+         "reach": _score(3.1, 0.61), "effort": _score(3.4, 0.74)},
+        list(crit.FOR_IDEAS),
+    )  # fmt: skip
     keep("core_text", idea.id, CORE[0], {"voice_guide": True},
          {"delivers": _score(3.7, 0.86), "structure": _score(3.2, 0.74),
           "opening": _score(2.6, 0.47), "voice": _score(3.4, 0.68),
@@ -430,6 +507,40 @@ def _verdicts(session, now: datetime, ideas: list[Idea]) -> None:
             {"ai_written": {"type": "noul", "noul": probability}},
             [crit.AI_WRITTEN],
         )
+
+
+def _suggestions(session, now: datetime, ideas: list[Idea], documents: dict) -> None:
+    """Two sample Suggestion runs on Inspiration, the older one with its own group."""
+    for days, items in SUGGESTION_RUNS:
+        when = now - timedelta(days=days)
+        run = SuggestionRun(
+            subjects="[]", tools=json.dumps(["knowledge_base", "archive", "statistics", "ideas"]),
+            model="anthropic/claude-sonnet-5.5", status="done", thread="",
+            trail=json.dumps(["Read the list of Ideas", "Read the Channel statistics",
+                              "Searched the Knowledge base for “agents”"], ensure_ascii=False),
+            created_at=when,
+        )  # fmt: skip
+        session.add(run)
+        session.flush()
+        for title, note, reason, rests in items:
+            rests_on = []
+            for rest in rests:
+                blank = {"title": "", "url": "", "document_id": None, "idea_id": None, "where": ""}
+                if rest.startswith("https://"):
+                    rests_on.append({**blank, "kind": "web", "url": rest,
+                                     "title": "OWASP: Prompt Injection"})  # fmt: skip
+                elif rest.startswith("idea:"):
+                    idea = ideas[int(rest[5:])]
+                    rests_on.append({**blank, "kind": "idea", "idea_id": idea.id,
+                                     "title": idea.title, "where": "Archive"})  # fmt: skip
+                else:
+                    rests_on.append({**blank, "kind": "document", "title": rest,
+                                     "document_id": documents[rest].id})  # fmt: skip
+            session.add(Suggestion(
+                run_id=run.id, kind="suggest", title=title, note=note, reason=reason,
+                rests_on=json.dumps(rests_on, ensure_ascii=False), subject_id=ideas[0].subject_id,
+                status="new", model="anthropic/claude-sonnet-5.5", created_at=when,
+            ))  # fmt: skip
 
 
 def _chat(session, now: datetime, idea: Idea, document: Document) -> None:

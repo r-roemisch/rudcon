@@ -1,11 +1,11 @@
 import type { MouseEvent } from "react";
 import { NavLink } from "react-router";
 
-import { ARCHIVE, CHANNELS, IDEAS, START, TOOLS, WORKSHOP, type Screen } from "../screens";
+import { ARCHIVE, CHANNELS, DECIDING, IDEAS, INSPIRATION, START, TOOLS, WORKSHOP, type Screen } from "../screens";
 import { ThemeSwitch } from "./ThemeSwitch";
 
-// The sidebar draws the pipeline as a route: a line from Ideas through the Content Workshop
-// to the Archive, with the four Channels branching off it, each in its own colour. The
+// The sidebar draws the pipeline as a route: a line from Inspiration through Ideas, Deciding
+// and the Content Workshop to the Archive, with the four Channels branching off it, each in its own colour. The
 // screens that are not on the route sit below it.
 
 function Stop({ screen }: { screen: Screen }) {
@@ -44,8 +44,10 @@ export function Sidebar({ id, onNavigate }: { id: string; onNavigate: () => void
         <Plain screen={START} />
       </ul>
 
-      <ol className="route" aria-label="The pipeline, from Idea to Archive">
+      <ol className="route" aria-label="The pipeline, from Inspiration to Archive">
+        <Stop screen={INSPIRATION} />
         <Stop screen={IDEAS} />
+        <Stop screen={DECIDING} />
         <Stop screen={WORKSHOP} />
         <li className="junction">
           <span className="junction-label" id="channels-label">

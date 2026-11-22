@@ -1,20 +1,25 @@
-"""Ideas: captured, listed, changed, closed, discarded (docs/SPEC.md, section 4.2).
+"""Ideas: captured, listed, changed, decided on, closed, discarded (docs/SPEC.md, 4.2).
 
 An Idea is open until the Author closes it. A discarded Idea can be restored, or deleted for
 good. Capturing takes one line: any web address in it becomes one of the Idea's links.
+
+An open Idea without a Core text is on one of two screens: Ideas, until the Author presses
+**Decide on this**, then Deciding, until **Go** starts its Core text, **Later** sends it back,
+or **Drop** discards it. One with a Core text is in the Content Workshop.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from rudcon import feedback
+from rudcon import done_check, feedback
 from rudcon.db import Database
 from rudcon.errors import RudconError
 from rudcon.knowledge.service import NotFound, subject_or_404
@@ -29,12 +34,16 @@ from rudcon.tables import (
     Idea,
     IdeaLink,
     Piece,
+    Suggestion,
+    Verdict,
     utcnow,
 )
 
 router = APIRouter(prefix="/api/ideas")
 
 MAX_LINKS = 10
+# The two screens an open Idea without a Core text can be on.
+STAGES = ("new", "deciding")
 # A web address in running text: it does not end in the punctuation that follows it.
 _URL = re.compile(r"https?://[^\s<>\"']*[^\s<>\"'.,;:!?)]", re.IGNORECASE)
 
@@ -57,6 +66,14 @@ class IdeaIn(BaseModel):
     note: str = Field("", max_length=100_000)
     subject_id: int | None = None
     links: list[LinkIn] = Field(default_factory=list)
+
+
+class Dropping(BaseModel):
+    reason: str = Field("", max_length=500)
+
+
+class Searches(BaseModel):
+    searches: list[str] = Field(default_factory=list, max_length=3)
 
 
 class IdeaChange(BaseModel):
@@ -122,9 +139,9 @@ def _core_status(db: Session, idea_id: int) -> str | None:
     return db.scalar(select(CoreText.status).where(CoreText.idea_id == idea_id))
 
 
-def view(idea: Idea, core_status: str | None = None) -> dict:
+def view(idea: Idea, core_status: str | None = None, *, judged: bool = False) -> dict:
     """An Idea as the screens see it. `core_status` is its Core text's status, or None when
-    it has none yet."""
+    it has none yet; `judged` says whether the Judge has given it a Verdict."""
     return {
         "id": idea.id,
         "title": idea.title,
@@ -133,24 +150,77 @@ def view(idea: Idea, core_status: str | None = None) -> dict:
         "status": idea.status,
         "links": [{"url": link.url, "title": link.title} for link in idea.links],
         "core_text": core_status,
-        "created_at": idea.created_at.isoformat(timespec="seconds") + "Z",
-        "updated_at": idea.updated_at.isoformat(timespec="seconds") + "Z",
+        "deciding_since": _iso(idea.deciding_since),
+        "judged": judged,
+        "done_check": json.loads(idea.done_check) if idea.done_check else None,
+        "created_at": _iso(idea.created_at),
+        "updated_at": _iso(idea.updated_at),
     }
 
 
+def _iso(moment) -> str | None:
+    return moment.isoformat(timespec="seconds") + "Z" if moment else None
+
+
+def _judged(db: Session, idea_id: int) -> bool:
+    found = db.scalar(
+        select(Verdict.id).where(Verdict.target == "idea", Verdict.target_id == idea_id).limit(1)
+    )
+    return found is not None
+
+
+def _detail(db: Session, idea: Idea) -> dict:
+    return view(idea, _core_status(db, idea.id), judged=_judged(db, idea.id))
+
+
+def _stage(stage: str):
+    """Open Ideas without a Core text, on Ideas ("new") or on Deciding."""
+    without_core = ~select(CoreText.id).where(CoreText.idea_id == Idea.id).exists()
+    on_deciding = Idea.deciding_since.is_not(None)
+    return and_(Idea.status == OPEN, without_core,
+                on_deciding if stage == "deciding" else ~on_deciding)  # fmt: skip
+
+
 @router.get("")
-def list_ideas(db: Database, status: str = OPEN, subject_id: int | None = None) -> dict:
+def list_ideas(
+    db: Database, status: str = OPEN, subject_id: int | None = None, stage: str | None = None
+) -> dict:
+    """Ideas of one status, newest change first. With `stage`, only the open Ideas without a
+    Core text on that screen: "new" for Ideas, "deciding" for Deciding, longest there first."""
     if status not in IDEA_STATUSES:
         raise _invalid(f"Status is one of {', '.join(IDEA_STATUSES)}.")
+    if stage is not None and stage not in STAGES:
+        raise _invalid(f"Stage is one of {', '.join(STAGES)}.")
     query = select(Idea).where(Idea.status == status)
+    if stage is not None:
+        query = select(Idea).where(_stage(stage))
     counting = select(Idea.status, func.count()).group_by(Idea.status)
     if subject_id is not None:
         query = query.where(Idea.subject_id == subject_id)
         counting = counting.where(Idea.subject_id == subject_id)
-    ideas = db.scalars(query.order_by(Idea.updated_at.desc(), Idea.id.desc())).all()
+    order = (
+        (Idea.deciding_since, Idea.id)
+        if stage == "deciding"
+        else (Idea.updated_at.desc(), Idea.id.desc())
+    )
+    ideas = db.scalars(query.order_by(*order)).all()
     counts = {key: 0 for key in IDEA_STATUSES} | dict(db.execute(counting).all())
+    for key in STAGES:
+        staged = select(func.count()).select_from(Idea).where(_stage(key))
+        if subject_id is not None:
+            staged = staged.where(Idea.subject_id == subject_id)
+        counts[key] = int(db.scalar(staged) or 0)
     cores = dict(db.execute(select(CoreText.idea_id, CoreText.status)).all())
-    return {"ideas": [view(idea, cores.get(idea.id)) for idea in ideas], "counts": counts}
+    judged = set(db.scalars(select(Verdict.target_id).where(Verdict.target == "idea")).all())
+    return {
+        "ideas": [view(idea, cores.get(idea.id), judged=idea.id in judged) for idea in ideas],
+        "counts": counts,
+    }
+
+
+@router.get("/{idea_id}")
+def read(idea_id: int, db: Database) -> dict:
+    return _detail(db, idea_or_404(db, idea_id))
 
 
 @router.post("", status_code=201)
@@ -203,9 +273,76 @@ def change(idea_id: int, body: IdeaChange, db: Database) -> dict:
                 status=409,
             )
         idea.status = body.status
+        if idea.status != OPEN:
+            idea.deciding_since = None
     idea.updated_at = utcnow()
     db.flush()
-    return view(idea, _core_status(db, idea.id))
+    return _detail(db, idea)
+
+
+def _undecided(db: Session, idea_id: int) -> Idea:
+    """An open Idea without a Core text: one that can move between Ideas and Deciding."""
+    idea = idea_or_404(db, idea_id)
+    if idea.status != OPEN:
+        hint = "Reopen it first." if idea.status == CLOSED else "Restore it first."
+        raise RudconError(f"This Idea is {idea.status}. {hint}", code="wrong_status", status=409)
+    if _core_status(db, idea.id) is not None:
+        raise RudconError(
+            "This Idea already has a Core text: it is in the Content Workshop.",
+            code="wrong_status",
+            status=409,
+        )
+    return idea
+
+
+@router.post("/{idea_id}/decide")
+def decide(idea_id: int, db: Database) -> dict:
+    """Decide on this: the Idea moves from Ideas to Deciding."""
+    idea = _undecided(db, idea_id)
+    if idea.deciding_since is None:
+        idea.deciding_since = idea.updated_at = utcnow()
+    db.flush()
+    return _detail(db, idea)
+
+
+@router.post("/{idea_id}/later")
+def later(idea_id: int, db: Database) -> dict:
+    """Later: the Idea goes back to Ideas, with all it gathered on Deciding."""
+    idea = _undecided(db, idea_id)
+    idea.deciding_since = None
+    idea.updated_at = utcnow()
+    db.flush()
+    return _detail(db, idea)
+
+
+@router.post("/{idea_id}/drop")
+def drop(idea_id: int, body: Dropping, db: Database) -> dict:
+    """Drop: the Idea is discarded (it can be restored). A reason, if given, is Feedback for
+    the Suggestion run's Lessons (docs/SPEC.md, section 6.8)."""
+    idea = _undecided(db, idea_id)
+    idea.status, idea.deciding_since, idea.updated_at = DISCARDED, None, utcnow()
+    reason = " ".join(body.reason.split())
+    if reason:
+        model = db.scalar(
+            select(Suggestion.model).where(
+                Suggestion.kind == "suggest", Suggestion.idea_id == idea.id
+            )
+        )
+        feedback.idea_dropped(db, idea, reason, model or "")
+    db.flush()
+    return _detail(db, idea)
+
+
+@router.get("/{idea_id}/done-check")
+def done_check_page(idea_id: int, db: Database) -> dict:
+    """Has it been done? The searches Rudcon proposes with their cost, and the last answer."""
+    return {"plan": done_check.plan(db, idea_id), "answer": done_check.answer(db, idea_id)}
+
+
+@router.post("/{idea_id}/done-check")
+async def run_done_check(idea_id: int, body: Searches) -> dict:
+    """Run the searches the Author confirmed; returns the answer, kept with the Idea."""
+    return await done_check.check(idea_id, body.searches)
 
 
 @router.delete("/{idea_id}", status_code=204)

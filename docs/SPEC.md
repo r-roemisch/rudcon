@@ -36,48 +36,68 @@ The first Rudcon, an earlier version that is not part of this submission, was ab
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Ideas | The Author captures an Idea, accepts a Suggestion, or Sharpens a vague Idea. The Judge can assess it. |
-| 2 | Content Workshop | The Author writes the Core text, with the chat and the Council beside it. |
-| 3 | Content Workshop | The Author presses Finish. The Judge assesses the Core text, and the Author sends it to the Channels they tick. |
-| 4 | Channel page | A Model drafts each Piece. The Author fine-tunes and approves it. |
-| 5 | Channel page | Hand-off: the Author posts the Piece by hand and records its URL. |
-| 6 | Archive | The published Piece stays there with its numbers. |
+| 1 | Inspiration | A Model proposes Suggestions; the Author accepts the ones worth keeping as Ideas. |
+| 2 | Ideas | The Author captures Ideas in a line, and picks one to decide on. |
+| 3 | Deciding | The Author weighs the Idea with Sharpen, the Judge and *Has it been done?*, then decides: Go, Later or Drop. |
+| 4 | Content Workshop | The Author writes the Core text, with the chat and the Council beside it. |
+| 5 | Content Workshop | The Author presses Finish. The Judge assesses the Core text, and the Author sends it to the Channels they tick. |
+| 6 | Channel page | A Model drafts each Piece. The Author fine-tunes and approves it. |
+| 7 | Channel page | Hand-off: the Author posts the Piece by hand and records its URL. |
+| 8 | Archive | The published Piece stays there with its numbers. |
 
 Statuses:
 
-- **Idea:** open, then closed. An Idea is closed only when the Author closes it, because more Pieces may be adapted from its Core text later. An Idea without a Core text can also be discarded. A closed Idea can be reopened, and a discarded one restored.
+- **Idea:** open, then closed. An Idea is closed only when the Author closes it, because more Pieces may be adapted from its Core text later. An Idea without a Core text can also be discarded, or dropped on Deciding, which discards it. A closed Idea can be reopened, and a discarded one restored. An open Idea without a Core text is on exactly one of two screens: Ideas, until the Author decides on it, then Deciding.
 - **Core text:** in work, then finished. A finished Core text can still be edited. Existing Pieces are not changed; they are marked as older than the Core text.
 - **Piece:** draft, then approved, then published. Published is the only meaning of "finished". A Piece may carry an optional planned date; there is no schedule or slot system.
 
 ## 4. Screens
 
-The sidebar has eleven entries, one for each of the four Channels. The pipeline comes first and reads from top to bottom: Start page, Ideas, Content Workshop, the Channels, Archive. Below it come Models, Knowledge base and Settings. The sections below keep their numbers; the sidebar order is the one given here.
+The sidebar has thirteen entries, one for each of the four Channels. The pipeline comes first and reads from top to bottom: Start page, Inspiration, Ideas, Deciding, Content Workshop, the Channels, Archive. Below it come Models, Knowledge base and Settings. The sections below keep their numbers; the sidebar order is the one given here.
 
 ### 4.1 Start page
 
 - **One tile per Channel** with Audience size and Reach, each with its trend against the previous 28 days. A tile whose Connection is off says so and shows no numbers. A tile for a Channel with no Connection says that.
 - **Best Pieces:** one list of the best-performing Pieces across all Channels.
-- **Waiting for you:** counts of open Ideas, Core texts in work, Pieces to approve and Pieces waiting for Hand-off. Each count is a link to its place.
+- **Waiting for you:** counts of Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve and Pieces waiting for Hand-off. Each count is a link to its place.
 - Statistics refresh when the page is opened and on demand.
 
-### 4.2 Ideas
+### 4.2 Inspiration, Ideas and Deciding
+
+Finding an Idea worth writing takes three screens, one after another in the sidebar, before the Content Workshop. Each open Idea without a Core text is on one of them at a time. Decided on 21 November 2026, when the one Ideas screen, which mixed finding Ideas with weighing them and showed both as long text, was split.
+
+**Inspiration** holds the Suggestions (section 6.2).
+
+- **Find Suggestions** starts a run with the Subject and Tools chosen last time, written beside the button. Changing them, and the log of what the last run searched, are folded away.
+- Each run is a dated group, the newest on top. A Suggestion is one row: its title, Subject and one-line reason. It opens in place to show its note, what it rests on, and the thumbs.
+- **Accept** adds it to Ideas, and the row leaves. **Dismiss** keeps it out of the list, as Feedback.
+- An older group can be cleared in one click. That sets its Suggestions aside unread, without counting as dismissing them, so it leaves no Feedback.
+- A Suggestion becomes an Idea only when the Author accepts it. Suggestions are not judged; judging happens on Deciding.
+
+**Ideas** holds the Ideas not yet being decided on.
 
 - **Capture:** one box and Enter. An Idea is a title, a note, optional links and an optional Subject.
-- **The list** shows open, closed or discarded Ideas, and can be narrowed to one Subject. An Idea opens in place to be changed, closed, discarded, reopened or restored.
-- **Suggest:** starts a Suggestion run (section 6.2).
-- **Sharpen:** on a vague Idea, a Model offers up to three variants. Accepting one rewrites that same Idea and keeps the original note underneath.
-- **Judge:** on an Idea or a Suggestion, with the Idea Criteria the Author ticks (section 6.3).
-- A Suggestion becomes an Idea only when the Author accepts it.
+- **The list** shows one line per Idea, open, closed or discarded, and can be narrowed to one Subject. A line opens in place to change the Idea's words, note, Subject and links. An open Idea offers **Decide on this**, which moves it to Deciding and opens it there, and **Discard**. A closed Idea can be reopened, and goes back to the Content Workshop; a discarded one can be restored, or deleted for good.
+
+**Deciding** lists its Ideas on the left, the longest there first, and shows the one opened on the right:
+
+- its words, note, Subject and links, to change;
+- **Sharpen:** on a vague Idea, a Model offers up to three variants. Using one rewrites that same Idea and keeps the original note underneath;
+- **The Judge**, with the Idea Criteria the Author ticks (section 6.3), one line per Criterion: its level and whether it is sure. The five levels, a Second opinion and the Author's own level open on a click;
+- **Has it been done?**, a web search for what is already published on the Idea. Like every web search it shows the planned searches and their cost first and waits for the Author. A Model then writes two or three sentences on how much is already out there and which angle seems missing, followed by the links, each with **Add to the Idea**, so the Judge can use it for Timeliness.
+
+Working on an Idea ends in one of three choices. **Go** starts the Core text and opens it in the Content Workshop. **Later** sends the Idea back to Ideas, with everything gathered on Deciding. **Drop** discards it (it can be restored) and offers one optional line on why, which becomes Feedback for the Suggestion run's Lessons (section 6.8).
 
 ### 4.3 Content Workshop
 
-A list of open Ideas with a Core text, in work or finished. An Idea comes in from the Ideas screen with **Write the Core text**. Opening one shows:
+A list of open Ideas with a Core text, in work or finished. An Idea comes in from Deciding with **Go**. Opening one shows:
 
 - **The Core text** in an editor that saves by itself, a moment after typing stops. Until the server confirms a save, the text is also kept in the browser and offered back if it never arrived. A save written on an older version than the stored one (from another window) is refused, and the Author chooses which version to keep.
 - **The chat** with one Model per message (section 6.4).
 - **The Council** (section 6.5).
 - **Finish:** runs the Judge with the text Criteria the Author ticked, shows the Verdict, and lets the Author tick the Channels and Formats to send the Core text to. The Author decides whether to send it; the Verdict does not.
 - **Where its Pieces stand:** each Piece of this Idea with its Channel, Format and status.
+- **Close the Idea**, when nothing more will come of it. A closed Idea leaves the Workshop and can be reopened on Ideas.
 
 **Planned, decided on 21 November 2026, built after the Channel pages below:** a step strip at the top (Write, Check, Send, Published with a count), each step jumping to its place. The text stays on the left; the right side is one panel with the tabs Chat, Council and Judge, which stays in view while the page scrolls. Under the text, one Channels list replaces *Send to Channels* and *Where its Pieces stand*: a row per Format with its state and one button, Send or Open. The Council shows the chair's summary first and each member folded to a one-line verdict, with opinions under 80 words and replies under 50. The Judge shows one line per Criterion; a Second opinion and the Author's own level open on a click. On a narrow screen a switch chooses Text, Chat, Council or Judge.
 
@@ -146,7 +166,7 @@ One switch loads clearly labelled sample data: Channel statistics, Ideas, Core t
 
 ### 6.1 Tools
 
-A Tool is something a Suggestion run or the chat may draw on. There are six, and each can be switched on or off: defaults in Settings, and tick-boxes before each run. The Model calls the first five itself, when it chooses to: the prompt lists the Tools switched on, the Model answers with a JSON object naming one and its input, and Rudcon's code checks and runs it. The sixth, the Judge, is not called by a Model: ticked, Rudcon runs it on each Suggestion when the run ends.
+A Tool is something a Suggestion run or the chat may draw on. There are five, and each can be switched on or off: defaults in Settings, and tick-boxes before each run. The Model calls them itself, when it chooses to: the prompt lists the Tools switched on, the Model answers with a JSON object naming one and its input, and Rudcon's code checks and runs it.
 
 | Tool | What it does | Default |
 |---|---|---|
@@ -155,16 +175,15 @@ A Tool is something a Suggestion run or the chat may draw on. There are six, and
 | Channel statistics | Reads the stored numbers: best-performing Pieces, Audience size, Reach. | On |
 | Ideas | Reads the existing Ideas, so nothing is suggested twice. | On |
 | Knowledge base | Searches the Subject's Knowledge base and the Archive's texts, by words and by meaning (section 6.7). | On |
-| Judge | Has the decision model assess candidate Suggestions against the ticked Idea Criteria, so they arrive with a Verdict. Ticking it is the Author's request for that run. | Off |
 
-The Suggestion run can use all six. The chat can use the first five; judging has its own button in the Workshop. Council members use none: they see only what the conversation already holds, including passages the chat has already found.
+The Suggestion run and the chat can use all five. Judging has its own buttons, on Deciding and in the Workshop; the Suggestion run had a sixth Tool, the Judge, until judging moved to Deciding. Council members use none: they see only what the conversation already holds, including passages the chat has already found.
 
 ### 6.2 The Suggestion run
 
-1. The Author presses Suggest, picks one or all Subjects, and ticks the Tools.
+1. On Inspiration, the Author presses Find Suggestions, with one or all Subjects and the Tools ticked.
 2. A Model plans. If web search is ticked, the run pauses and shows the planned searches and estimated cost. The Author confirms, edits the searches, or skips them.
 3. The Model uses the ticked Tools and writes Suggestions.
-4. Each Suggestion has a title, a note, a one-line reason, and what it rests on: web sources with links, passages from the Knowledge base, Pieces from the Archive, or existing Ideas.
+4. Each Suggestion has a title, a note, a one-line reason of at most 15 words, short enough for one row on Inspiration, and what it rests on: web sources with links, passages from the Knowledge base, Pieces from the Archive, or existing Ideas.
 
 Trends and new topics are not lists of their own. They appear as the reasons behind Suggestions.
 
@@ -182,7 +201,7 @@ Trends and new topics are not lists of their own. They appear as the reasons beh
 
 **When it runs.**
 
-- On an Idea or Suggestion: when the Author presses Judge, or when the Judge Tool is ticked for a Suggestion run.
+- On an Idea on Deciding: when the Author presses Judge.
 - On a finished Core text: when the Author presses Finish.
 - On every Piece draft: the one Criterion "Reads as AI-written".
 
@@ -261,7 +280,8 @@ When the Author sends a finished Core text to a Channel and Format, a Model draf
 | Thumbs up or down, with an optional reason | One click on a Suggestion, chat answer, Council opinion or Piece draft | Lessons for that task, and the per-Model view on the Models page |
 | Edits to a draft | Nothing extra: Rudcon compares the Model's draft with what was approved | Lessons for adapting to that Channel |
 | Redraft notes | Nothing extra: the notes the Author already types | Lessons for adapting to that Channel |
-| Accepting or dismissing a Suggestion | Nothing extra | Lessons for the Suggestion run |
+| Accepting or dismissing a Suggestion | Nothing extra; clearing an older group of Suggestions unread leaves none | Lessons for the Suggestion run |
+| A reason for dropping an Idea | One optional line when pressing Drop on Deciding | Lessons for the Suggestion run |
 | Correcting a Verdict | The Author sets the level they think is right | The Judge's calibration |
 | Statistics of published Pieces | Nothing extra: read through the Connections | Which Pieces are chosen as Examples |
 
@@ -386,8 +406,8 @@ Hard requirements, all met by the finished tool (checked in step 19):
 |---|---|
 | Agent purpose | Section 1; the README says what Rudcon is, why it is useful and for whom |
 | Core functionality | Sections 3 and 6, built in steps 2 to 17; the agent parts are three LangGraph graphs: the Suggestion run and the chat, which choose their own Tools, and the Council, which runs in stages without Tools |
-| User interface | Sections 4 and 5: eleven screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark |
-| Technical implementation | Sections 8 to 10; 521 server tests, 66 tests of the screens' own logic and 19 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
+| User interface | Sections 4 and 5: thirteen screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark |
+| Technical implementation | Sections 8 to 10; 539 server tests, 87 tests of the screens' own logic and 28 tests of the screens in a browser, all run before every commit; every outside call checked against the real service where an account exists (docs/PLAN.md, Progress) |
 | Documentation | Section 11: README, user guide with nine walk-throughs, this spec with every detail decided without discussion, while designing and building (section 16), the plan, the workflow chart, the glossary and three ADRs |
 
 Optional tasks:
@@ -438,7 +458,7 @@ These were decided without being discussed first: items 1 to 13 while designing,
 1. A Suggestion can be dismissed, and an Idea can be discarded before it has a Core text.
 2. Demo mode needs no keys. It ships sample Verdicts and one Council discussion; with keys present, Model features work live on the sample data.
 3. The Blog post's file header starts with title, summary and date, and is settled when the Website's stack is known.
-4. The Judge Tool is off by default and counts as the Author's request when ticked.
+4. The Judge Tool is off by default and counts as the Author's request when ticked. Replaced by the split of Ideas: Suggestion runs no longer judge (section 4.2).
 5. The chat can use the Archive, Channel statistics and Ideas Tools, not only web search.
 6. "Reads as AI-written" runs by itself on every Piece draft, without a button press.
 7. Retries happen twice before a failure is reported.
@@ -529,8 +549,8 @@ These were decided without being discussed first: items 1 to 13 while designing,
 92. A Suggestion run writes up to five Suggestions. The Model for Suggestions and Sharpen is the "suggest" task's, set on the Models page. (Step 15)
 93. An accepted Suggestion becomes an open Idea with its reason added to the note ("Why now: …") and its web sources as the Idea's links, up to ten. (Step 15)
 94. Using a Sharpen variant sets the other variants of that Idea aside; sharpening again replaces them. (Step 15)
-95. With the Judge Tool ticked, Suggestions are judged on the Idea Criteria ticked last. (Step 15)
-96. The Judge Tool's default (off) sits with the other Tools in Settings; it applies to Suggestion runs only. (Step 15)
+95. With the Judge Tool ticked, Suggestions are judged on the Idea Criteria ticked last. (Step 15) Replaced: Suggestion runs no longer judge (section 4.2).
+96. The Judge Tool's default (off) sits with the other Tools in Settings; it applies to Suggestion runs only. (Step 15) Removed with the Judge Tool.
 97. One thumb per answer, opinion, Suggestion or draft; it can be changed or taken back. The reason is optional and comes after the click. (Step 16)
 98. Edits are kept at approval, as the parts the Model wrote, before and after; a draft approved unchanged leaves no edit. (Step 16)
 99. A redraft note is Feedback on the draft it replaces, and on the Model that wrote it. (Step 16)
@@ -571,3 +591,16 @@ These were decided without being discussed first: items 1 to 13 while designing,
 134. Each Format has its own quick redrafts on the Channel page (X post: Sharper hook, Shorter, More concrete, End with a question; X thread: Sharper first post, Fewer posts, More concrete, Stronger ending; Short: Stronger first 3 seconds, Shorter script, Catchier title; Livestream: Clearer title, What viewers get, Tighter plan; LinkedIn post: Point before "see more", Personal opening, Clear takeaway, Shorter; Blog post: Clearer title, Shorter summary). A quick redraft is a redraft with that note: it is kept with the redraft notes, leaves Feedback like a typed note, and keeps the version it replaced. (After review preparation)
 135. **Rewrite this part** asks the Adapting Model for three new versions of one part a Model writes, or of one post of a thread, with the whole draft and the part's limit, under the same Voice guide, rules and Lessons as a draft. Versions that repeat the current one or each other are dropped, and an unusable answer is asked for once more. Nothing is stored until the Author picks one, which is then saved like any edit. A Blog post's text and a Livestream's time are not rewritten, and nothing is rewritten while the Piece is being drafted. (After review preparation)
 136. A Piece keeps the Core text it was drafted from (migration 0017). When the Core text has changed since, the draft says so and offers **Bring the changes in**: the Model gets the Core text before and now and the draft with the Author's edits, and changes only what the changes require. It is not a note on the draft, so it leaves no Feedback and no redraft note; the version it replaced is kept to bring back. A Piece drafted before Rudcon kept its Core text is updated from the Core text now alone. (After review preparation)
+137. Each Piece has its own page, and the Channel page is an overview of one line per Piece (section 4.4). The Preview beside the Piece is drawn on the screen from its parts as they are typed and calls no Model; it shows the name set in Settings under *Name in previews*, "You" until set. LinkedIn's cut is approximate (about three lines or 210 characters), since LinkedIn does not publish it; a Short's spoken length counts 150 words a minute. Explanations on these pages are one line, the rest behind **More**. (After review preparation)
+138. With Inspiration and Deciding, the sidebar has thirteen entries: Start page, Inspiration, Ideas, Deciding, Content Workshop, the four Channels, Archive, then Models, Knowledge base and Settings. On the Start page, *Waiting for you* counts Ideas to look at (on Ideas) and Ideas to decide on (on Deciding) instead of open Ideas. (Ideas split)
+139. An Idea sent back with **Later** keeps everything gathered on Deciding: its note, links, Verdict and the answer to **Has it been done?**. Ideas that are open when the split is built, and have no Core text, start on Ideas. (Ideas split)
+140. An Idea with a Core text appears only in the Content Workshop, so **Close the Idea** moves to the Core text's page. A closed Idea that is reopened goes back to the Content Workshop; a discarded one that is restored goes back to Ideas. Closed and discarded Ideas stay listed on Ideas, as now. (Ideas split)
+141. **Has it been done?** uses the Model of the Suggest row on the Models page. Its answer is kept with the Idea and can be asked again. The Judge sees only the links the Author adds to the Idea, not the summary. (Ideas split)
+142. The Suggestion run is asked for a reason of at most 15 words, so a row on Inspiration stays one line. (Ideas split)
+143. Clicking Deciding in the sidebar opens the Idea last worked on there, or else the first. On a narrow screen, its list becomes a picker above the Idea. (Ideas split)
+144. Demo mode shows sample Ideas in all three places, one of them on Deciding with a Verdict and an answer to **Has it been done?**. (Ideas split)
+145. **Decide on this** saves what was typed first and opens the Idea on Deciding at once. Go, Later and Drop save what was typed on Deciding first too. (Ideas split)
+146. A Drop without a reason leaves no Feedback. One with a reason names the Model that suggested the Idea, when it came from a Suggestion. (Ideas split)
+147. *Has it been done?* proposes one search, the Idea's title; the Author can change it and add up to three. Its cost is each search plus the Model reading the pages. When the searches find nothing, no Model is asked, and the answer says so. **Add to the Idea** saves what was typed in the Idea's fields with the new link. (Ideas split)
+148. Ideas shows one line per Idea: its title, Subject, whether it is judged, its links and when it was captured. Its note shows when the line opens. (Ideas split)
+149. Clearing an older group of Suggestions on Inspiration asks first. The Subject and Tools chosen are written beside **Find Suggestions**, so the folded choice is still visible. (Ideas split)

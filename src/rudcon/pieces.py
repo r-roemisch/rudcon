@@ -51,6 +51,8 @@ log = logging.getLogger("rudcon.pieces")
 PROMPTS = Path(__file__).parent / "prompts"
 VOICE_KEY = "voice_guide"
 FOLDER_KEY = "blog_folder"
+# The name the Preview shows a Piece under; "You" until the Author sets one.
+PREVIEW_NAME_KEY = "preview_name"
 NO_VOICE = "The author has not written a Voice guide yet. Write plainly and directly."
 
 

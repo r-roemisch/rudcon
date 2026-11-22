@@ -56,8 +56,8 @@ def tool_defaults(db) -> dict[str, bool]:
 def set_tool_defaults(db, chosen: dict[str, bool]) -> dict[str, bool]:
     stored = settings_store.get(db, TOOLS_KEY)
     current = {**(stored if isinstance(stored, dict) else {}), **tool_defaults(db)}
-    # "judge" belongs to the Suggestion run only.
-    current.update({k: bool(v) for k, v in chosen.items() if k in tools.TOOLS or k == "judge"})
+    current.update({k: bool(v) for k, v in chosen.items() if k in tools.TOOLS})
+    current.pop("judge", None)  # the Judge Tool of Suggestion runs, removed with Deciding
     settings_store.put(db, TOOLS_KEY, current)
     return current
 

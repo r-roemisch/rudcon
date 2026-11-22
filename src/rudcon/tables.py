@@ -133,6 +133,10 @@ class Idea(Base):
         ForeignKey("subject.id", ondelete="SET NULL"), nullable=True, index=True
     )
     status: Mapped[str] = mapped_column(String(20), default=OPEN, index=True)
+    # Since when the Idea is on Deciding; None while it is on Ideas (docs/SPEC.md, 4.2).
+    deciding_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # The answer to "Has it been done?", as JSON: the searches, a summary and the links.
+    done_check: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -445,7 +449,8 @@ class Suggestion(Base):
     subject_id: Mapped[int | None] = mapped_column(
         ForeignKey("subject.id", ondelete="SET NULL"), nullable=True
     )
-    # new, accepted, dismissed
+    # new, accepted, dismissed, or set_aside: cleared with an older run's group on
+    # Inspiration, unread, so it leaves no Feedback.
     status: Mapped[str] = mapped_column(String(20), default="new")
     # The Idea it became, or for Sharpen the Idea it reformulates.
     idea_id: Mapped[int | None] = mapped_column(

@@ -18,6 +18,7 @@ import {
 import { useLoad } from "../useLoad";
 import { DailyChart, shortDay } from "./DailyChart";
 import { ErrorNotice } from "./ErrorNotice";
+import { More } from "./More";
 
 // The first two blocks of a Channel page (docs/SPEC.md, section 4.4): its Connection, and
 // its numbers with the numbers of each published Piece.
@@ -28,11 +29,16 @@ function when(iso: string | null): string {
     : "";
 }
 
-const NO_CONNECTION: Partial<Record<ChannelKey, string>> = {
-  website:
-    "The Website has no Connection yet. It gets one once the site is live and has an analytics tool; until then this page shows no numbers.",
-  linkedin:
-    "LinkedIn has no Connection: it gives no statistics to a personal account, so this page shows no numbers. Your LinkedIn posts still go through Rudcon and the Archive.",
+// One line, and the rest behind More.
+const NO_CONNECTION: Partial<Record<ChannelKey, [string, string]>> = {
+  website: [
+    "No Connection yet, so no numbers.",
+    "The Website gets a Connection once the site is live and has an analytics tool.",
+  ],
+  linkedin: [
+    "No Connection, so no numbers.",
+    "LinkedIn gives no statistics to a personal account. Your LinkedIn posts still go through Rudcon and the Archive.",
+  ],
 };
 
 export function ChannelStats({ channel }: { channel: ChannelKey }) {
@@ -62,7 +68,10 @@ export function ChannelStats({ channel }: { channel: ChannelKey }) {
         <h2 id="connection-heading" className="section-title">
           Connection
         </h2>
-        <p className="quiet-note">{NO_CONNECTION[channel]}</p>
+        <p className="quiet-note">{NO_CONNECTION[channel]?.[0]}</p>
+        <More>
+          <p className="hint">{NO_CONNECTION[channel]?.[1]}</p>
+        </More>
       </section>
     );
   }
@@ -203,14 +212,19 @@ function ConnectionBlock({ channel, data, onChanged }: { channel: ChannelKey; da
         ) : null}
       </div>
       {channel === "youtube" ? (
-        <p className="hint">
-          Disconnecting withdraws Rudcon's access at Google. You can also withdraw it at{" "}
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
-            myaccount.google.com/permissions
-          </a>
-          . YouTube's rules allow keeping its numbers only while access can be re-checked: numbers not re-checked for 30
-          days are deleted.
-        </p>
+        <>
+          <p className="hint">Disconnecting withdraws Rudcon's access at Google.</p>
+          <More>
+            <p className="hint">
+              You can also withdraw it at{" "}
+              <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
+                myaccount.google.com/permissions
+              </a>
+              . YouTube's rules allow keeping its numbers only while access can be re-checked: numbers not re-checked
+              for 30 days are deleted.
+            </p>
+          </More>
+        </>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
     </section>
@@ -280,21 +294,32 @@ function NumbersBlock({ channel, data }: { channel: ChannelKey; data: Statistics
         </>
       ) : null}
       {channel === "youtube" ? (
-        <p className="hint">
-          YouTube's numbers per day arrive two to three days late, so the 28 days end on{" "}
-          {numbers.window_end ? shortDay(numbers.window_end) : "the last day it has"}.
-          Subscribers and the numbers per video are current.
-        </p>
+        <>
+          <p className="hint">
+            The 28 days end on {numbers.window_end ? shortDay(numbers.window_end) : "the last day YouTube has"}.
+          </p>
+          <More>
+            <p className="hint">
+              YouTube's numbers per day arrive two to three days late. Subscribers and the numbers per video are
+              current.
+            </p>
+          </More>
+        </>
       ) : (
-        <p className="hint">
-          Impressions are counted by the day a post went out, from your posts of the last 30 days. X keeps a post's
-          click numbers for 30 days, and Rudcon keeps a snapshot each day.
-        </p>
+        <>
+          <p className="hint">Impressions by the day a post went out.</p>
+          <More>
+            <p className="hint">
+              Counted from your posts of the last 30 days. X keeps a post's click numbers for 30 days, and Rudcon keeps
+              a snapshot each day.
+            </p>
+          </More>
+        </>
       )}
 
       <h3 className="chart-title">Your published Pieces</h3>
       {data.pieces.length === 0 ? (
-        <p className="empty">Nothing published here yet. Each Piece you mark published gets its numbers at the next refresh.</p>
+        <p className="empty">Nothing published here yet.</p>
       ) : (
         <table className="data-table piece-numbers">
           <thead>

@@ -117,7 +117,19 @@ On 19 November 2026, three checks read the documents against the code: the claim
 | Review prep 4 | Write it myself, so the route works with no key; a closed Idea says how to reopen it; Connect again when Google refuses; Demo mode's Connections say they are samples, and its tour Idea has a chat answer; a backup each day while Rudcon runs | 9 new or changed tests, the backup and write-by-hand ones seen failing first; one in the browser |
 | Review prep 5 | Leftovers from building and code nothing used are gone; the OpenRouter and X addresses are fixed in the code | all tests |
 
-521 server tests, 66 tests of the screens' own logic and 19 tests in the browser pass. Once, a browser test failed in the commit check and could not be repeated in fourteen runs since; it is noted here in case it comes back.
+523 server tests, 81 tests of the screens' own logic and 23 tests in the browser pass. Once, a browser test failed in the commit check and could not be repeated in fourteen runs since; it is noted here in case it comes back.
+
+### After the review preparation: Inspiration, Ideas and Deciding
+
+On 21 November 2026 the Author found the Ideas screen a wall of text with no overview of the Suggestions, and wanted two things from it: inspiration for an Idea, and a place to work on one until convinced it is worth the time or a waste of it. The design was agreed in two rounds of questions and written into the spec (4.2, and items 138 to 149 in section 16) before it was built.
+
+| What changed | Checked |
+|---|---|
+| Ideas became three screens. **Inspiration**: Suggestions one row each, grouped by run, the newest on top; an older group can be cleared unread. **Ideas**: capture and one line per Idea, with **Decide on this**. **Deciding**: the Ideas on the table and the one opened, with Sharpen, the Judge one line per Criterion, and **Has it been done?**; it ends in Go, Later or Drop | 5 new server tests of the moves between Ideas and Deciding; 5 new tests in the browser: Inspiration, the way from Ideas through Deciding into the Workshop, Later and Drop, *Has it been done?*, and *Close the Idea* on the Core text's page; every screen at desktop and phone width |
+| **Has it been done?**: the searches and their cost first, then a web search and two or three sentences from the Suggest Model, kept with the Idea; its pages can join the Idea's links | 7 new server tests against a stand-in web and Model, among them the pages fenced as material and nothing searched before the Author confirms; the new prompt is in the test of every prompt's JSON |
+| Suggestion runs no longer judge; their reasons are asked for in at most 15 words; a reason for dropping an Idea is Feedback for the Suggestion run's Lessons | changed Suggestion tests, a new Lessons test, and the Demo mode test, which now finds samples on all three screens |
+
+539 server tests, 87 tests of the screens' own logic and 28 tests in the browser pass. Not yet checked against the real services: *Has it been done?* with a real web search, and a real Suggestion run keeping its reasons to 15 words.
 
 ### What comes next
 

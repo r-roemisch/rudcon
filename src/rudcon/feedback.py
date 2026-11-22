@@ -1,9 +1,10 @@
 """Feedback (docs/SPEC.md, section 6.8): what the Author's actions say about a Model's
 output, kept with what it refers to.
 
-Thumbs are the only kind the Author gives on purpose. The others are collected without
-extra work, at the moment the Author acts: the edits to a draft when it is approved, a
-redraft note when it is sent, a decision on a Suggestion, a correction to a Verdict.
+Thumbs and the reason for dropping an Idea are the kinds the Author gives on purpose. The
+others are collected without extra work, at the moment the Author acts: the edits to a draft
+when it is approved, a redraft note when it is sent, a decision on a Suggestion, a
+correction to a Verdict.
 Statistics of published Pieces are kept in piece_numbers by the Connections.
 
 Feedback changes nothing by itself. A review turns it into Lessons the Author switches on
@@ -27,7 +28,8 @@ EDIT = "edit"
 REDRAFT_NOTE = "redraft_note"
 SUGGESTION = "suggestion"
 CORRECTION = "correction"
-KINDS = (THUMB, EDIT, REDRAFT_NOTE, SUGGESTION, CORRECTION)
+DROP = "drop"
+KINDS = (THUMB, EDIT, REDRAFT_NOTE, SUGGESTION, CORRECTION, DROP)
 
 # What a thumb can be given on, and the place a Lesson from it would belong to.
 THUMB_TARGETS = {
@@ -228,6 +230,21 @@ def suggestion_decided(db: Session, item, decision: str) -> None:
         place="suggest",
         value={"decision": decision, "kind": item.kind, "title": item.title, "reason": item.reason},
     )
+
+
+def idea_dropped(db: Session, idea, reason: str, model: str) -> None:
+    """An Idea dropped on Deciding, with the Author's line on why: material for the
+    Suggestion run's Lessons. `model` is the Model that suggested it, if one did."""
+    record(
+        db,
+        DROP,
+        "idea",
+        idea.id,
+        model=model,
+        place="suggest",
+        value={"title": idea.title, "note": idea.note[:600], "reason": reason,
+               "suggested": bool(model)},
+    )  # fmt: skip
 
 
 def verdict_corrected(db: Session, verdict, result: dict, value: int | None) -> None:

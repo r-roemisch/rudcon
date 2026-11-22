@@ -12,13 +12,22 @@ import {
 import { ErrorNotice } from "./ErrorNotice";
 
 // A Verdict: per Criterion, its level on the written ladder (or a percentage), whether the
-// Judge was sure, a Second opinion on request, and the Author's own level.
+// Judge was sure, a Second opinion on request, and the Author's own level. `compact` shows
+// each Criterion as one line that opens on a click to the rest.
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-export function VerdictView({ verdict, onChanged }: { verdict: Verdict; onChanged: (verdict: Verdict) => void }) {
+export function VerdictView({
+  verdict,
+  onChanged,
+  compact = false,
+}: {
+  verdict: Verdict;
+  onChanged: (verdict: Verdict) => void;
+  compact?: boolean;
+}) {
   const shown = verdict.shown;
   const evidence = [
     shown.past_core_texts?.length ? `${shown.past_core_texts.length} of your past Core texts` : "",
@@ -33,7 +42,7 @@ export function VerdictView({ verdict, onChanged }: { verdict: Verdict; onChange
       </p>
       <ul className="verdict-results">
         {verdict.results.map((result) => (
-          <ResultRow key={result.key} verdictId={verdict.id} result={result} onChanged={onChanged} />
+          <ResultRow key={result.key} verdictId={verdict.id} result={result} onChanged={onChanged} compact={compact} />
         ))}
       </ul>
     </div>
@@ -56,10 +65,12 @@ function ResultRow({
   verdictId,
   result,
   onChanged,
+  compact,
 }: {
   verdictId: number;
   result: CriterionResult;
   onChanged: (verdict: Verdict) => void;
+  compact: boolean;
 }) {
   const [busy, setBusy] = useState<"opinion" | "correct" | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -96,15 +107,12 @@ function ResultRow({
     );
   }
   const opinion = result.second_opinion;
-  return (
-    <li className="verdict-row">
-      <div className="verdict-head">
-        <span className="verdict-name">{result.name}</span>
-        {result.sure === null || result.refused ? null : (
-          <span className={result.sure ? "verdict-sure" : "verdict-unsure"}>{result.sure ? "sure" : "unsure"}</span>
-        )}
-      </div>
-      {value}
+  const sure =
+    result.sure === null || result.refused ? null : (
+      <span className={result.sure ? "verdict-sure" : "verdict-unsure"}>{result.sure ? "sure" : "unsure"}</span>
+    );
+  const rest = (
+    <>
       {opinion ? (
         <p className="verdict-opinion">
           <span className="verdict-opinion-value">
@@ -143,6 +151,53 @@ function ResultRow({
         </label>
       </div>
       {error ? <ErrorNotice error={error} /> : null}
+    </>
+  );
+  if (compact) {
+    return (
+      <li className="verdict-row verdict-row-compact">
+        <details>
+          <summary>
+            <span className="verdict-name">{result.name}</span>
+            {result.refused ? (
+              <span className="verdict-refused">no answer</span>
+            ) : percent ? (
+              <strong className="verdict-number">{result.percent}%</strong>
+            ) : (
+              <span className="verdict-value">
+                <Ladder result={result} />
+                <strong>{nearest}</strong>
+              </span>
+            )}
+            {sure}
+            {opinion ? <span className="verdict-opinion-mark">2nd: {opinionValue(opinion, percent)}</span> : null}
+          </summary>
+          {result.refused ? (
+            value
+          ) : !percent ? (
+            <ol className="verdict-levels">
+              {result.levels.map((text, i) => (
+                <li key={i} data-here={nearest === i + 1 ? "" : undefined}>
+                  {i + 1}: {text}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="hint">{result.question}</p>
+          )}
+          {rest}
+        </details>
+      </li>
+    );
+  }
+  return (
+    <li className="verdict-row">
+      <div className="verdict-head">
+        <span className="verdict-name">{result.name}</span>
+        {sure}
+      </div>
+      {value}
+      {rest}
     </li>
   );
 }

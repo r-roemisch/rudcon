@@ -97,6 +97,23 @@ export const resetRules = (channel: string, format: string) =>
 
 export const readPiece = (id: number) => api<Piece>(`/api/pieces/${id}`);
 
+// A Piece's own page: the Piece, its Channel and Format, and what its Preview and
+// Hand-off need.
+export interface PiecePageData {
+  piece: Piece;
+  channel: { key: ChannelKey; name: string };
+  format: Format;
+  voice_guide_set: boolean;
+  blog_folder: string;
+  // The name the Preview shows; "" until the Author sets one in Settings.
+  preview_name: string;
+}
+
+export const readPiecePage = (id: number) => api<PiecePageData>(`/api/pieces/${id}/page`);
+
+// Where a Piece's own page is.
+export const piecePath = (piece: { id: number; channel: ChannelKey }) => `/channels/${piece.channel}/pieces/${piece.id}`;
+
 // Waits for the Model: a draft takes some seconds.
 // Where this browser keeps a Piece's edits until the server has them (useAutosave).
 export const pieceBackupKey = (id: number) => `rudcon-piece-${id}`;

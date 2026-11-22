@@ -1,4 +1,4 @@
-"""Suggestions and Sharpen on the Ideas screen."""
+"""Suggestions on Inspiration, and Sharpen on Deciding (docs/SPEC.md, section 4.2)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from rudcon.db import Database, session_scope
-from rudcon.judge import service as judge
 from rudcon.suggest import service
 
 router = APIRouter(prefix="/api")
@@ -19,10 +18,6 @@ class RunRequest(BaseModel):
 
 class Searches(BaseModel):
     searches: list[str] | None = Field(None, max_length=3)
-
-
-class Ticked(BaseModel):
-    criteria: list[str] | None = Field(None, max_length=40)
 
 
 def _page() -> dict:
@@ -61,6 +56,14 @@ def discard(run_id: int) -> dict:
     return _page()
 
 
+@router.post("/suggestions/runs/{run_id}/set-aside")
+def set_aside(run_id: int) -> dict:
+    """Clear an older run's waiting Suggestions, without counting them as dismissed."""
+    with session_scope() as db:
+        service.set_aside(db, run_id)
+    return _page()
+
+
 @router.post("/suggestions/{suggestion_id}/accept")
 def accept(suggestion_id: int, db: Database) -> dict:
     return {"idea_id": service.accept(db, suggestion_id)}
@@ -69,11 +72,6 @@ def accept(suggestion_id: int, db: Database) -> dict:
 @router.post("/suggestions/{suggestion_id}/dismiss", status_code=204)
 def dismiss(suggestion_id: int, db: Database) -> None:
     service.dismiss(db, suggestion_id)
-
-
-@router.post("/suggestions/{suggestion_id}/judge")
-async def judge_suggestion(suggestion_id: int, body: Ticked) -> dict:
-    return await judge.judge_suggestion(suggestion_id, body.criteria)
 
 
 @router.get("/ideas/{idea_id}/sharpen")

@@ -39,8 +39,12 @@ A field the Author makes content about. The Author keeps a short list of Subject
 _Avoid_: Topic, niche
 
 **Idea**:
-A captured thought that may become content. An Idea leads to exactly one Core text, and stays open until the Author closes it. One without a Core text can be discarded instead.
+A captured thought that may become content. An Idea leads to exactly one Core text, and stays open until the Author closes it. One without a Core text can be discarded instead. Until it has a Core text, an open Idea waits on the Ideas screen, then on the Deciding screen once the Author decides on it.
 _Avoid_: Topic, note
+
+**Drop**:
+To discard an Idea on the Deciding screen as not worth the time. The Author may say why in one line, which becomes Feedback for the Suggestion run. A dropped Idea can be restored.
+_Avoid_: Reject, archive
 
 **Suggestion**:
 A proposed Idea offered by a Model, with a one-line reason and what it rests on: web sources, passages from the Knowledge base, Pieces from the Archive, or existing Ideas. Sharpen's variants are Suggestions too, resting on the vague Idea they reformulate. It becomes an Idea only when the Author accepts it.
@@ -115,7 +119,7 @@ An AI model Rudcon can call for a task. Two kinds are used: language models, whi
 _Avoid_: Using "model" for a voice, persona or template
 
 **Tool**:
-Something a Suggestion run or the chat may draw on: web search, the Archive, Channel statistics, the Ideas and the Knowledge base, which the Model calls when it chooses to, and, for Suggestion runs only, the Judge, which Rudcon runs on each Suggestion. The Author can switch each Tool on or off.
+Something a Suggestion run or the chat may draw on: web search, the Archive, Channel statistics, the Ideas and the Knowledge base, which the Model calls when it chooses to. The Author can switch each Tool on or off.
 _Avoid_: Plugin, function, capability
 
 **Knowledge base**:
@@ -123,7 +127,7 @@ What the Author has collected about one Subject: documents added by hand and web
 _Avoid_: Material, library, database
 
 **Feedback**:
-What the Author's actions tell Rudcon about a Model's output: thumbs, edits to drafts, redraft notes, accepting or dismissing Suggestions, corrections to Verdicts, and the statistics of published Pieces.
+What the Author's actions tell Rudcon about a Model's output: thumbs, edits to drafts, redraft notes, accepting or dismissing Suggestions, reasons for dropping Ideas, corrections to Verdicts, and the statistics of published Pieces.
 _Avoid_: Rating, signal
 
 **Lesson**:
@@ -135,7 +139,7 @@ A Piece the Author approved before, given to a Model when it adapts a Core text 
 _Avoid_: Sample, template
 
 **Judge**:
-The assessment of an Idea, a Suggestion or a finished Core text against the Criteria the Author ticked, made by a decision model. A Piece is judged on one Criterion only: whether it reads as AI-written.
+The assessment of an Idea or a finished Core text against the Criteria the Author ticked, made by a decision model. A Piece is judged on one Criterion only: whether it reads as AI-written.
 _Avoid_: Evaluation, review, rating
 
 **Criterion**:

@@ -335,8 +335,7 @@ def test_the_tools_switched_on_by_default_can_be_changed(client):
         "statistics": True,
         "ideas": True,
         "web_search": False,
-        "judge": False,
-    }  # the Judge Tool belongs to Suggestion runs
+    }  # Suggestion runs no longer judge: that happens on Deciding
     changed = client.put("/api/settings/tools", json={"defaults": {"web_search": True}}).json()
     assert changed["defaults"]["web_search"] is True
     idea = client.post("/api/ideas", json={"title": "x"}).json()["id"]

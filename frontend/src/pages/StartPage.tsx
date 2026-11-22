@@ -157,7 +157,8 @@ function PerChannel({ counted }: { counted: Counted }) {
 function Waiting({ data }: { data: StartPageData }) {
   const { waiting } = data;
   const rows: [string, number, ReactNode][] = [
-    ["Open Ideas", waiting.open_ideas, <Link to="/ideas">Go to Ideas</Link>],
+    ["Ideas to look at", waiting.ideas_to_look_at, <Link to="/ideas">Go to Ideas</Link>],
+    ["Ideas to decide on", waiting.ideas_to_decide, <Link to="/deciding">Go to Deciding</Link>],
     ["Core texts in work", waiting.core_texts_in_work, <Link to="/workshop">Go to the Workshop</Link>],
     ["Pieces to approve", waiting.to_approve.total, <PerChannel counted={waiting.to_approve} />],
     ["Pieces waiting for a first draft", waiting.to_draft.total, <PerChannel counted={waiting.to_draft} />],

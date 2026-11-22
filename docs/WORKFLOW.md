@@ -1,18 +1,22 @@
 # How Rudcon works
 
-One Idea goes the whole way: from a line on the Ideas screen, through one Core text written in the Content Workshop, to a Piece on each Channel, published by you and kept in the Archive with its numbers. Models help at every stage, and what you do with their help teaches them.
+One Idea goes the whole way: from a Suggestion on Inspiration or a line on Ideas, weighed on Deciding until you decide it is worth your time, through one Core text written in the Content Workshop, to a Piece on each Channel, published by you and kept in the Archive with its numbers. Models help at every stage, and what you do with their help teaches them.
 
 ```mermaid
 flowchart TD
-    subgraph ideas["Ideas"]
+    subgraph ideas["Inspiration, Ideas, Deciding"]
         direction LR
         suggest(["Suggestions<br/>a Model proposes Ideas"])
         idea["Capture an Idea<br/>a title and a note"]
+        decide["Decide<br/>Go, Later or Drop"]
         sharpen(["Sharpen<br/>clearer variants"])
         judge(["The Judge<br/>a Verdict on your Criteria"])
+        done(["Has it been done?<br/>a web search, summed up"])
         suggest -->|you accept one| idea
-        sharpen -.-> idea
-        judge -.-> idea
+        idea -->|Decide on this| decide
+        sharpen -.-> decide
+        judge -.-> decide
+        done -.-> decide
     end
 
     subgraph workshop["Content Workshop"]
@@ -47,7 +51,7 @@ flowchart TD
         feedback --> lessons
     end
 
-    idea -->|Write the Core text| core
+    decide -->|Go| core
     send --> draft
     post --> archive
     post --> stats
@@ -57,6 +61,7 @@ flowchart TD
     archive -.->|approved Pieces become Examples| draft
     stats -.->|what did well| suggest
     lessons -.->|only those switched on| draft
+    ideas -.->|reasons for dropping| feedback
     workshop -.-> feedback
     channels -.-> feedback
 ```
@@ -64,6 +69,7 @@ flowchart TD
 **Reading the chart:** a rectangle is something you do; a rounded box is something a Model does; a cylinder is something Rudcon keeps. Solid arrows are the way one Idea goes; dotted arrows are help, and what flows back.
 
 - **Nothing is published by a Model.** Every Model only proposes: Insert, Approve and Mark published are yours, and the chat and the Council never change your Core text.
+- **Nothing is written without your decision.** On Deciding, the Judge, Sharpen and *Has it been done?* only advise: Go, Later and Drop are yours. A reason for dropping teaches the Suggestions what you don't want.
 - **The chat and Suggestions are agents.** Each is a LangGraph loop in which the Model decides which of its Tools to use: the Knowledge base with the Archive, the Archive, Channel statistics, the Ideas, and web search, which always waits for you to confirm what it will search. Every Tool only reads. **The Council** is a LangGraph graph too, run in stages without Tools: its members read what the chat already found.
 - **Every Model call goes through OpenRouter,** one key for all makers, and counts toward the monthly spending cap, which stops every call once reached.
 

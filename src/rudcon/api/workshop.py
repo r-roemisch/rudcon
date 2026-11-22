@@ -124,6 +124,8 @@ def start(idea_id: int, response: Response, db: Database) -> dict:
                 status=409,
             )
         core = CoreText(idea_id=idea_id, text="", status=IN_WORK, revision=0)
+        # Go on Deciding: the Idea leaves Deciding for the Workshop.
+        idea.deciding_since = None
         db.add(core)
         db.flush()
         response.status_code = 201

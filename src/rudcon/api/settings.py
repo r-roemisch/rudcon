@@ -1,4 +1,5 @@
-"""Settings kept in Rudcon: the Voice guide, the Blog post folder, and Demo mode.
+"""Settings kept in Rudcon: the Voice guide, the Blog post folder, the name the Preview
+shows, and Demo mode.
 
 Subjects have their own routes (rudcon.api.subjects).
 """
@@ -15,7 +16,7 @@ from rudcon import backup, demo, settings_store, tracing
 from rudcon.config import PROJECT_ROOT
 from rudcon.db import Database
 from rudcon.errors import RudconError
-from rudcon.pieces import FOLDER_KEY, VOICE_KEY
+from rudcon.pieces import FOLDER_KEY, PREVIEW_NAME_KEY, VOICE_KEY
 
 router = APIRouter(prefix="/api/settings")
 
@@ -28,6 +29,10 @@ class Folder(BaseModel):
     path: str = Field(max_length=1000)
 
 
+class PreviewName(BaseModel):
+    name: str = Field(max_length=60)
+
+
 class DemoSwitch(BaseModel):
     on: bool
 
@@ -36,6 +41,7 @@ def _view(db) -> dict:
     return {
         "voice_guide": settings_store.get(db, VOICE_KEY) or "",
         "blog_folder": settings_store.get(db, FOLDER_KEY) or "",
+        "preview_name": settings_store.get(db, PREVIEW_NAME_KEY) or "",
         "demo": demo.is_on(),
         "tracing": tracing.state(),
     }
@@ -49,6 +55,13 @@ def read(db: Database) -> dict:
 @router.put("/voice-guide")
 def voice_guide(body: VoiceGuide, db: Database) -> dict:
     settings_store.put(db, VOICE_KEY, body.text.strip())
+    return _view(db)
+
+
+@router.put("/preview-name")
+def preview_name(body: PreviewName, db: Database) -> dict:
+    """The name the Preview shows each Piece under. Empty: "You"."""
+    settings_store.put(db, PREVIEW_NAME_KEY, " ".join(body.name.split()))
     return _view(db)
 
 

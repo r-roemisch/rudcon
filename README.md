@@ -6,9 +6,9 @@ Rudcon is a command center for one person's content creation. It carries an Idea
 
 Writing for four platforms usually means writing four times, and losing track of what was said where. Rudcon turns that into one pipeline:
 
-1. **Ideas** are captured in one line, sharpened, judged, or suggested by a Model that looks at what you published, how it did, your Knowledge base and, when you allow it, the web.
+1. **Inspiration, Ideas and Deciding** find the Ideas worth writing. On Inspiration, a Model suggests Ideas from what you published, how it did, your Knowledge base and, when you allow it, the web. On Ideas, you capture your own in one line. On Deciding, you weigh one with Sharpen, the Judge and a check of whether it has been done, until you know: write it, or drop it.
 2. **The Content Workshop** is where you write each Idea once, as a Core text: the whole thought, in your words. A chat and a Council of Models from different makers help you make it more valuable and less boring. They never change your text; you insert what you like.
-3. **The Channel pages** turn the Core text into Pieces for each platform, drafted by a Model that follows your Voice guide, the platform's limits, your Lessons and your best earlier Pieces. You fine-tune, approve, and post them yourself.
+3. **The Channel pages** turn the Core text into Pieces for each platform, drafted by a Model that follows your Voice guide, the platform's limits, your Lessons and your best earlier Pieces. Each Piece has its own page with a live Preview of how it will look on the platform. You fine-tune, approve, and post them yourself.
 4. **The Archive** keeps what was published, with its Core text and its numbers. The chat and the Suggestion run search it beside your Knowledge base whenever they need to.
 
 Along the way, Rudcon learns from what you do: thumbs, edits, redraft notes and decisions become Lessons, but only the ones you switch on.
@@ -17,15 +17,19 @@ Along the way, Rudcon learns from what you do: thumbs, edits, redraft notes and 
 
 ```mermaid
 flowchart TD
-    subgraph ideas["Ideas"]
+    subgraph ideas["Inspiration, Ideas, Deciding"]
         direction LR
         suggest(["Suggestions<br/>a Model proposes Ideas"])
         idea["Capture an Idea<br/>a title and a note"]
+        decide["Decide<br/>Go, Later or Drop"]
         sharpen(["Sharpen<br/>clearer variants"])
         judge(["The Judge<br/>a Verdict on your Criteria"])
+        done(["Has it been done?<br/>a web search, summed up"])
         suggest -->|you accept one| idea
-        sharpen -.-> idea
-        judge -.-> idea
+        idea -->|Decide on this| decide
+        sharpen -.-> decide
+        judge -.-> decide
+        done -.-> decide
     end
 
     subgraph workshop["Content Workshop"]
@@ -60,7 +64,7 @@ flowchart TD
         feedback --> lessons
     end
 
-    idea -->|Write the Core text| core
+    decide -->|Go| core
     send --> draft
     post --> archive
     post --> stats
@@ -70,6 +74,7 @@ flowchart TD
     archive -.->|approved Pieces become Examples| draft
     stats -.->|what did well| suggest
     lessons -.->|only those switched on| draft
+    ideas -.->|reasons for dropping| feedback
     workshop -.-> feedback
     channels -.-> feedback
 ```
@@ -90,7 +95,7 @@ uv run rudcon serve
 
 Then open http://127.0.0.1:8000. The first start takes a minute longer, because it builds the screens.
 
-- **With no keys at all**, Rudcon starts and everything that needs no Model works: Ideas, writing Core texts, writing each Piece yourself with **Write it myself** and handing it off, the Archive, the Knowledge base by words.
+- **With no keys at all**, Rudcon starts and everything that needs no Model works: Ideas, deciding on them, writing Core texts, writing each Piece yourself with **Write it myself** and handing it off, the Archive, the Knowledge base by words.
 - **For a demonstration**, switch on **Demo mode** in Settings. Every screen fills with clearly labelled sample data about AI security, kept in a database of its own; your own data is untouched.
 - **To use the Models**, copy `.env.example` to `.env` and put in your [OpenRouter](https://openrouter.ai/keys) key. One key reaches every Model: Claude, GPT, Gemini, DeepSeek and the decision models Jev and GPT-6 Luna Decisions. A monthly spending cap (25 USD by default) stops every call when it is reached.
 - **Optional:** a Google sign-in client for YouTube's numbers, an X app's credentials for X's numbers, and Langfuse keys for tracing. `.env.example` says where to get each.
@@ -103,19 +108,20 @@ A tour in ten minutes, with no keys:
 
 1. `uv run rudcon serve`, then open http://127.0.0.1:8000.
 2. **Settings → Demo mode**: switch it on. Every screen fills with sample data about AI security.
-3. **Ideas**: open "Why AI agents leak data, and the one question that stops it", then **Open in the Workshop**. The Core text, the chat beside it with an answer that cites the Knowledge base, and a Council round with its summary. On a window narrower than about 1350 pixels, the chat sits at the bottom of the page.
-4. **X** in the sidebar: a draft, a post waiting for Hand-off, and published posts with their numbers, each counted as X counts it.
-5. **Archive** and **Start page**: what was published, with its numbers.
-6. **Models**: which Model does each task, and the Council's seats. Its spending is your own, not a sample: $0.00 until you add a key and use a Model.
+3. **Inspiration**, **Ideas** and **Deciding**: sample Suggestions in two groups, one row each; the Ideas waiting; and on Deciding, "Explain jailbreaks without the jargon" with its Verdict, one line per Criterion, and the answer to *Has it been done?*.
+4. **Content Workshop**: open "Why AI agents leak data, and the one question that stops it". The Core text, the chat beside it with an answer that cites the Knowledge base, and a Council round with its summary. On a window narrower than about 1350 pixels, the chat sits at the bottom of the page.
+5. **X** in the sidebar: a draft, a post waiting for Hand-off, and published posts with their numbers, each counted as X counts it.
+6. **Archive** and **Start page**: what was published, with its numbers.
+7. **Models**: which Model does each task, and the Council's seats. Its spending is your own, not a sample: $0.00 until you add a key and use a Model.
 
-With an OpenRouter key in `.env`, the Models answer too: ask the chat, ask the Council, draft a Piece. The [user guide](docs/USER_GUIDE.md) has nine walk-throughs.
+With an OpenRouter key in `.env`, the Models answer too: find Suggestions, judge an Idea, ask the chat, ask the Council, draft a Piece. The [user guide](docs/USER_GUIDE.md) has nine walk-throughs.
 
 | Course requirement | Where it is met |
 |---|---|
 | Agent purpose | This README: what Rudcon is, why it is useful, who it is for. [Spec](docs/SPEC.md), section 1 |
 | Core functionality | The pipeline above. Three LangGraph graphs: two agents that choose their own Tools, the Suggestion run and the chat (agentic retrieval over the Knowledge base and the Archive), and the Council, which runs in stages without Tools. Spec, sections 3 and 6 |
-| User interface | Eleven screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark; every failure says what happened. Spec, sections 4, 5 and 9 |
-| Technical implementation | See "How it is built" below. 521 server tests, 66 tests of the screens' own logic and 19 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
+| User interface | Thirteen screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark; every failure says what happened. Spec, sections 4, 5 and 9 |
+| Technical implementation | See "How it is built" below. 539 server tests, 87 tests of the screens' own logic and 28 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
 | Documentation | The [user guide](docs/USER_GUIDE.md) with nine walk-throughs, the [workflow chart](docs/WORKFLOW.md), the [spec](docs/SPEC.md) with every detail decided without discussion, while designing and building (section 16), the [plan](docs/PLAN.md) with how each step was checked, the [glossary](CONTEXT.md) and three [decision records](docs/adr/) |
 
 The optional tasks done and not done are listed in the spec, section 13. What has not been checked against the real service: the YouTube and X Connections, for want of accounts so far, and tracing to Langfuse, for want of a Langfuse project; all three are tested against stand-ins. The [ChatGPT critique](docs/critique.md) was run, and its file records what was changed because of it and what was left aside, with the reasons. The Ragas evaluation report is not built ([plan](docs/PLAN.md), "What comes next").

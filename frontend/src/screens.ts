@@ -17,10 +17,24 @@ export const START: Screen = {
   purpose: "How your Channels are doing, your best Pieces, and what is waiting for you.",
 };
 
+export const INSPIRATION: Screen = {
+  path: "/inspiration",
+  name: "Inspiration",
+  purpose: "Suggestions for new Ideas, from a Model that looks at what you published and collected.",
+  stop: true,
+};
+
 export const IDEAS: Screen = {
   path: "/ideas",
   name: "Ideas",
-  purpose: "Capture Ideas, judge them, and get Suggestions for new ones.",
+  purpose: "Capture an Idea in a line. When one is worth a closer look, decide on it.",
+  stop: true,
+};
+
+export const DECIDING: Screen = {
+  path: "/deciding",
+  name: "Deciding",
+  purpose: "Weigh an Idea until you know: write it, or drop it.",
   stop: true,
 };
 

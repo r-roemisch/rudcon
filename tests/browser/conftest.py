@@ -38,6 +38,8 @@ SUMMARY = {
     "proposals": [{"label": "A sharper close", "text": "Take one away today."}],
 }
 INSERT = "Picture an invoice that pays itself."
+DONE_SUMMARY = "Plenty for developers; nothing for managers yet."
+FOUND = {"url": "https://example.com/extensions", "title": "Browser extensions at work"}
 
 
 class Models:
@@ -60,7 +62,17 @@ class Models:
         body = json.loads(request.content)
         self.asked.append(body)
         system = body["messages"][0]["content"]
-        if "You chair" in system:
+        if "plugins" in body:  # a web search
+            cited = {**FOUND, "content": "Extensions read every page."}
+            note = {"type": "url_citation", "url_citation": cited}
+            message = {"role": "assistant", "content": "Found.", "annotations": [note]}
+            usage = {"prompt_tokens": 400, "completion_tokens": 4, "cost": 0.008}
+            return httpx.Response(200, json={
+                "choices": [{"message": message, "finish_reason": "stop"}], "usage": usage,
+            })  # fmt: skip
+        if "An author is deciding whether an Idea" in system:
+            kind, answer = "done_check", chat_answer(json.dumps({"summary": DONE_SUMMARY}))
+        elif "You chair" in system:
             kind, answer = "summary", chat_answer(json.dumps(SUMMARY))
         elif "writing partner" in system:
             reply = {"answer": "Open with a picture.",

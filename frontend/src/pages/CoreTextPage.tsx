@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { ChatPanel } from "../components/ChatPanel";
@@ -9,8 +9,9 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { JudgePanel } from "../components/JudgePanel";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
+import { changeIdea } from "../ideas";
 import { listSubjects, safeHref, sourceLabel } from "../knowledge";
-import { draftPiece, PIECE_STATUS, type Piece, pieceBackupKey, withdrawPiece } from "../pieces";
+import { draftPiece, PIECE_STATUS, type Piece, pieceBackupKey, piecePath, withdrawPiece } from "../pieces";
 import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosave";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
@@ -276,11 +277,47 @@ function Workbench({ data, onChanged }: { data: WorkshopDetail; onChanged: () =>
       </div>
 
       <PiecesList pieces={pieces} drafting={drafting} onChanged={onChanged} />
+      {idea.status === "open" ? <CloseIdea ideaId={idea.id} saveFirst={() => editor.save()} /> : null}
       </div>
       <ChatPanel ideaId={idea.id} selection={selection} saveFirst={() => editor.save()} onInsert={insert} />
       </div>
 
     </article>
+  );
+}
+
+// Closing an Idea happens here, where its Core text is (docs/SPEC.md, section 4.2): a closed
+// Idea leaves the Workshop and can be reopened on Ideas.
+function CloseIdea({ ideaId, saveFirst }: { ideaId: number; saveFirst: () => Promise<boolean> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const navigate = useNavigate();
+  const close = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (await saveFirst()) {
+        await changeIdea(ideaId, { status: "closed" });
+        navigate("/workshop");
+      }
+    } catch (caught) {
+      setError(asApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="section close-idea">
+      <ConfirmButton
+        label="Close the Idea"
+        question="Close it? Its Core text goes to no more Channels. You can reopen it on Ideas."
+        confirm="Close it"
+        disabled={busy}
+        onConfirm={() => void close()}
+      />
+      <span className="hint">When nothing more will come of this Idea.</span>
+      {error ? <ErrorNotice error={error} /> : null}
+    </div>
   );
 }
 
@@ -517,7 +554,7 @@ function PiecesList({
                   Open in the Archive
                 </Link>
               ) : piece.drafted ? (
-                <Link className="button button-small button-quiet" to={`/channels/${piece.channel}#piece-${piece.id}`}>
+                <Link className="button button-small button-quiet" to={piecePath(piece)}>
                   Open on {piece.channel_name}
                 </Link>
               ) : null}

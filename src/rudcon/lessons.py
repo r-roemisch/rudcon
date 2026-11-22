@@ -117,6 +117,11 @@ def _what(db: Session, item: Feedback) -> str:
             f"{value.get('decision')} the Suggestion “{value.get('title', '')}” "
             f"(reason given: {value.get('reason', '')})"
         )
+    if item.kind == "drop":
+        came = "a Suggested Idea" if value.get("suggested") else "an Idea"
+        return f"dropped {came} as not worth the time, “{value.get('title', '')}”, because: " + (
+            value.get("reason", "")
+        )
     return ""
 
 

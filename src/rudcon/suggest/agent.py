@@ -5,7 +5,8 @@
 The Model plans and uses the Tools the Author ticked: the Knowledge base of the chosen
 Subjects, the Archive, Channel statistics, the Ideas, and the web, which waits for the
 Author to confirm the planned searches. Then it writes up to five Suggestions, each with a
-one-line reason and what it rests on. Trends and new topics are not lists of their own:
+one-line reason of at most 15 words, short enough for one row on Inspiration, and what it
+rests on. Trends and new topics are not lists of their own:
 they are the reasons behind Suggestions.
 """
 
@@ -86,9 +87,9 @@ def messages(state: RunState) -> list[dict]:
         "- Trends and new topics are not lists of their own: they are the reasons behind "
         "Suggestions.",
         "- Each Suggestion has a title (one clear Idea for a piece of content), a note (the "
-        "angle, in two or three sentences), a one-line reason (why this, why now, why this "
-        "author), what it rests on (the ids of passages you used, like W1 or P2, or Archive "
-        'Ideas as "Idea 12"), and its Subject by name.',
+        "angle, in two or three sentences), a one-line reason of at most 15 words (why this, "
+        "why now, why this author), what it rests on (the ids of passages you used, like W1 "
+        'or P2, or Archive Ideas as "Idea 12"), and its Subject by name.',
         "- Do not invent facts or sources.",
         f"- {fence.rule}",
         "",

@@ -25,6 +25,7 @@ const KIND_NAMES: Record<string, string> = {
   redraft_note: "redraft notes",
   suggestion: "decisions on Suggestions",
   correction: "corrections to Verdicts",
+  drop: "reasons for dropping Ideas",
 };
 
 export function LessonsSection() {

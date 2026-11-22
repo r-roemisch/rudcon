@@ -433,6 +433,34 @@ def test_each_format_offers_its_own_quick_redrafts(client):
     assert 'Point before "see more"' in formats["linkedin_post"]
 
 
+# ── A Piece's own page ────────────────────────────────────────────────────────────────
+
+
+def test_a_pieces_page_has_the_piece_its_format_and_what_the_preview_needs(client, model):
+    model()
+    piece = _drafted(client, "x", "x_thread")
+    page = client.get(f"/api/pieces/{piece['id']}/page").json()
+    assert page["piece"]["fields"] == DRAFTS["X thread"]
+    assert page["channel"] == {"key": "x", "name": "X"}
+    assert page["format"]["key"] == "x_thread"
+    assert page["format"]["max_posts"] == 25 and page["format"]["quick"]
+    assert page["preview_name"] == ""  # "You" until the Author sets a name
+    assert page["voice_guide_set"] is False
+    assert client.get("/api/pieces/9999/page").status_code == 404
+
+
+def test_the_name_in_previews_is_set_in_settings(client, model):
+    model()
+    piece = _drafted(client, "linkedin", "linkedin_post")
+    response = client.put("/api/settings/preview-name", json={"name": "  Ada   Lovelace "})
+    assert response.status_code == 200
+    assert response.json()["preview_name"] == "Ada Lovelace"
+    assert client.get(f"/api/pieces/{piece['id']}/page").json()["preview_name"] == "Ada Lovelace"
+    assert client.put("/api/settings/preview-name", json={"name": "x" * 61}).status_code == 422
+    client.put("/api/settings/preview-name", json={"name": ""})
+    assert client.get("/api/settings").json()["preview_name"] == ""
+
+
 # ── One part rewritten ────────────────────────────────────────────────────────────────
 
 

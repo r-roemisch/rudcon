@@ -112,6 +112,27 @@ def test_reviewing_feedback_proposes_lessons_resting_on_three_items(client, mode
     assert client.post("/api/lessons/review").status_code == 409
 
 
+def test_reasons_for_dropping_ideas_teach_the_suggestion_run(client, model):
+    fake = model()
+    for title, reason in (("A", "Too technical."), ("B", "Done to death."), ("C", "Off topic.")):
+        idea = client.post("/api/ideas", json={"title": title}).json()["id"]
+        client.post(f"/api/ideas/{idea}/decide")
+        client.post(f"/api/ideas/{idea}/drop", json={"reason": reason})
+
+    def reviewer(request: httpx.Request) -> httpx.Response:
+        content = json.loads(request.content)["messages"][1]["content"]
+        ids = [int(i) for i in re.findall(r"^\[(\d+)\]", content, re.M)]
+        lesson = {"place": "suggest", "text": "Fewer technical Ideas.", "rests_on": ids[:3]}
+        return chat_answer(json.dumps({"lessons": [lesson]}))
+
+    fake.answers["/v1/chat/completions"] = [reviewer]
+    [proposed] = client.post("/api/lessons/review").json()["lessons"]
+    assert proposed["place"] == "suggest"
+    items = client.get(f"/api/lessons/{proposed['id']}/feedback").json()
+    assert {i["kind"] for i in items} == {"drop"}
+    assert any("not worth the time" in i["what"] and "Done to death." in i["what"] for i in items)
+
+
 def test_a_review_needs_feedback(client, model):
     model()
     refused = client.post("/api/lessons/review")

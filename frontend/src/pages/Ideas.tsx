@@ -1,29 +1,29 @@
 import { type FormEvent, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { ApiError, asApiError } from "../api";
+import { type ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { IdeaFields, useIdeaEdits } from "../components/IdeaFields";
 import { ReloadFailed } from "../components/ReloadFailed";
-import { JudgePanel } from "../components/JudgePanel";
-import { SharpenPanel, SuggestPanel } from "../components/SuggestPanel";
 import { ScreenTitle } from "../components/ScreenTitle";
 import {
   captureIdea,
   changeIdea,
+  decideOn,
   deleteIdea,
   type Idea,
-  type IdeaLink,
   listIdeas,
   STATUS_LABELS,
   type IdeaStatus,
 } from "../ideas";
-import { addedOn, listSubjects, safeHref, sourceLabel, type Subject } from "../knowledge";
-import { IDEAS } from "../screens";
-import { mayDropUnsaved, useLeaveGuard } from "../useLeaveGuard";
+import { addedOn, listSubjects, type Subject } from "../knowledge";
+import { DECIDING, IDEAS, INSPIRATION } from "../screens";
+import { mayDropUnsaved } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
-import { startCoreText } from "../workshop";
 
-// Ideas: capture one in a line, then keep, close or discard it (docs/SPEC.md, section 4.2).
+// Ideas (docs/SPEC.md, section 4.2): capture one in a line; one line per Idea, opened in
+// place for quick changes; **Decide on this** moves it to Deciding. Suggestions are on
+// Inspiration, the Judge and Sharpen on Deciding.
 
 const SUBJECT_KEY = "rudcon-capture-subject";
 
@@ -52,7 +52,8 @@ export function IdeasPage() {
   const subjects = useLoad(listSubjects, []);
   const [status, setStatus] = useState<IdeaStatus>("open");
   const [filter, setFilter] = useState<number | null>(null);
-  const ideas = useLoad(() => listIdeas(status, filter), [status, filter]);
+  // The open Ideas here are those not yet being decided on and without a Core text.
+  const ideas = useLoad(() => listIdeas(status, filter, status === "open" ? "new" : null), [status, filter]);
   const subjectList = subjects.state.status === "ready" ? subjects.state.data : [];
   const counts = ideas.state.status === "ready" ? ideas.state.data.counts : null;
 
@@ -68,8 +69,6 @@ export function IdeasPage() {
           ideas.reload();
         }}
       />
-
-      <SuggestPanel subjects={subjectList} onAccepted={ideas.reload} />
 
       <section className="section" aria-labelledby="ideas-heading">
         <h2 id="ideas-heading" className="visually-hidden">
@@ -88,7 +87,7 @@ export function IdeasPage() {
                 />
                 <span>
                   {STATUS_LABELS[value]}
-                  {counts ? <span className="tab-count">{counts[value]}</span> : null}
+                  {counts ? <span className="tab-count">{value === "open" ? counts.new : counts[value]}</span> : null}
                 </span>
               </label>
             ))}
@@ -109,6 +108,11 @@ export function IdeasPage() {
               </select>
             </label>
           ) : null}
+          {status === "open" && counts && counts.deciding > 0 ? (
+            <Link className="hint" to={DECIDING.path}>
+              {counts.deciding} on Deciding
+            </Link>
+          ) : null}
         </div>
 
         {ideas.state.status === "failed" ? <ErrorNotice error={ideas.state.error} onRetry={ideas.reload} /> : null}
@@ -123,7 +127,6 @@ export function IdeasPage() {
           />
         ) : null}
       </section>
-
     </article>
   );
 }
@@ -213,10 +216,18 @@ function Capture({ subjects, onCaptured }: { subjects: Subject[]; onCaptured: ()
 
 // ── The list ──────────────────────────────────────────────────────────────────────────
 
-const EMPTY: Record<IdeaStatus, string> = {
-  open: "No open Ideas. Capture one above: a sentence is enough.",
-  closed: "No closed Ideas. An Idea is closed when nothing more will come of it.",
-  discarded: "Nothing discarded.",
+function EmptyOpen() {
+  return (
+    <p className="empty">
+      No Ideas waiting. Capture one above, a sentence is enough, or find some on{" "}
+      <Link to={INSPIRATION.path}>Inspiration</Link>.
+    </p>
+  );
+}
+
+const EMPTY: Record<Exclude<IdeaStatus, "open">, string> = {
+  closed: "No closed Ideas. An Idea is closed in the Content Workshop when nothing more will come of it.",
+  discarded: "Nothing discarded or dropped.",
 };
 
 function IdeaList({
@@ -234,7 +245,8 @@ function IdeaList({
 }) {
   const [openId, setOpenId] = useState<number | null>(null);
   if (ideas.length === 0) {
-    return <p className="empty">{filtered ? "No Ideas here for this Subject." : EMPTY[status]}</p>;
+    if (filtered) return <p className="empty">No Ideas here for this Subject.</p>;
+    return status === "open" ? <EmptyOpen /> : <p className="empty">{EMPTY[status]}</p>;
   }
   const names = new Map(subjects.map((subject) => [subject.id, subject.name]));
   return (
@@ -275,6 +287,7 @@ function IdeaItem({
   const facts = [
     subjectName || "No Subject",
     idea.core_text === "in_work" ? "Core text in work" : idea.core_text === "finished" ? "Core text finished" : "",
+    idea.judged ? "judged" : "",
     idea.links.length === 1 ? "1 link" : idea.links.length > 1 ? `${idea.links.length} links` : "",
     `captured ${addedOn(idea.created_at)}`,
   ].filter(Boolean);
@@ -284,7 +297,6 @@ function IdeaItem({
       <button type="button" className="idea-head" aria-expanded={open} onClick={onToggle}>
         <span className="idea-title">{idea.title}</span>
         <span className="idea-facts">{facts.join(", ")}</span>
-        {!open && idea.note ? <span className="idea-note">{idea.note}</span> : null}
       </button>
       {open ? <IdeaEditor idea={idea} subjects={subjects} onChanged={onChanged} onCancel={onToggle} /> : null}
     </li>
@@ -302,27 +314,11 @@ function IdeaEditor({
   onChanged: () => void;
   onCancel: () => void;
 }) {
-  const [title, setTitle] = useState(idea.title);
-  const [note, setNote] = useState(idea.note);
-  const [subjectId, setSubjectId] = useState<number | null>(idea.subject_id);
-  const [links, setLinks] = useState<IdeaLink[]>(idea.links);
-  const [newLink, setNewLink] = useState("");
+  const edits = useIdeaEdits(idea);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
-  const edited =
-    title !== idea.title ||
-    note !== idea.note ||
-    subjectId !== idea.subject_id ||
-    JSON.stringify(links) !== JSON.stringify(idea.links);
-  const release = useLeaveGuard(edited || newLink.trim() !== "");
-  // Moving the Idea on (to the Workshop, closed, discarded) keeps what was typed here first.
-  const keepEdits = async () => {
-    if (edited) {
-      await changeIdea(idea.id, { title, note, subject_id: subjectId, links });
-    }
-  };
 
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -336,134 +332,39 @@ function IdeaEditor({
     }
   };
 
-  const write = async () => {
+  // Decide on this: what was typed is saved first, then the Idea opens on Deciding.
+  const decide = async () => {
     setBusy(true);
     setError(null);
     try {
-      await keepEdits();
-      await startCoreText(idea.id);
-      release();
-      navigate(`/workshop/${idea.id}`);
+      await edits.keep();
+      await decideOn(idea.id);
+      edits.release();
+      navigate(`${DECIDING.path}/${idea.id}`);
     } catch (caught) {
       setError(asApiError(caught));
       setBusy(false);
     }
   };
 
-  const addLink = () => {
-    const url = newLink.trim();
-    if (!url) {
-      return;
-    }
-    if (!/^https?:\/\//i.test(url)) {
-      setError(new ApiError("invalid_input", "A link starts with http:// or https://.", false));
-      return;
-    }
-    setLinks([...links, { url, title: "" }]);
-    setNewLink("");
-    setError(null);
-  };
-
   const save = (event: FormEvent) => {
     event.preventDefault();
-    void act(() => changeIdea(idea.id, { title, note, subject_id: subjectId, links }));
+    void act(() => edits.keep());
   };
 
+  // Moving the Idea on (discarded, reopened, restored) keeps what was typed here first.
   const move = (status: IdeaStatus) =>
     act(async () => {
-      await keepEdits();
+      await edits.keep();
       await changeIdea(idea.id, { status });
     });
 
   return (
     <div className="idea-editor">
       <form className="stack" onSubmit={save}>
-        <div className="field">
-          <label htmlFor={`idea-title-${idea.id}`}>Idea</label>
-          <input
-            id={`idea-title-${idea.id}`}
-            value={title}
-            maxLength={300}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={`idea-note-${idea.id}`}>Note</label>
-          <textarea
-            id={`idea-note-${idea.id}`}
-            rows={5}
-            value={note}
-            placeholder="What you have in mind, who it is for, where it came from."
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={`idea-subject-${idea.id}`}>Subject</label>
-          <select
-            id={`idea-subject-${idea.id}`}
-            value={subjectId ?? ""}
-            onChange={(event) => setSubjectId(event.target.value ? Number(event.target.value) : null)}
-          >
-            <option value="">No Subject</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <span className="field-label" id={`idea-links-${idea.id}`}>
-            Links
-          </span>
-          {links.length > 0 ? (
-            <ul className="link-list" aria-labelledby={`idea-links-${idea.id}`}>
-              {links.map((link, index) => {
-                const href = safeHref(link.url);
-                return (
-                  <li key={`${link.url}-${index}`}>
-                    {href ? (
-                      <a href={href} target="_blank" rel="noopener noreferrer">
-                        {link.title || sourceLabel({ url: link.url, filename: "" })}
-                      </a>
-                    ) : (
-                      link.url
-                    )}
-                    <span className="source">{link.url}</span>
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={() => setLinks(links.filter((_, i) => i !== index))}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          <div className="add-link">
-            <input
-              aria-label="Add a link"
-              inputMode="url"
-              placeholder="https://"
-              value={newLink}
-              onChange={(event) => setNewLink(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  addLink();
-                }
-              }}
-            />
-            <button type="button" className="button button-small button-quiet" onClick={addLink}>
-              Add link
-            </button>
-          </div>
-        </div>
+        <IdeaFields edits={edits} subjects={subjects} onError={setError} />
         <div className="form-actions">
-          <button type="submit" className="button" disabled={busy || !title.trim()}>
+          <button type="submit" className="button button-quiet" disabled={busy || !edits.title.trim() || !edits.edited}>
             Save changes
           </button>
           <button type="button" className="button button-quiet" onClick={onCancel}>
@@ -473,31 +374,23 @@ function IdeaEditor({
       </form>
 
       <div className="idea-moves">
-        {idea.status === "open" ? (
+        {idea.status === "open" && idea.core_text === null ? (
           <>
-            {idea.core_text === null ? (
-              <button type="button" className="button button-small" disabled={busy} onClick={() => void write()}>
-                Write the Core text
-              </button>
-            ) : (
-              <Link className="button button-small" to={`/workshop/${idea.id}`}>
-                Open in the Workshop
-              </Link>
-            )}
-            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("closed")}>
-              Close the Idea
+            <button type="button" className="button button-small" disabled={busy || !edits.title.trim()} onClick={() => void decide()}>
+              Decide on this
             </button>
-            {idea.core_text === null ? (
-              <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("discarded")}>
-                Discard
-              </button>
-            ) : null}
+            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("discarded")}>
+              Discard
+            </button>
           </>
         ) : null}
         {idea.status === "closed" ? (
-          <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("open")}>
-            Reopen
-          </button>
+          <>
+            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => void move("open")}>
+              Reopen
+            </button>
+            <span className="hint">It goes back to the Content Workshop, with its Core text.</span>
+          </>
         ) : null}
         {idea.status === "discarded" ? (
           <>
@@ -528,8 +421,6 @@ function IdeaEditor({
         ) : null}
       </div>
       {error ? <ErrorNotice error={error} /> : null}
-      {idea.status === "open" ? <SharpenPanel ideaId={idea.id} onChanged={onChanged} /> : null}
-      {idea.status === "open" ? <JudgePanel ideaId={idea.id} which="idea" hasSources={idea.links.length > 0} /> : null}
     </div>
   );
 }

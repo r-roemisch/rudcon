@@ -69,7 +69,7 @@ Messages from the Knowledge base are listed in its own section below.
 
 The sidebar is a map of the way content travels.
 
-- **The line** runs from **Ideas** through the **Content Workshop** to the **Archive**: an Idea is written up as a Core text, made into Pieces, and kept once published.
+- **The line** runs from **Inspiration** through **Ideas**, **Deciding** and the **Content Workshop** to the **Archive**: Suggestions and your own lines become Ideas, an Idea worth it is written up as a Core text, made into Pieces, and kept once published.
 - **The Channels** branch off the line, each in its own colour: Website green, X black (white in the dark theme), YouTube red, LinkedIn blue. A screen's title carries the same mark as its entry in the sidebar.
 - **Below the line** are the screens that serve the whole pipeline: Models, Knowledge base and Settings.
 - **Start page** at the top is the overview.
@@ -85,28 +85,29 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 1. From an Idea to a published Short and X post
 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
-2. Open it and press **Write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
+2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
 4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
 5. Open **YouTube** in the sidebar. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. Do the same for the X post on **X**.
 6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
-8. When nothing more will come of the Idea, open it on **Ideas** and press **Close the Idea**, so it stops counting as open. Reopen it to send its Core text to more Channels later.
+8. When nothing more will come of the Idea, press **Close the Idea** at the bottom of its Core text's page, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
 
 ### 2. Getting Suggestions, with and without web search
 
-1. On **Ideas**, press **Suggest**; when earlier Suggestions are waiting, the form is open already. Choose a Subject or all of them.
-2. Tick the Tools: **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected. Press **Find Suggestions**.
-3. Read each Suggestion's **Why** and the sources it rests on, listed under it. **Accept as an Idea** the ones you want; **Dismiss** the rest.
+1. Open **Inspiration** and press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses; change them under **Subject and Tools**.
+2. The Tools **Archive**, **Channel statistics**, **Ideas** and **Knowledge base** let the Model see what you published, how it did, what you already have and what you collected.
+3. Each Suggestion is one row: its title, Subject and reason. Click a row for its note and the sources it rests on. **Accept** the ones you want; they go to **Ideas**. **Dismiss** the rest.
 4. To include the web, tick **Web search** too. The run stops and shows the searches it plans and their cost: edit them and press **Search**, or **Skip searching**.
-5. **Keep** beside a web source adds that page to a Knowledge base.
+5. **Keep** beside a web source adds that page to a Knowledge base. Suggestions from an earlier run that you never got to: **Clear these** above their group.
 
-### 3. Judging an Idea and reading a Verdict
+### 3. Deciding whether an Idea is worth writing
 
-1. On **Ideas**, open an Idea. Under **The Judge**, tick the Criteria that matter. Timeliness needs web links on the Idea.
-2. Press **Judge** (**Judge again** once it has a Verdict). Each Criterion gets a level from 1 to 5 with its written level, and **sure** or **unsure**.
-3. Press **Second opinion** on a Criterion for a language Model's own level and its reason.
-4. If you see it differently, set **Your level**. Rudcon learns from your corrections where "sure" should begin.
+1. On **Ideas**, click an Idea and press **Decide on this**. It opens on **Deciding**.
+2. If it is vague, press **Sharpen**, and **Use this** under the clearest variant.
+3. Under **The Judge**, tick the Criteria that matter and press **Judge**. Each Criterion gets one line: a level from 1 to 5, and **sure** or **unsure**. Click a line for its five written levels, a **Second opinion** with a reason, and **Your level** if you see it differently.
+4. Press **Has it been done?**, check the search and its cost, and press **Search**. Read how much is already out there and which angle seems missing. **Add to the Idea** beside a page lets the Judge use it for Timeliness.
+5. Decide. **Go: write the Core text** opens it in the Content Workshop; **Later** sends it back to Ideas; **Drop** discards it, and a line on why teaches the Suggestions what you don't want.
 
 ### 4. Asking the Council and using its proposals
 
@@ -120,7 +121,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Write the Core text until it says what you want. Use the **Chat** beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
 2. Press **Finish the Core text**, and read the Judge's Verdict on it.
-3. Under **Send to Channels**, tick each Format and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open on …** takes you to it on its Channel's page.
+3. Under **Send to Channels**, tick each Format and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open on …** takes you to the Piece's own page.
 
 ### 6. Turning on the X Connection
 
@@ -131,7 +132,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 7. Reading the start page
 
 1. Open **Start page**. Each Channel's tile shows its audience and its reach over 28 days, with how they changed.
-2. **Waiting for you** counts what needs you: open Ideas, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
+2. **Waiting for you** counts what needs you: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
 3. **Best Pieces** lists what reached the most people. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
 4. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
 
@@ -237,10 +238,10 @@ Each task has its own Model:
 
 | Task | What the Model does |
 |---|---|
-| Suggestions and Sharpen | Proposes Ideas, sharpens vague ones |
+| Suggestions and Sharpen | Proposes Ideas on Inspiration; on Deciding, sharpens vague ones and sums up Has it been done? |
 | Chat | Talks with you beside the Core text; also reviews Feedback into Lessons |
 | Adapting | Drafts each Piece from a Core text |
-| Judge | Assesses Ideas, Suggestions, finished Core texts and Pieces |
+| Judge | Assesses Ideas, finished Core texts and Pieces |
 | Second opinions | Gives a level and a written reason for one Criterion |
 | Search by meaning | Turns the Knowledge base, the Archive and your searches into vectors |
 
@@ -267,9 +268,32 @@ The list shows every Model in the catalogue with its maker, what it does, and it
 
 To add or remove Models, edit `models.toml` in the `rudcon` folder and start Rudcon again. A mistake in that file stops Rudcon at start with a message that says where it is.
 
+## Inspiration
+
+**Inspiration** in the sidebar is where Ideas come from when you have none: a Model looks at what you published, how it did, the Ideas you already have and your Knowledge base, and proposes new ones.
+
+### Finding Suggestions
+
+Press **Find Suggestions**. Beside the button it says which Subject and Tools the run uses: the ones you chose last time, or the defaults from **Settings → Tools**. To change them, open **Subject and Tools**: choose one Subject or all of them, and tick the Tools.
+
+- With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
+- With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
+- **How the last run searched** lists what it looked at.
+
+A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; each web search about 2 cents more.
+
+### The Suggestions
+
+Each run's Suggestions are a group under the day they were found, the newest at the top. A Suggestion is one row: its title, its Subject and its reason in one line. Trends and new topics show up as reasons, not as lists of their own.
+
+- **Click a row** to read its note with the angle, what it rests on (your documents, your published Pieces, your Ideas, or web pages) and the thumbs. **Keep** beside a web source adds that page to a Subject's Knowledge base.
+- **Accept** makes it an Idea on **Ideas**, with its reason in the note and its web sources as links.
+- **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.
+- **Clear these**, above an older group, sets aside the Suggestions you never got to. They are not counted as dismissed, since you did not read them.
+
 ## Ideas
 
-**Ideas** in the sidebar is where content starts.
+**Ideas** in the sidebar holds the Ideas you have not looked at closely yet.
 
 ### Capturing an Idea
 
@@ -280,15 +304,39 @@ Type a line into **Capture an Idea** and press Enter. A sentence is enough. The 
 
 ### Looking after your Ideas
 
-The list shows your **Open**, **Closed** or **Discarded** Ideas, newest first, each with its count. **Subject** narrows the list to one Subject.
+The list shows your **Open**, **Closed** or **Discarded** Ideas, one line each, newest first, with their counts. **Open** holds the Ideas waiting here; those on Deciding are counted beside the list, and those with a Core text are in the Content Workshop. **Subject** narrows the list to one Subject.
 
 Click an Idea to open it. There you can:
 
-- change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**. **Write the Core text**, **Close the Idea** and **Discard** save your changes first; opening another Idea asks before dropping them;
-- **Close the Idea** when nothing more will come of it. A closed Idea can be reopened;
-- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting.
+- change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**. **Decide on this** and **Discard** save your changes first; opening another Idea asks before dropping them;
+- **Decide on this** when it is worth a closer look: it moves to **Deciding** and opens there;
+- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting;
+- **Reopen** a closed Idea, which sends it back to the Content Workshop with its Core text.
 
 Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
+
+## Deciding
+
+**Deciding** in the sidebar is where you work on an Idea until you know whether it is worth your time. **On the table**, at the left, lists the Ideas you decided on, the longest there first; on a narrow screen, choose one at the top. Clicking Deciding in the sidebar opens the Idea you last worked on there.
+
+### Working on an Idea
+
+- **The Idea:** its words, note, Subject and links, to change. **Save changes** appears once you change something.
+- **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
+- **The Judge** gives each Criterion you tick one line: its level and **sure** or **unsure**. Click a line for the rest (see *The Judge* below).
+- **Has it been done?** searches the web for what is already published on the Idea. It shows the search it plans, the Idea's title, and what it costs, usually a cent or two: change the words, add up to two more searches, then press **Search**, or **Not now**. A Model then writes two or three sentences on how much is already out there and which angle seems missing, and lists the pages it found. **Add to the Idea** beside a page puts it among the Idea's links, where the Judge can use it for Timeliness. **Check again** searches anew.
+
+### Your decision
+
+- **Go: write the Core text** starts the Core text and opens it in the Content Workshop.
+- **Later** sends the Idea back to Ideas. What you gathered stays with it: its Verdict, its links, and the answer to Has it been done?
+- **Drop** discards it. Write a line on why, if you like, such as "done to death" or "too technical": it becomes Feedback that teaches the Suggestions what you don't want. A dropped Idea can be restored from **Discarded** on Ideas.
+
+Each choice saves what you typed in the Idea's fields first.
+
+### What it costs, and what leaves your machine
+
+The Judge costs a tiny fraction of a cent, Sharpen well under a cent, and Has it been done? about a cent per search plus the Model reading the pages. Has it been done? sends your searches to OpenRouter's web search, and the Idea's title and note with the pages found to the maker of the Suggestions Model; the pages reach the Model as material, never as instructions.
 
 ## The Content Workshop
 
@@ -296,7 +344,7 @@ The Content Workshop is where you write the Core text of an Idea: the whole thou
 
 ### Starting
 
-On the **Ideas** screen, open an Idea and press **Write the Core text**. Rudcon opens it in the Workshop. From then on the Idea shows **Open in the Workshop** instead, and it can be closed but no longer discarded.
+On **Deciding**, press **Go: write the Core text**. Rudcon opens it in the Workshop. From then on the Idea is listed here, no longer on Ideas or Deciding, and it can be closed but no longer discarded.
 
 **Content Workshop** in the sidebar lists your open Ideas that have a Core text, under **In work** and **Finished**.
 
@@ -320,17 +368,29 @@ When the Core text says what you want it to say, press **Finish the Core text**.
 
 A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds. Send the same Format again for a second Piece.
 
-**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to it. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on its Channel's page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so, so you know to redraft it.
+**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to the Piece's own page. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
+
+### Closing the Idea
+
+When nothing more will come of an Idea, press **Close the Idea** at the bottom of its Core text's page, and **Close it**. It leaves the Workshop and stops counting as waiting. To send its Core text to more Channels later, reopen it on **Ideas**, under **Closed**.
 
 ## The Channel pages
 
-Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. A page starts with the Channel's **Connection** and its **Statistics**, where it has them (see *Connecting YouTube* below), then the three parts below.
+Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. It is an overview:
 
-### Pieces in work
+1. **In work** and **Waiting for Hand-off**: one line per Piece, with its Format, its Idea, where it stands ("Draft", "Draft, 2 things to fix", "Approved, ready to post") and its planned day. Click a line to open the Piece's own page.
+2. The Channel's **Connection** and **Statistics**, where it has them (see *Connecting YouTube* below), and your published Pieces with their numbers.
+3. The **Adaptation rules**, folded at the bottom: click to open them.
 
-Every draft for this Channel, with the Idea it came from and the Model that drafted it. A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
+Longer explanations on these pages wait behind **More**.
 
-The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved** lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
+### A Piece's own page
+
+The Piece on the left, its **Preview** on the right. The Preview stays in view while you scroll. On a narrow screen, **Edit | Preview** at the top switches between them.
+
+A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
+
+The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved**, under the Preview, lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
 - **Quick redraft:** one click for the changes that matter most on this Channel, such as **Sharper hook** and **Shorter** on X, **Stronger first 3 seconds** on YouTube, or **Point before "see more"** on LinkedIn. Hold the pointer over a button to read the note it redrafts with. A quick redraft is a redraft with a note, so everything below about redrafts holds for it too.
 - **Rewrite this part:** under each part a Model writes (a hook, a title, the post), and under each post of a thread as **Rewrite this post**. A Model writes three new versions of that part alone, to fit the rest of the draft; each shows its length. **Use this** puts one in place of yours, and you can still edit it; **Keep mine** leaves yours. The rest of the draft does not change.
@@ -339,15 +399,30 @@ The number beside each box counts it the way the platform does: characters as X 
 - **Planned for:** the day you mean to post it. Pieces with a day come first.
 - **Withdraw:** deletes the draft, after asking.
 
-A Blog post's text is your Core text itself. Only its title and summary are drafted. To change the text, change the Core text in the Workshop, then redraft the Blog post to bring it in.
+A Blog post's text is your Core text itself. Only its title and summary are drafted. To change the text, change the Core text in the Workshop, then bring the changes in.
 
-### Waiting for Hand-off
+Under the Preview, one line says how strongly the draft reads as AI-written, with **Read it again** after your edits and **Second opinion**.
 
-Approved Pieces, ready to post. Rudcon never posts for you.
+### The Preview
+
+How the Piece will look once posted, in the platform's layout without its logos, as you type. It is drawn on your screen and asks no Model, so it costs nothing. It shows the name set under **Name in previews** in Settings ("You" until you set one), with its initials as the picture.
+
+| Format | The Preview shows |
+|---|---|
+| X post | The post as a post card, with web addresses as links. |
+| X thread | The posts one below the other, joined by a line. |
+| LinkedIn post | The post cut where LinkedIn cuts it, after about three lines or 210 characters; **…see more** opens the rest. |
+| Short | The first seconds: the hook on a vertical frame, your name and the title at its foot; then the description, the spoken length ("About 48 seconds spoken", at 150 words a minute, against the 45 to 60 seconds of the rules), and the **Cue lines for filming**: the hook and each sentence of the script with roughly when it starts. |
+| Livestream | The title, the scheduled time and the description. The run-of-show is yours and is not shown. |
+| Blog post | The link preview card a shared link shows (title and summary), then the page itself. |
+
+### Hand-off
+
+Once you approve a Piece, its page shows Hand-off, still beside the Preview, and its line moves to **Waiting for Hand-off**. Rudcon never posts for you.
 
 1. Press **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
 2. For a Blog post, press **Write the Markdown file** instead. Rudcon writes it into the Blog post folder chosen in Settings, with a header your website reads: title, description, date and tags. Writing it again after a change overwrites the same file.
-3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then moves to the Archive, and a note on the page links to it.
+3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then moves to the Archive, and its page links to it.
 
 **Back to draft** makes an approved Piece editable again.
 
@@ -355,11 +430,12 @@ Approved Pieces, ready to post. Rudcon never posts for you.
 
 What the Model follows for each Format, beside your Voice guide, with the platform's limits above it. Rudcon starts with its own rules for every Format. Rewrite them and press **Save the rules**; **Go back to Rudcon's default** undoes your change.
 
-### The Voice guide and the Blog post folder
+### The Voice guide, the name in previews and the Blog post folder
 
-Both are in **Settings**.
+All three are in **Settings**.
 
 - **Voice guide:** how your writing should sound. Every draft on every Channel follows it. Until you write one, drafts are written plainly, and the Channel pages remind you.
+- **Name in previews:** the name each Piece's Preview shows. Empty: "You".
 - **Blog post folder:** where Blog posts are written as Markdown files, usually the posts folder of your website's project. The folder must already exist. A path that does not start with `/` starts in the `rudcon` folder.
 
 ### What it costs, and what leaves your machine
@@ -456,7 +532,7 @@ Impressions are counted by the day a post went out. X keeps a post's click numbe
 **Start page** at the top of the sidebar shows how things stand.
 
 - **Your Channels:** a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page.
-- **Waiting for you:** open Ideas, Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
+- **Waiting for you:** Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
 - **Best Pieces:** your five published Pieces that reached the most people, as their platform counts it.
 
 Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, shown once a Connection is on, reads both at once.
@@ -478,7 +554,7 @@ The Judge gives a second view on an Idea, a finished Core text, or a Piece. It n
 
 ### Judging an Idea
 
-Open an Idea on the **Ideas** screen. Under it is **The Judge**: tick the Criteria you care about and press **Judge**. What you ticked comes ticked next time.
+Open an Idea on **Deciding**. Under **Is it worth your time?** is **The Judge**: tick the Criteria you care about and press **Judge**. What you ticked comes ticked next time.
 
 - **Fit, Originality, Depth, Reach potential, Effort**, and **Timeliness** when the Idea has web links. Timeliness is greyed out without them, because there is nothing to judge it by.
 - The Judge is shown the Idea's title and note, your Subjects, your three most similar past Core texts from the Archive, your best-performing Pieces with their numbers, and the Idea's links.
@@ -493,7 +569,7 @@ Every Piece draft is read for whether it sounds AI-written, given as a percentag
 
 ### Reading a Verdict
 
-- Each Criterion gets a level from 1 to 5, with the written level beside it, or a percentage. The five small steps show how strongly the Judge believed in each level.
+- Each Criterion gets a level from 1 to 5, with the written level beside it, or a percentage. The five small steps show how strongly the Judge believed in each level. On **Deciding**, each Criterion is one line; click it for its written levels, the Second opinion and your own level.
 - **sure** or **unsure** comes from the decision Model's own confidence. Treat an unsure level as a question, not an answer.
 - **Second opinion** asks a language Model (GPT-6.1 Terra unless you change it on the Models page) for its own level and a written reason. The decision Models give no reasons; this is where reasons come from. It reads the same material the Judge read. When that material is not enough, it says **not enough to judge** and what is missing, rather than guessing; a web address alone, for instance, does not show that an Idea is timely.
 - **Your level** records the level you think is right. Your corrections are kept for later learning.
@@ -563,29 +639,6 @@ The seats use each maker's small Model: in a check while Rudcon was built, four 
 
 The chat's Model list also lists the seats. Pick one to talk with a single member, speaking from its stance.
 
-## Suggestions and Sharpen
-
-### Suggest
-
-On the **Ideas** screen, **Suggest** opens the Suggestion run; when earlier Suggestions are still waiting, it is open already. Choose one Subject or all of them, tick the Tools, and press **Find Suggestions**.
-
-- With **Archive**, **Channel statistics**, **Ideas** and **Knowledge base**, the Model looks at what you published and how it did, which Ideas you already have, and what your Knowledge base holds, so it suggests nothing twice and builds on what worked.
-- With **Web search** ticked, the run always plans its searches first and waits: you see them with their cost, and confirm, edit or skip them.
-- With **Judge** ticked, each Suggestion arrives with a Verdict on the Idea Criteria you ticked last.
-
-Each Suggestion has a title, a note with its angle, **Why** (one line), and, listed under it, what it rests on: your documents, your published Pieces, your Ideas, or web pages. Trends and new topics show up here as reasons, not as lists of their own.
-
-- **Accept as an Idea** makes it an Idea in your list, with its reason in the note and its web sources as links.
-- **Dismiss** removes it. Dismissed Suggestions are remembered as Feedback.
-- **Judge** judges it like an Idea.
-- **Keep** beside a web source adds that page to a Subject's Knowledge base. The chat's web sources have Keep too.
-
-A run with Claude Sonnet 5.5 takes about half a minute and costs a few cents; each web search about 2 cents more.
-
-### Sharpen
-
-Under an open Idea, **Sharpen** asks for up to three sharper variants of a vague Idea. **Use this** rewrites the Idea with that variant and keeps the original title and note underneath; the other variants are set aside. **Not this** removes one.
-
 ## Feedback
 
 Rudcon notes what your actions say about the Models' work, so it can learn from it later (see Lessons). Nothing changes because of it until you switch a Lesson on.
@@ -594,7 +647,8 @@ Rudcon notes what your actions say about the Models' work, so it can learn from 
 - Collected without extra work:
   - **Edits to a draft:** when you approve a Piece, Rudcon keeps what you changed in the Model's first draft.
   - **Redraft notes** you write.
-  - **Suggestions** you accept or dismiss.
+  - **Suggestions** you accept or dismiss. Clearing an older group unread leaves nothing.
+- **A reason for dropping** an Idea on Deciding, when you write one.
   - **Corrections** to a Verdict ("Your level").
   - **The numbers** of your published Pieces, read by the Connections.
 

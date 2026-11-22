@@ -13,22 +13,28 @@ import {
   type Verdict,
 } from "../judge";
 import { ErrorNotice } from "./ErrorNotice";
+import { More } from "./More";
 import { VerdictView } from "./VerdictView";
 
 // The Judge on an Idea or a finished Core text (docs/SPEC.md, section 6.3): the Criteria to
 // tick (what was ticked last time comes ticked), the button, and the latest Verdict. On a
-// Core text it runs by itself right after Finish.
+// Core text it runs by itself right after Finish. `compact`, on Deciding, shows one line per
+// Criterion; its five levels, a Second opinion and the Author's own level open on a click.
 
 export function JudgePanel({
   ideaId,
   which,
   hasSources = true,
   judgeNow = false,
+  compact = false,
+  onJudged,
 }: {
   ideaId: number;
   which: "idea" | "text";
   hasSources?: boolean;
   judgeNow?: boolean;
+  compact?: boolean;
+  onJudged?: () => void;
 }) {
   const [criteria, setCriteria] = useState<CriteriaPage | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
@@ -42,6 +48,7 @@ export function JudgePanel({
     setError(null);
     try {
       setVerdict(await (which === "idea" ? judgeIdea(ideaId, keys) : judgeCoreText(ideaId, keys)));
+      onJudged?.();
     } catch (caught) {
       setError(asApiError(caught));
     } finally {
@@ -90,7 +97,7 @@ export function JudgePanel({
   const usable = list.filter((c) => ticked.has(c.key) && (hasSources || !c.needs_sources));
 
   return (
-    <section className="judge-panel" aria-label="The Judge">
+    <section className={`judge-panel${compact ? " judge-panel-compact" : ""}`} aria-label="The Judge">
       <h3 className="judge-title">The Judge</h3>
       <fieldset className="judge-criteria">
         <legend className="visually-hidden">Criteria to judge on</legend>
@@ -114,8 +121,15 @@ export function JudgePanel({
         </Link>
       </div>
       {error ? <ErrorNotice error={error} /> : null}
-      {verdict ? <VerdictView verdict={verdict} onChanged={setVerdict} /> : null}
-      <p className="hint judge-limits">{JUDGE_LIMITS}</p>
+      {verdict ? <VerdictView verdict={verdict} onChanged={setVerdict} compact={compact} /> : null}
+      {compact ? (
+        <div className="hint judge-limits">
+          A Verdict advises and never blocks anything.
+          <More>{JUDGE_LIMITS}</More>
+        </div>
+      ) : (
+        <p className="hint judge-limits">{JUDGE_LIMITS}</p>
+      )}
     </section>
   );
 }

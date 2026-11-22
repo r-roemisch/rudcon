@@ -103,6 +103,22 @@ def piece(piece_id: int, db: Database) -> dict:
     return pieces.view(db, pieces.piece_or_404(db, piece_id))
 
 
+@router.get("/pieces/{piece_id}/page")
+def piece_page(piece_id: int, db: Database) -> dict:
+    """The Piece's own page: the Piece, its Channel and Format, and what its Preview and
+    Hand-off need."""
+    found = pieces.piece_or_404(db, piece_id)
+    channel, fmt = pieces.channel_format(found)
+    return {
+        "piece": pieces.view(db, found),
+        "channel": {"key": channel.key, "name": channel.name},
+        "format": format_data(fmt),
+        "voice_guide_set": bool((settings_store.get(db, pieces.VOICE_KEY) or "").strip()),
+        "blog_folder": settings_store.get(db, pieces.FOLDER_KEY) or "",
+        "preview_name": settings_store.get(db, pieces.PREVIEW_NAME_KEY) or "",
+    }
+
+
 @router.post("/pieces/{piece_id}/draft")
 async def draft(piece_id: int, body: Redraft) -> dict:
     """Draft a Piece, redraft it following the Author's note, or bring the Core text's
