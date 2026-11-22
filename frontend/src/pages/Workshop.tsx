@@ -5,9 +5,10 @@ import { ScreenTitle } from "../components/ScreenTitle";
 import { addedOn, listSubjects } from "../knowledge";
 import { WORKSHOP } from "../screens";
 import { useLoad } from "../useLoad";
-import { listWorkshop, type WorkshopRow } from "../workshop";
+import { CORE_STATUS_LABELS, listWorkshop, type WorkshopRow } from "../workshop";
 
-// The Content Workshop: every open Idea that has a Core text, in work or finished.
+// The Content Workshop: every open Idea that has a Core text, in work or finished. The one
+// last worked on is on top, to continue writing (docs/SPEC.md, section 4.9).
 
 export function WorkshopPage() {
   const rows = useLoad(listWorkshop, []);
@@ -29,12 +30,15 @@ export function WorkshopPage() {
       </p>
     );
   } else {
-    const inWork = rows.state.data.filter((row) => row.status === "in_work");
-    const finished = rows.state.data.filter((row) => row.status === "finished");
+    // The Idea last worked on comes first, as Continue writing; the rest below it.
+    const [latest, ...rest] = rows.state.data;
+    const inWork = rest.filter((row) => row.status === "in_work");
+    const finished = rest.filter((row) => row.status === "finished");
     body = (
       <>
-        <WorkshopGroup title="In work" rows={inWork} names={names} empty="Nothing in work." />
-        <WorkshopGroup title="Finished" rows={finished} names={names} empty="Nothing finished yet." />
+        <ContinueWriting row={latest!} names={names} />
+        {inWork.length > 0 ? <WorkshopGroup title="In work" rows={inWork} names={names} /> : null}
+        {finished.length > 0 ? <WorkshopGroup title="Finished" rows={finished} names={names} /> : null}
       </>
     );
   }
@@ -48,42 +52,52 @@ export function WorkshopPage() {
   );
 }
 
-function WorkshopGroup({
-  title,
-  rows,
-  names,
-  empty,
-}: {
-  title: string;
-  rows: WorkshopRow[];
-  names: Map<number, string>;
-  empty: string;
-}) {
+function factsOf(row: WorkshopRow, names: Map<number, string>): string {
+  return [
+    row.subject_id === null ? "No Subject" : names.get(row.subject_id) ?? "",
+    row.words === 1 ? "1 word" : `${row.words.toLocaleString()} words`,
+    row.pieces === 0 ? "" : row.pieces === 1 ? "1 Piece" : `${row.pieces} Pieces`,
+    `changed ${addedOn(row.updated_at)}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function ContinueWriting({ row, names }: { row: WorkshopRow; names: Map<number, string> }) {
+  return (
+    <section className="section continue" aria-labelledby="continue-heading">
+      <h2 id="continue-heading" className="continue-label">
+        Last worked on
+      </h2>
+      <div className="continue-card">
+        <div className="continue-what">
+          <p className="continue-title">{row.title}</p>
+          <p className="continue-facts">
+            <span>{CORE_STATUS_LABELS[row.status]}</span> {factsOf(row, names)}
+          </p>
+        </div>
+        <Link className="button continue-button" to={`/workshop/${row.idea_id}`}>
+          Continue writing
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function WorkshopGroup({ title, rows, names }: { title: string; rows: WorkshopRow[]; names: Map<number, string> }) {
   return (
     <section className="section" aria-label={title}>
       <h2 className="section-title">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="empty">{empty}</p>
-      ) : (
-        <ul className="idea-list">
-          {rows.map((row) => {
-            const facts = [
-              row.subject_id === null ? "No Subject" : names.get(row.subject_id) ?? "",
-              row.words === 1 ? "1 word" : `${row.words.toLocaleString()} words`,
-              row.pieces === 0 ? "" : row.pieces === 1 ? "1 Piece" : `${row.pieces} Pieces`,
-              `changed ${addedOn(row.updated_at)}`,
-            ].filter(Boolean);
-            return (
-              <li key={row.idea_id} className="idea">
-                <Link to={`/workshop/${row.idea_id}`} className="idea-head workshop-link">
-                  <span className="idea-title">{row.title}</span>
-                  <span className="idea-facts">{facts.join(", ")}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="idea-list">
+        {rows.map((row) => (
+          <li key={row.idea_id} className="idea">
+            <Link to={`/workshop/${row.idea_id}`} className="idea-head workshop-link">
+              <span className="idea-title">{row.title}</span>
+              <span className="idea-facts">{factsOf(row, names)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

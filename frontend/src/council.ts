@@ -92,3 +92,14 @@ export const saveSeats = (seats: Partial<Seat>[]) => api<SeatsPage>("/api/counci
 export function usd(value: number): string {
   return value < 0.01 ? "under a cent" : `about $${value.toFixed(2)}`;
 }
+
+// A member's answer in one line: its first sentence, without Markdown marks.
+export function verdictLine(text: string): string {
+  const plain = text
+    .replace(/^[\s>#*_-]+/gm, "")
+    .replace(/[*_`]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const end = plain.search(/[.!?](\s|$)/);
+  return end >= 0 ? plain.slice(0, end + 1) : plain;
+}

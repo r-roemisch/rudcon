@@ -28,12 +28,17 @@ export function ChatPanel({
   selection,
   saveFirst,
   onInsert,
+  embedded = false,
 }: {
   ideaId: number;
   selection: string;
   saveFirst: () => Promise<boolean>;
   onInsert: (text: string) => void;
+  // In a panel that names it already: its own title is for screen readers only.
+  embedded?: boolean;
 }) {
+  const panelClass = embedded ? "chat-panel chat-panel-embedded" : "chat-panel";
+  const titleClass = embedded ? "chat-title visually-hidden" : "chat-title";
   const [data, setData] = useState<Conversation | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [text, setText] = useState("");
@@ -114,8 +119,8 @@ export function ChatPanel({
 
   if (!data) {
     return (
-      <aside className="chat-panel" aria-label="Chat">
-        <h2 className="chat-title">Chat</h2>
+      <aside className={panelClass} aria-label="Chat">
+        <h2 className={titleClass}>Chat</h2>
         {error ? <ErrorNotice error={error} /> : <p className="quiet">Loading…</p>}
       </aside>
     );
@@ -132,9 +137,9 @@ export function ChatPanel({
   };
 
   return (
-    <aside className="chat-panel" aria-label="Chat">
+    <aside className={panelClass} aria-label="Chat">
       <div className="chat-head">
-        <h2 className="chat-title">Chat</h2>
+        <h2 className={titleClass}>Chat</h2>
         <label className="chat-model">
           <span className="visually-hidden">Model for the next message</span>
           <select value={model} onChange={(event) => setModel(event.target.value)}>

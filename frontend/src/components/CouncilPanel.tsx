@@ -15,6 +15,7 @@ import {
   type Round,
   type Said,
   usd,
+  verdictLine,
 } from "../council";
 import { usePoll } from "../usePoll";
 import { Words } from "./Words";
@@ -22,9 +23,10 @@ import { ConfirmButton } from "./ConfirmButton";
 import { ErrorNotice } from "./ErrorNotice";
 import { Thumbs } from "./Thumbs";
 
-// The Council in the Content Workshop (docs/SPEC.md, section 6.5): ask a question, see each
-// member's opinion side by side, let them discuss if the opinions deserve it, and insert
-// the chair's proposals. A follow-up question starts another round.
+// The Council in the Content Workshop (docs/SPEC.md, sections 4.3 and 6.5): ask a question,
+// let them discuss if the opinions deserve it, and insert the chair's proposals. A round
+// shows the chair's summary first; each member is one line, its verdict, that opens on a
+// click to the whole answer. A follow-up question starts another round.
 
 export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (text: string) => void }) {
   const [page, setPage] = useState<CouncilPage | null>(null);
@@ -106,11 +108,11 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
 
   return (
     <section className="council" aria-labelledby="council-heading">
-      <h2 id="council-heading" className="section-title">
+      <h2 id="council-heading" className="section-title visually-hidden">
         The Council
       </h2>
-      <p className="section-lead">
-        Ask several Models at once, each from its own stance. They answer alone first; you decide whether they
+      <p className="council-lead">
+        Several Models answer at once, each from its own stance. They answer alone first; you decide whether they
         discuss.
       </p>
 
@@ -137,22 +139,30 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
           placeholder="For example: Is this worth a reader's time, and what is missing?"
           onChange={(event) => setQuestion(event.target.value)}
         />
-        <fieldset className="chat-tools">
-          <legend className="visually-hidden">Seats that take part</legend>
-          {page.seats.map((seat) => (
-            <label key={seat.seat} className="chip" title={seat.stance}>
-              <input type="checkbox" checked={chosen.has(seat.seat)} onChange={() => toggle(seat.seat)} />
-              <span>
-                {seat.name} ({strong ? seat.strong_model_name : seat.model_name}
-                {seat.chair ? ", chair" : ""})
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="council-strong">
-          <input type="checkbox" checked={strong} onChange={() => setStrong(!strong)} />
-          Strong Models for this question
-        </label>
+        <details className="council-seats">
+          <summary>
+            {chosen.size === page.seats.length
+              ? `All ${page.seats.length} seats`
+              : `${chosen.size} of ${page.seats.length} seats`}{" "}
+            · {strong ? "strong" : "small"} Models <span className="council-seats-change">Change</span>
+          </summary>
+          <fieldset className="chat-tools">
+            <legend className="visually-hidden">Seats that take part</legend>
+            {page.seats.map((seat) => (
+              <label key={seat.seat} className="chip" title={seat.stance}>
+                <input type="checkbox" checked={chosen.has(seat.seat)} onChange={() => toggle(seat.seat)} />
+                <span>
+                  {seat.name} ({strong ? seat.strong_model_name : seat.model_name}
+                  {seat.chair ? ", chair" : ""})
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="council-strong">
+            <input type="checkbox" checked={strong} onChange={() => setStrong(!strong)} />
+            Strong Models for this question
+          </label>
+        </details>
         <div className="form-actions">
           <button
             type="button"
@@ -187,27 +197,34 @@ function SaidCard({
   roundId: number;
   sub: string;
 }) {
+  const failed = said.status !== "done";
   return (
-    <div className="council-card" data-status={said.status}>
-      <p className="council-card-head">
-        <strong>{said.name}</strong> <span className="quiet">{said.model_name}</span>
-        {said.status === "done" ? <Thumbs target="council_round" targetId={roundId} sub={sub} initial={said.thumb} /> : null}
-      </p>
-      {said.status === "done" ? (
-        <div className="council-card-text">
-          <Words text={said.text} />
-        </div>
-      ) : (
-        <>
-          <p className="row-error">{said.error}</p>
-          {onRetry ? (
-            <button type="button" className="button button-small button-quiet" disabled={busy} onClick={onRetry}>
-              Ask {said.name} again
-            </button>
-          ) : null}
-        </>
-      )}
-    </div>
+    <details className="council-card" data-status={said.status} open={failed ? true : undefined}>
+      <summary className="council-card-line">
+        <strong className="council-card-name">{said.name}</strong>
+        <span className="council-card-verdict">{failed ? "could not answer" : verdictLine(said.text)}</span>
+      </summary>
+      <div className="council-card-body">
+        <p className="council-card-head">
+          <span className="quiet">{said.model_name}</span>
+          {failed ? null : <Thumbs target="council_round" targetId={roundId} sub={sub} initial={said.thumb} />}
+        </p>
+        {failed ? (
+          <>
+            <p className="row-error">{said.error}</p>
+            {onRetry ? (
+              <button type="button" className="button button-small button-quiet" disabled={busy} onClick={onRetry}>
+                Ask {said.name} again
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <div className="council-card-text">
+            <Words text={said.text} />
+          </div>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -251,44 +268,6 @@ function RoundView({
             />
           </div>
         </div>
-      ) : null}
-      <h3 className="council-stage">Opinions</h3>
-      <div className="council-cards">
-        {round.opinions.map((said) => (
-          <SaidCard
-            key={said.seat}
-            said={said}
-            busy={busy !== null}
-            roundId={round.id}
-            sub={String(said.seat)}
-            onRetry={round.status === "ready" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
-          />
-        ))}
-      </div>
-      {round.status === "ready" ? (
-        <div className="form-actions council-next">
-          <button type="button" className="button" disabled={busy !== null} onClick={() => onAct("discuss", () => letThemDiscuss(round.id))}>
-            {busy === "discuss" ? "They are discussing…" : "Let them discuss"}
-          </button>
-          {estimate ? <span className="hint">Costs {usd(estimate.discussion_usd)}.</span> : null}
-        </div>
-      ) : null}
-      {round.replies.length > 0 ? (
-        <>
-          <h3 className="council-stage">Discussion</h3>
-          <div className="council-cards">
-            {round.replies.map((said) => (
-              <SaidCard
-                key={said.seat}
-                said={said}
-                busy={busy !== null}
-                roundId={round.id}
-                sub={`${said.seat}r`}
-                onRetry={round.status === "done" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
-              />
-            ))}
-          </div>
-        </>
       ) : null}
       {summary.status === "done" ? (
         <div className="council-summary">
@@ -339,6 +318,44 @@ function RoundView({
             </button>
           ) : null}
         </div>
+      ) : null}
+      <h3 className="council-stage">Opinions</h3>
+      <div className="council-cards">
+        {round.opinions.map((said) => (
+          <SaidCard
+            key={said.seat}
+            said={said}
+            busy={busy !== null}
+            roundId={round.id}
+            sub={String(said.seat)}
+            onRetry={round.status === "ready" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
+          />
+        ))}
+      </div>
+      {round.status === "ready" ? (
+        <div className="form-actions council-next">
+          <button type="button" className="button" disabled={busy !== null} onClick={() => onAct("discuss", () => letThemDiscuss(round.id))}>
+            {busy === "discuss" ? "They are discussing…" : "Let them discuss"}
+          </button>
+          {estimate ? <span className="hint">Costs {usd(estimate.discussion_usd)}.</span> : null}
+        </div>
+      ) : null}
+      {round.replies.length > 0 ? (
+        <>
+          <h3 className="council-stage">Discussion</h3>
+          <div className="council-cards">
+            {round.replies.map((said) => (
+              <SaidCard
+                key={said.seat}
+                said={said}
+                busy={busy !== null}
+                roundId={round.id}
+                sub={`${said.seat}r`}
+                onRetry={round.status === "done" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
+              />
+            ))}
+          </div>
+        </>
       ) : null}
       {round.status === "done" || round.status === "ready" ? (
         <span className="council-discard">

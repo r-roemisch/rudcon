@@ -86,3 +86,921 @@
   flex: 1 1 18rem;
   margin: 0;
 }
+
+/* ── The writing desk ──────────────────────────────────────────────────────────────── */
+
+.desk {
+  --desk-panel-width: clamp(20rem, 30%, 24rem);
+}
+
+.desk > .back {
+  margin-bottom: 0.5rem;
+}
+
+/* The bar on top: the step strip, the helper tabs and More. */
+.desk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.desk-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-step {
+  display: flex;
+  align-items: center;
+}
+
+/* The line between two steps. */
+.desk-step + .desk-step::before {
+  content: "";
+  width: 1.75rem;
+  height: 2px;
+  margin: 0 0.35rem;
+  background: var(--rule);
+}
+
+.desk-step[data-done] + .desk-step[data-done]::before {
+  background: var(--line);
+}
+
+.desk-step-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 0.35rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.desk-step-button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.desk-step[data-done] .desk-step-button {
+  color: var(--ink);
+}
+
+.desk-step-button[aria-current="step"] {
+  font-weight: 800;
+}
+
+.desk-step-dot {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.desk-step[data-done] .desk-step-dot {
+  background: var(--line);
+}
+
+.desk-step-button[aria-current="step"] .desk-step-dot {
+  box-shadow: 0 0 0 3px var(--current);
+}
+
+/* Chat, Council, Judge: one row of buttons; the one open is dark. */
+.desk-tabs {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--field-border);
+  border-radius: 0.5rem;
+}
+
+.desk-tab {
+  min-height: 2.75rem;
+  padding: 0.1rem 1rem 0;
+  border: none;
+  border-right: 1px solid var(--field-border);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.desk-tab:last-child {
+  border-right: none;
+}
+
+.desk-tab:hover {
+  background: var(--hover);
+}
+
+.desk-tab[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.desk-tab:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The Text tab is for narrow screens, where the text and a helper take turns. */
+.desk-tab-text {
+  display: none;
+}
+
+.desk-more-toggle,
+.desk-panel-close,
+.desk-send-more,
+.desk-piece-withdraw {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.desk-more-toggle[aria-expanded="true"] {
+  font-weight: 700;
+}
+
+.desk-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.desk-more .notice {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* The text and, beside it, the helper that is open. */
+.desk-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.5rem;
+}
+
+.desk-text {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 2.25rem 0 3rem;
+}
+
+.desk-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-width: 45rem;
+  margin: 0 auto;
+}
+
+.desk-sheet > .notice {
+  margin: 0.5rem 0 0;
+}
+
+.desk-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.desk-facts > * + *::before {
+  content: "·";
+  margin: 0 0.5rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.desk-title {
+  margin: 0;
+  font-size: clamp(1.9rem, 1.6vw + 1.3rem, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* The Idea's note in one grey line, opening on a click. */
+.desk-note-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desk-note-toggle {
+  flex: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.desk-note-body {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.desk-note-full {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.desk-note-body .link-list {
+  margin: 0;
+}
+
+.desk-note-subject {
+  margin: 0;
+}
+
+/* The Core text: at reading width, in the reading face, on the page itself. */
+.desk-editor {
+  display: block;
+  width: 100%;
+  min-height: 22rem;
+  margin-top: 0.25rem;
+  padding: 0.9rem 0 1.25rem;
+  field-sizing: content;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--writing);
+  font-size: 1.3125rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.desk-editor::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.desk-editor:focus-visible {
+  outline: none;
+  border-top-color: var(--line);
+}
+
+.desk-primary {
+  min-height: 2.75rem;
+  padding: 0.25rem 1.15rem 0.1rem;
+}
+
+.desk-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 2rem;
+}
+
+.desk-finish .hint {
+  flex: 1 1 16rem;
+  font-size: 0.9375rem;
+}
+
+.desk-finish .notice {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* One Channels list under the finished text. */
+.desk-channels {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  padding: 1.1rem 1.4rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--field);
+  scroll-margin-top: 2rem;
+}
+
+.desk-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  padding-bottom: 0.5rem;
+}
+
+.desk-card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.desk-card-head .hint {
+  font-size: 0.875rem;
+}
+
+.desk-closed {
+  margin: 0;
+  color: var(--muted);
+}
+
+.desk-formats {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.desk-format {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.9rem;
+  border-top: 1px solid var(--hover);
+  cursor: pointer;
+}
+
+.desk-format input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.desk-format-name {
+  flex: 1 1 auto;
+  font-weight: 650;
+}
+
+.desk-format-channel {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.desk-send-row,
+.desk-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hover);
+}
+
+.desk-send-row .hint,
+.desk-sent .hint {
+  flex: 1 1 14rem;
+  font-size: 0.9375rem;
+}
+
+.desk-send .notice {
+  margin: 0.75rem 0 0;
+}
+
+.desk-sent {
+  border-top: none;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.desk-pieces-block {
+  scroll-margin-top: 2rem;
+}
+
+.desk-pieces-title {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.desk-pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-piece {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.9rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--hover);
+}
+
+.desk-piece-name {
+  flex: 1 1 9rem;
+  font-weight: 650;
+}
+
+.desk-piece-channel {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.desk-piece-state {
+  flex: 0 1 auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.desk-piece-state[data-kind="ready"],
+.desk-piece-state[data-kind="done"] {
+  color: var(--done);
+}
+
+.desk-piece-state[data-kind="working"] {
+  color: var(--warn);
+}
+
+.desk-piece-older {
+  display: block;
+  color: var(--warn);
+}
+
+.desk-piece-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.desk-piece-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 650;
+}
+
+.desk-piece-withdraw {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.desk-send-more {
+  justify-self: start;
+  margin-top: 0.25rem;
+}
+
+/* The helper beside the text: stays in view while the page scrolls. */
+.desk-panel {
+  flex: 0 0 var(--desk-panel-width);
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-height: calc(100vh - 2rem);
+  margin-top: 1.5rem;
+  padding: 0.9rem 1.15rem 1.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.desk-panel[hidden],
+.desk-panel-body[hidden] {
+  display: none;
+}
+
+.desk-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.desk-panel-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.desk-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The chat fills the panel: its messages scroll, the box to write in stays at the foot. */
+.desk-panel-chat {
+  display: flex;
+  overflow: hidden;
+}
+
+.chat-panel-embedded {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.desk-panel .chat-panel-embedded {
+  position: static;
+  max-height: none;
+}
+
+.chat-panel-embedded .chat-messages {
+  flex: 1 1 auto;
+  min-height: 6rem;
+}
+
+/* The Judge in its tab: the Verdict, one line per Criterion, then the Criteria folded. */
+.desk-panel .judge-panel {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* One line per Criterion: its name, its level, sure or unsure. The five levels open on a
+   click, so the small steps stay out of the narrow panel. */
+.desk-panel .verdict-row-compact summary .ladder {
+  display: none;
+}
+
+.desk-panel .verdict-row-compact summary {
+  min-height: 2.75rem;
+}
+
+.desk-panel .verdict-row-compact .verdict-name {
+  flex: 1 1 auto;
+}
+
+.desk-panel .verdict-row-compact .verdict-value strong,
+.desk-panel .verdict-row-compact .verdict-number {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.judge-busy {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.judge-fold > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.judge-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.judge-fold > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.judge-fold[open] > summary::before {
+  content: "▾";
+}
+
+.judge-fold-count {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.judge-fold[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
+.judge-fold .form-actions {
+  margin-top: 0.6rem;
+}
+
+.judge-waiting {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.judge-waiting p {
+  margin: 0;
+}
+
+.judge-waiting-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+/* The Council in its tab: summary first, each member one line. */
+.council-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.desk-panel .council-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.council-card {
+  display: block;
+  padding: 0;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+
+.council-card-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0 0.55rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.council-card-line::-webkit-details-marker {
+  display: none;
+}
+
+.council-card-line::after {
+  content: "▸";
+  grid-column: 3;
+  color: var(--muted);
+}
+
+.council-card[open] > .council-card-line::after {
+  content: "▾";
+}
+
+.council-card-name {
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.council-card-verdict {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.council-card[data-status="failed"] .council-card-verdict {
+  color: var(--alert);
+}
+
+/* Opened, the whole answer shows below, its first sentence with it. */
+.council-card[open] .council-card-verdict {
+  visibility: hidden;
+}
+
+.council-card-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0 0 0.75rem;
+}
+
+.council-card-body .council-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.council-seats > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.council-seats > summary::-webkit-details-marker {
+  display: none;
+}
+
+.council-seats-change {
+  margin-left: auto;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.council-seats[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
+.council-seats .council-strong {
+  margin-top: 0.5rem;
+}
+
+.desk-panel .council-summary {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.desk-panel .council-summary .council-stage .quiet {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.desk-panel .council-ask {
+  max-width: none;
+  padding: 0.9rem 0 0;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+/* Narrow: the text and the helpers take turns, chosen by the tabs with Text. */
+@media (max-width: 71.99rem) {
+  .desk-tab-text {
+    display: block;
+  }
+
+  .desk-body {
+    display: block;
+  }
+
+  .desk[data-panel] .desk-text {
+    display: none;
+  }
+
+  .desk-panel {
+    position: static;
+    max-height: none;
+    margin-top: 1.25rem;
+  }
+
+  .desk-panel-body {
+    overflow: visible;
+  }
+
+  .desk-panel-chat {
+    display: block;
+  }
+}
+
+@media (max-width: 40rem) {
+  .desk-bar {
+    gap: 0.5rem 1rem;
+  }
+
+  .desk-steps {
+    gap: 0.25rem 0.6rem;
+  }
+
+  .desk-step + .desk-step::before {
+    display: none;
+  }
+
+  .desk-step-button {
+    gap: 0.4rem;
+    padding: 0 0.2rem;
+    font-size: 0.875rem;
+  }
+
+  .desk-tabs {
+    width: 100%;
+  }
+
+  .desk-tab {
+    flex: 1 1 0;
+    padding: 0.1rem 0.4rem 0;
+  }
+
+  .desk-text {
+    padding-top: 1.5rem;
+  }
+
+  .desk-editor {
+    font-size: 1.1875rem;
+  }
+
+  .desk-channels {
+    padding: 0.9rem 1rem 1rem;
+  }
+}
+
+/* ── The Workshop's list: the Idea last worked on, on top ────────────────────────── */
+
+.continue-label {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.continue-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  max-width: 52rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--field);
+}
+
+.continue-what {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.continue-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.continue-facts {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.continue-facts span {
+  margin-right: 0.35rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.continue-button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1.15rem 0.1rem;
+}

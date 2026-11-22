@@ -63,8 +63,17 @@ def _open_piece(page: Page, channel: str, *texts: str):
     return main
 
 
+def _beside(page: Page, name: str) -> None:
+    """Open a helper beside the Core text: its tab, Chat, Council or Judge."""
+    tabs = page.get_by_role("group", name="Beside the text")
+    tab = tabs.get_by_role("button", name=name, exact=True)
+    if tab.get_attribute("aria-pressed") != "true":
+        tab.click()
+
+
 def _send(page: Page, text: str) -> None:
     """Send a message in the chat beside the Core text."""
+    _beside(page, "Chat")
     chat = page.get_by_role("complementary", name="Chat")
     chat.get_by_role("textbox", name="Message", exact=True).fill(text)
     _button(page, "Send", chat).click()
@@ -280,9 +289,35 @@ def test_has_it_been_done_asks_first_then_its_pages_can_join_the_idea(page, rudc
     expect(timeliness).not_to_have_attribute("data-greyed", "")
 
 
+def test_the_core_texts_page_is_a_writing_desk_with_helpers_beside_it(page, rudcon):
+    page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    expect(page.locator(".desk-panel")).to_be_hidden()  # the helpers wait until clicked
+    page.get_by_role("button", name="Your note: For managers").click()
+    expect(page.locator(".desk-note-body")).to_contain_text("Subject: AI security")
+    _beside(page, "Council")
+    round_ = page.locator(".council-round").first
+    expect(round_.locator(".council-summary")).to_be_visible()  # the chair's summary first
+    member = round_.locator(".council-card").first
+    expect(member.locator(".council-card-text")).to_be_hidden()  # each member one line
+    member.locator("summary").click()
+    expect(member.locator(".council-card-text")).to_be_visible()
+
+    page.set_viewport_size({"width": 390, "height": 844})  # the text and a helper take turns
+    expect(page.locator("#core-text")).to_be_hidden()
+    _beside(page, "Text")
+    expect(page.locator("#core-text")).to_be_visible()
+    expect(page.locator(".desk-panel")).to_be_hidden()
+
+    page.goto("/workshop")  # the Core text last written in is on top
+    expect(page.locator(".continue-card")).to_contain_text("Passwords in prompts")
+    page.get_by_role("link", name="Continue writing").click()
+    expect(page.locator(".desk-title")).to_have_text("Passwords in prompts: the leak nobody logs")
+
+
 def test_an_idea_is_closed_on_its_core_texts_page(page, rudcon):
     number = rudcon.idea(RED_TEAM)
     page.goto(f"/workshop/{number}")
+    _button(page, "More").click()
     _button(page, "Close the Idea").click()
     _button(page, "Close it").click()
     expect(page).to_have_url(f"{rudcon.base}/workshop")
@@ -309,6 +344,7 @@ def test_the_start_page_can_be_tried_again(page):
 def test_removing_a_council_round_asks_first(page, rudcon):
     idea = rudcon.idea(LEAKS)
     page.goto(f"/workshop/{idea}")
+    _beside(page, "Council")
     discard = page.locator(".council-discard")
     _button(page, "Remove this round", discard).click()
     expect(discard.locator(".confirm-inline")).to_contain_text("Remove this round?")
@@ -319,7 +355,7 @@ def test_removing_a_council_round_asks_first(page, rudcon):
 def test_withdrawing_a_piece_in_the_workshop_asks_first(page, rudcon):
     idea = rudcon.idea(CHEAPEST)
     page.goto(f"/workshop/{idea}")
-    row = page.locator(".piece-row[data-channel=linkedin]")
+    row = page.locator(".desk-piece[data-channel=linkedin]")
     _button(page, "Withdraw", row).click()
     expect(row.locator(".confirm-inline")).to_contain_text("Withdraw it?")
     _button(page, "Withdraw it", row).click()
@@ -336,6 +372,7 @@ def _last_chat_message(rudcon) -> str:
 
 def test_a_selected_passage_goes_with_a_message_only_when_ticked(page, rudcon):
     page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    _beside(page, "Chat")
     _select(page, 0, 40)
     attach = page.locator(".chat-attach input")
     expect(attach).not_to_be_checked()
@@ -367,6 +404,7 @@ def test_insert_puts_the_passage_after_the_selection_and_keeps_it(page, rudcon):
 def test_below_the_wide_layout_an_answer_does_not_move_the_page(page, rudcon):
     page.set_viewport_size({"width": 1100, "height": 900})
     page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    _beside(page, "Chat")  # below the wide layout, the chat takes the text's place
     page.wait_for_load_state("networkidle")
     assert page.evaluate("window.scrollY") == 0
     gate = rudcon.models.hold("chat")
@@ -527,6 +565,7 @@ def test_a_council_round_still_answering_is_followed_after_a_reload(page, rudcon
     question = {"question": "Is the opening strong enough?", "seats": [1, 2]}
     asking = rudcon.meanwhile("POST", f"/api/ideas/{idea}/council", question)
     page.goto(f"/workshop/{idea}")
+    _beside(page, "Council")
     last = page.locator(".council-round").last
     expect(last.locator(".council-working")).to_contain_text("answering")
     gate.set()

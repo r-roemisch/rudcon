@@ -27,6 +27,7 @@ export function JudgePanel({
   hasSources = true,
   judgeNow = false,
   compact = false,
+  foldCriteria = false,
   onJudged,
 }: {
   ideaId: number;
@@ -34,6 +35,8 @@ export function JudgePanel({
   hasSources?: boolean;
   judgeNow?: boolean;
   compact?: boolean;
+  // In the Core text's Judge tab: the Verdict first, the Criteria to tick folded under it.
+  foldCriteria?: boolean;
   onJudged?: () => void;
 }) {
   const [criteria, setCriteria] = useState<CriteriaPage | null>(null);
@@ -96,30 +99,69 @@ export function JudgePanel({
   const keys = list.filter((c) => ticked.has(c.key)).map((c) => c.key);
   const usable = list.filter((c) => ticked.has(c.key) && (hasSources || !c.needs_sources));
 
+  const choose = (
+    <fieldset className="judge-criteria">
+      <legend className="visually-hidden">Criteria to judge on</legend>
+      {list.map((criterion) => {
+        const greyed = criterion.needs_sources && !hasSources;
+        return (
+          <label key={criterion.key} title={criterion.question} data-greyed={greyed ? "" : undefined}>
+            <input type="checkbox" checked={ticked.has(criterion.key)} onChange={() => toggle(criterion.key)} />
+            {criterion.name}
+            {greyed ? <span className="hint"> (needs web sources on the Idea)</span> : null}
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+  const actions = (
+    <div className="form-actions">
+      <button type="button" className="button button-small" disabled={busy || usable.length === 0} onClick={() => void run(keys)}>
+        {busy ? "Judging…" : verdict ? "Judge again" : "Judge"}
+      </button>
+      <Link className="hint judge-settings" to="/settings#criteria">
+        Criteria and your own
+      </Link>
+    </div>
+  );
+  if (foldCriteria) {
+    return (
+      <section className="judge-panel judge-panel-compact judge-panel-folded" aria-label="The Judge">
+        <h3 className="judge-title visually-hidden">The Judge</h3>
+        {busy ? (
+          <p className="judge-busy" role="status">
+            The Judge is reading the text…
+          </p>
+        ) : null}
+        {verdict ? (
+          <VerdictView verdict={verdict} onChanged={setVerdict} compact />
+        ) : busy ? null : (
+          <p className="hint">No Verdict yet.</p>
+        )}
+        {error ? <ErrorNotice error={error} /> : null}
+        <details className="judge-fold" open={!verdict && !busy ? true : undefined}>
+          <summary>
+            {verdict ? "Judge again" : "Judge"}
+            <span className="judge-fold-count">
+              {keys.length === 1 ? "1 Criterion ticked" : `${keys.length} Criteria ticked`}
+            </span>
+          </summary>
+          {choose}
+          {actions}
+        </details>
+        <div className="hint judge-limits">
+          A Verdict advises and never blocks anything.
+          <More>{JUDGE_LIMITS}</More>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={`judge-panel${compact ? " judge-panel-compact" : ""}`} aria-label="The Judge">
       <h3 className="judge-title">The Judge</h3>
-      <fieldset className="judge-criteria">
-        <legend className="visually-hidden">Criteria to judge on</legend>
-        {list.map((criterion) => {
-          const greyed = criterion.needs_sources && !hasSources;
-          return (
-            <label key={criterion.key} title={criterion.question} data-greyed={greyed ? "" : undefined}>
-              <input type="checkbox" checked={ticked.has(criterion.key)} onChange={() => toggle(criterion.key)} />
-              {criterion.name}
-              {greyed ? <span className="hint"> (needs web sources on the Idea)</span> : null}
-            </label>
-          );
-        })}
-      </fieldset>
-      <div className="form-actions">
-        <button type="button" className="button button-small" disabled={busy || usable.length === 0} onClick={() => void run(keys)}>
-          {busy ? "Judging…" : verdict ? "Judge again" : "Judge"}
-        </button>
-        <Link className="hint judge-settings" to="/settings#criteria">
-          Criteria and your own
-        </Link>
-      </div>
+      {choose}
+      {actions}
       {error ? <ErrorNotice error={error} /> : null}
       {verdict ? <VerdictView verdict={verdict} onChanged={setVerdict} compact={compact} /> : null}
       {compact ? (

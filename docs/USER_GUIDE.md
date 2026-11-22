@@ -86,12 +86,12 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
 2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
-3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
-4. Under **Send to Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
+3. Press **Finish the Core text**. The Judge reads it, and its tab beside the text opens with the Verdict.
+4. Under the text, in **Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
 5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. **Next Piece** at the top takes you to the X post.
 6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
-8. When nothing more will come of the Idea, press **Close the Idea** at the bottom of its Core text's page, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
+8. When nothing more will come of the Idea, press **More** at the top of its Core text's page, then **Close the Idea**, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
 
 ### 2. Getting Suggestions, with and without web search
 
@@ -111,17 +111,17 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 ### 4. Asking the Council and using its proposals
 
-1. In the Content Workshop, open a Core text. Under **The Council**, write a question, such as "Would a busy manager read this to the end?"
-2. Tick the seats that should answer. The estimate shows the cost; tick **Strong Models for this question** if it deserves them.
-3. Press **Ask the Council**. The opinions appear side by side.
-4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages.
+1. In the Content Workshop, open a Core text and press the **Council** tab beside it. Write a question, such as "Would a busy manager read this to the end?"
+2. Under the question, the seats that answer are named in one line; press **Change** to tick other seats, or **Strong Models for this question** if it deserves them. The estimate shows the cost.
+3. Press **Ask the Council**. Each member's answer shows as one line, its verdict; click a line for the whole answer.
+4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages; the summary comes first in the round.
 5. Press **Insert** under a proposal to put it into the Core text at your cursor, or after the passage you last selected.
 
 ### 5. Finishing a Core text and sending it to Channels
 
-1. Write the Core text until it says what you want. Use the **Chat** beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
-2. Press **Finish the Core text**, and read the Judge's Verdict on it.
-3. Under **Send to Channels**, the Formats you sent to last time come ticked; change the ticks if you like and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open the first Piece** takes you to the first one's own page.
+1. Write the Core text until it says what you want. Press the **Chat** tab beside it: **Critique**, **Outline**, or select a passage and press **Tighten selection**.
+2. Press **Finish the Core text**, and read the Judge's Verdict in the tab that opens beside it.
+3. Under the text, in **Channels**, the Formats you sent to last time come ticked; change the ticks if you like and press **Send to 1 Format** (or as many as you ticked). Each Piece is drafted in turn; **Open the first Piece** takes you to the first one's own page.
 
 ### 6. Turning on the X Connection
 
@@ -140,7 +140,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Open **Knowledge base**, choose a Subject, and add a web page by its address, a file, or a note; when the Subject already has documents, press **Add a document** first. Mark it as yours or someone else's.
 2. Press **Make searchable by meaning** if it says it is searchable by words only, and try a search.
-3. In the Content Workshop, open a Core text whose Idea has that Subject (or no Subject: then every Subject is searched), and ask the **Chat** a question with the **Knowledge base** Tool switched on.
+3. In the Content Workshop, open a Core text whose Idea has that Subject (or no Subject: then every Subject is searched), press the **Chat** tab, and ask a question with the **Knowledge base** Tool switched on.
 4. The answer says what it searched for, cites passages as [P1], and lists them at the end, each linking to its document.
 
 ### 9. Reviewing Feedback and switching on a Lesson
@@ -346,11 +346,13 @@ The Content Workshop is where you write the Core text of an Idea: the whole thou
 
 On **Deciding**, press **Go: write the Core text**. Rudcon opens it in the Workshop. From then on the Idea is listed here, no longer on Ideas or Deciding, and it can be closed but no longer discarded.
 
-**Content Workshop** in the sidebar lists your open Ideas that have a Core text, under **In work** and **Finished**.
+**Content Workshop** in the sidebar lists your open Ideas that have a Core text. The one you last wrote in is on top, with **Continue writing**; the others follow under **In work** and **Finished**.
 
 ### Writing
 
-Write in the large box. Above it you see whether the Core text is in work or finished, its Subject, how many words it has, and whether it is saved:
+The page is a writing desk. At the top, the step strip shows where the Core text stands: **Write**, **Check**, **Send**, **Published** (with how many of its Pieces are published). Each step takes you to its place: the text, the Judge, the Channels list, its Pieces. Under it come the Idea's title and its note in one grey line; click the line for the whole note, its links and its Subject.
+
+Write in the text below. Above the title you see whether the Core text is in work or finished, its Subject, how many words it has, and whether it is saved:
 
 - **Saved:** the server has your text.
 - **Not saved yet / Saving…:** Rudcon saves a moment after you stop typing. Ctrl+S (Cmd+S on a Mac) saves at once.
@@ -360,19 +362,21 @@ If you close the page before a save got through, Rudcon keeps the text in this b
 
 If the same Core text was changed in another window, Rudcon refuses to write over it and asks which to keep: **Keep this version**, or **Load the latest instead**.
 
-**The Idea's note and links** sit folded above the text, for reference.
+**Chat**, **Council** and **Judge** are tabs at the top right. Each opens its helper beside the text, where it stays in view while you scroll; press the tab again, or **Close**, to put it away. What you typed in a helper is kept while it is closed. On a narrow screen the same tabs, with **Text**, choose what fills the screen.
 
 ### Finishing and sending
 
 When the Core text says what you want it to say, press **Finish the Core text**. You can still change it afterwards.
 
-A finished Core text gets **Send to Channels**: tick each Format to make a Piece in (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post) and press **Send to 1 Format** (or as many as you ticked). The Formats you sent to last time come ticked. A Model then drafts each new Piece, one after another; each takes a few seconds, and **Open the first Piece** takes you to the first. Send the same Format again for a second Piece.
+Pressing it runs the Judge, and the **Judge** tab opens beside the text with the Verdict, one line per Criterion.
 
-**Where its Pieces stand** lists every Piece made from the Core text, with its Channel, Format and status. **Open on X** (or the Piece's own Channel) takes you to the Piece's own page. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
+Under a finished Core text is one list, **Channels**. First the Formats, each with a tick-box (a Blog post, an X post or thread, a Short or Livestream, a LinkedIn post); the Formats you sent to last time come ticked. Press **Send to 1 Format** (or as many as you ticked). A Model then drafts each new Piece, one after another; each takes a few seconds, and **Open the first Piece** takes you to the first. Once the Core text has Pieces, the Formats wait behind **Send to more Formats**; a Format that already has a Piece says so. Send the same Format again for a second Piece.
+
+Then come **Its Pieces**: every Piece made from the Core text, with its Format, Channel and where it stands. **Open** takes you to the Piece's own page, **Open in the Archive** to a published one. If drafting failed, for example because the cap was reached, the line stops and the rest say **Waiting for its first draft**; press **Draft it** once the cause is fixed, or **Write it myself** on the Piece's own page to write it without a Model. That works with no key at all. **Withdraw** takes back a draft sent by mistake. A Piece made before you last changed the Core text says so; bring the changes in on its page.
 
 ### Closing the Idea
 
-When nothing more will come of an Idea, press **Close the Idea** at the bottom of its Core text's page, and **Close it**. It leaves the Workshop and stops counting as waiting. To send its Core text to more Channels later, reopen it on **Ideas**, under **Closed**.
+When nothing more will come of an Idea, press **More** at the top of its Core text's page, then **Close the Idea**, and **Close it**. The Piece's page offers it too, once the Idea's last Piece is published. It leaves the Workshop and stops counting as waiting. To send its Core text to more Channels later, reopen it on **Ideas**, under **Closed**.
 
 ## The Channel pages
 
@@ -564,7 +568,7 @@ Open an Idea on **Deciding**. Under **Is it worth your time?** is **The Judge**:
 
 ### Judging a finished Core text
 
-Pressing **Finish the Core text** runs the Judge on it with the text Criteria you ticked: Delivers on the Idea, Clear structure, Strong opening, Matches the Voice guide, Complete enough to adapt, Valuable for the reader, Holds attention. **Judge again** after changes.
+Pressing **Finish the Core text** opens the **Judge** tab beside the text and runs the Judge on it with the text Criteria you ticked: Delivers on the Idea, Clear structure, Strong opening, Matches the Voice guide, Complete enough to adapt, Valuable for the reader, Holds attention. Each Criterion is one line; click it for its written levels, the Second opinion and your own level. **Judge again**, folded under the Verdict with the Criteria to tick, reads it anew after changes.
 
 ### Reads as AI-written
 
@@ -589,7 +593,7 @@ What the Judge is shown goes through OpenRouter to the decision Model's maker.
 
 ## The chat
 
-Beside the Core text in the Content Workshop (at the bottom of the page on a window narrower than about 1350 pixels) is the **Chat**: one conversation per Idea, kept between sessions. Use it to get more ideas, other angles, and to find what would make the text more valuable and less boring.
+Behind the **Chat** tab beside the Core text in the Content Workshop (in place of the text on a window narrower than about 1150 pixels) is the chat: one conversation per Idea, kept between sessions. Use it to get more ideas, other angles, and to find what would make the text more valuable and less boring.
 
 - It reads the Idea with its note and links, the Core text as it is now, your Voice guide and your Subjects. The last ten messages go along with each new one.
 - **The Model** at the top is used for your next message; pick another for any message. The default is set on the Models page.
@@ -619,11 +623,11 @@ An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads
 
 ## The Council
 
-Under the Core text in the Content Workshop is **The Council**: several Models, each from a different maker and with a stance of its own, answer one question about your text. It is staged, so you pay for a discussion only when the opinions deserve one.
+Behind the **Council** tab beside the Core text in the Content Workshop is **The Council**: several Models, each from a different maker and with a stance of its own, answer one question about your text. It is staged, so you pay for a discussion only when the opinions deserve one.
 
 1. Write your question, tick the seats that take part, and see what it will cost before anything runs.
-2. **Ask the Council**: each member answers on its own, without seeing the others. The answers appear side by side.
-3. **Let them discuss** (optional): each member reads all the answers and says where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text.
+2. **Ask the Council**: each member answers on its own, without seeing the others, in under 80 words that start with its verdict. Each answer shows as one line, that verdict; click it for the whole answer.
+3. **Let them discuss** (optional): each member reads all the answers and says, in under 50 words, where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text. The summary shows first in its round.
 4. A follow-up question starts another round; the members know the summary of the round before.
 
 A member that fails shows why, with **Ask … again**; the others stand. A summary that fails offers **Ask the chair again**. A round cut off by a restart, or one that stopped with an error, offers **Resume** or **Discard**. A round still answering when you reload the page says so and shows the answers when they are in.
