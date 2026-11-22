@@ -10,13 +10,13 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from rudcon import archive, feedback, pieces, settings_store
+from rudcon import archive, feedback, lessons, pieces, settings_store
 from rudcon.channels import BY_KEY, find_format, format_data
 from rudcon.db import Database, session_scope
 from rudcon.errors import RudconError
 from rudcon.judge import service as judge
 from rudcon.knowledge.service import NotFound
-from rudcon.tables import APPROVED, DRAFT, Idea, Piece, utcnow
+from rudcon.tables import APPROVED, DRAFT, Idea, Piece, Subject, utcnow
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger("rudcon.pieces")
@@ -110,6 +110,7 @@ def piece_page(piece_id: int, db: Database) -> dict:
     found = pieces.piece_or_404(db, piece_id)
     channel, fmt = pieces.channel_format(found)
     idea = db.get(Idea, found.idea_id)
+    subject = db.get(Subject, idea.subject_id) if idea and idea.subject_id else None
     return {
         "piece": pieces.view(db, found),
         "channel": {"key": channel.key, "name": channel.name},
@@ -119,10 +120,19 @@ def piece_page(piece_id: int, db: Database) -> dict:
         "preview_name": settings_store.get(db, pieces.PREVIEW_NAME_KEY) or "",
         # Next Piece: where this one is among the Pieces waiting, across all Channels.
         "queue": pieces.queue(db, found),
-        # After its last Piece is published, the Idea can be closed.
+        # After its last Piece is published, the Idea can be closed. A Blog post's file
+        # header carries the Subject.
         "idea": {
             "status": idea.status if idea else "",
             "pieces_left": pieces.pieces_left(db, found.idea_id),
+            "subject": subject.name if subject else "",
+        },
+        # What the Model was told when it drafted: the Adaptation rules, the Voice guide and
+        # the Lessons switched on for this Channel, as they are now.
+        "told": {
+            "rules": pieces.rules_for(db, fmt),
+            "voice_guide": settings_store.get(db, pieces.VOICE_KEY) or "",
+            "lessons": lessons.active(db, channel.key),
         },
     }
 

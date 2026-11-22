@@ -47,15 +47,9 @@
   gap: 0.4rem;
 }
 
-.published-panel,
 .last-piece {
   display: grid;
   justify-items: start;
-  gap: 0.9rem;
-}
-
-.published-panel > .notice {
-  margin: 0;
 }
 
 .last-piece {
@@ -65,25 +59,6 @@
 }
 
 .last-piece p {
-  margin: 0;
-}
-
-/* After Send: the one button that leads on. */
-.sent-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-  max-width: 52rem;
-  margin-top: 1rem;
-  padding: 0.9rem 1.1rem;
-  border-left: 4px solid var(--done);
-  border-radius: 0.5rem;
-  background: var(--done-bg);
-}
-
-.sent-next p {
-  flex: 1 1 18rem;
   margin: 0;
 }
 
@@ -1003,4 +978,738 @@
 .continue-button {
   min-height: 2.75rem;
   padding: 0.25rem 1.15rem 0.1rem;
+}
+
+/* ── The Piece's page: the Preview first, the panel beside it ─────────────────────── */
+
+.pp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pp-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+  flex: 1 1 22rem;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.pp-title .channel-dot {
+  align-self: center;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pp-title-from {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pp-title a {
+  font-weight: 650;
+  text-underline-offset: 0.15em;
+}
+
+.pp-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 2rem;
+  margin-top: 1.25rem;
+}
+
+.pp-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pp-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+
+.pp-work > .notice,
+.pp-work > .piece-older-note {
+  margin: 0;
+}
+
+.pp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.pp-view-switch {
+  margin: 0;
+}
+
+.pp-hint {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.pp-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pp-status > * + *::before {
+  content: "·";
+  margin: 0 0.5rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pp-status a {
+  overflow-wrap: anywhere;
+}
+
+/* The Preview, as wide as the platform shows it. */
+.pp-preview {
+  --pv-link: light-dark(#1a6fd4, #6cb2ff);
+  width: 100%;
+  max-width: 37.5rem;
+  margin: 0.25rem auto 0;
+}
+
+.pp-preview[data-format="linkedin_post"] {
+  max-width: 34.75rem;
+}
+
+.pp-preview[data-format="short"] {
+  max-width: 24rem;
+}
+
+.pp-preview[data-format="livestream"] {
+  max-width: 40rem;
+}
+
+.pp-preview[data-format="blog_post"] {
+  max-width: 42rem;
+}
+
+.pp-empty {
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--rule);
+  border-radius: 1rem;
+  text-align: center;
+}
+
+.pp-preview .pv-x-post,
+.pp-preview .pv-linkedin,
+.pp-preview .pv-card,
+.pp-preview .pv-page {
+  background: var(--field);
+  box-shadow: 0 1px 2px rgb(24 33 43 / 0.06);
+}
+
+.pp-preview .pv-x-post {
+  padding: 1rem 1.25rem 0.75rem;
+  border-radius: 1rem;
+  column-gap: 0.9rem;
+}
+
+.pp-preview .pv-thread .pv-x-post {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pp-preview .pv-thread .pv-x-post:first-child {
+  border-radius: 1rem 1rem 0 0;
+}
+
+.pp-preview .pv-thread .pv-x-post:last-child {
+  border-radius: 0 0 1rem 1rem;
+}
+
+.pp-preview .pv-thread .pv-x-post:only-child {
+  border-radius: 1rem;
+}
+
+.pp-preview .pv-thread {
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(24 33 43 / 0.06);
+}
+
+.pp-preview .pv-x-post[data-joined]::after {
+  top: 3.75rem;
+  bottom: -1rem;
+  left: calc(1.25rem + 1.25rem - 1px);
+}
+
+.pp-preview .pv-x-post .pv-text {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.pp-preview .pv-linkedin {
+  padding: 1rem 1.25rem 0.75rem;
+  border-radius: 0.75rem;
+}
+
+.pp-preview .pv-linkedin .pv-text {
+  font-size: 1.0625rem;
+}
+
+.pp-preview .pv-frame {
+  width: min(100%, 17rem);
+}
+
+.pp-preview .pv-frame-wide {
+  width: 100%;
+}
+
+.pp-preview .pv-live-title {
+  font-size: 1.25rem;
+}
+
+.pp-preview .pv-card {
+  padding: 0.9rem 1.1rem;
+}
+
+.pp-preview .pv-card .pv-card-title {
+  font-size: 1.125rem;
+}
+
+.pp-preview .pv-page {
+  max-height: none;
+  padding: 1.25rem 1.5rem;
+}
+
+.pp-preview .pv-page-title {
+  font-size: 1.6rem;
+}
+
+.pp-preview .pv-page-body {
+  font-family: var(--writing);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.pp-preview-shown .pv-text {
+  font-size: 1.125rem;
+}
+
+/* A text typed into the Preview: the box, and under it an invisible copy that gives the
+   height and carries the marks. Both must set the words exactly alike. */
+.pv-edit {
+  display: grid;
+  border-radius: 0.3rem;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+}
+
+.pv-edit > .pv-edit-mirror,
+.pv-edit > .pv-edit-area {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pv-edit-mirror {
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pv-edit-area {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  caret-color: currentcolor;
+}
+
+.pv-edit-area::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.pv-edit-area:focus-visible {
+  outline: none;
+}
+
+.pv-typed .pv-edit:hover {
+  outline-color: var(--field-border);
+}
+
+.pv-edit:focus-within {
+  outline: 2px solid var(--ink);
+}
+
+.pv-frame .pv-edit:focus-within {
+  outline-color: #fff;
+}
+
+.pv-edit-area[readonly] {
+  cursor: default;
+}
+
+/* Words over the limit, marked where they are, as the platforms mark them. */
+.pv-over {
+  border-radius: 2px;
+  background: var(--alert-bg);
+  box-shadow: inset 0 -2px var(--alert);
+}
+
+/* On LinkedIn, the words behind "…see more". */
+.pv-folded {
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+
+.pv-folded.pv-over {
+  background: var(--alert-bg);
+}
+
+.pv-part-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 1rem;
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.pv-part-name {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.pv-part-tools {
+  display: contents;
+}
+
+.pv-part-foot .link-button {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pv-part-foot .link-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pv-part-foot .counter {
+  margin-left: auto;
+  font-size: 0.9375rem;
+}
+
+.pv-part-foot .rewrite-choices,
+.pv-part-foot .pv-rewriting {
+  flex: 1 1 100%;
+  order: 10;
+}
+
+.pv-part-foot .rewrite-choices {
+  font-size: 1rem;
+}
+
+.pv-frame .pv-part-foot {
+  display: none;
+}
+
+.pv-short-feet,
+.pv-blog-feet {
+  display: grid;
+}
+
+.pv-short-block {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0.9rem 0.2rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--field);
+}
+
+.pv-short-block .pv-label {
+  margin: 0;
+}
+
+.pv-script {
+  font-family: var(--writing);
+}
+
+.pv-fold-note {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pv-fold-switch {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pv-linkedin-folded {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.pv-linkedin-folded .pv-linkedin {
+  width: 100%;
+}
+
+.pv-thread-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+/* The panel: what to do with the Piece, in view while the page scrolls. */
+.pp-panel {
+  flex: 0 0 clamp(17.5rem, 30%, 21.25rem);
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.15rem 1.15rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.pp-panel-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.pp-panel-stack > .notice {
+  margin: 0;
+}
+
+.pp-state {
+  margin: 0;
+  font-weight: 650;
+}
+
+.pp-wide {
+  justify-content: center;
+  width: 100%;
+}
+
+.pp-primary {
+  min-height: 2.75rem;
+}
+
+.pp-fix {
+  margin: 0;
+}
+
+.pp-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pp-chip {
+  min-height: 2.5rem;
+  padding: 0.15rem 0.9rem 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pp-chip:hover {
+  background: var(--hover);
+}
+
+.pp-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pp-approve {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+}
+
+.pp-approve .hint {
+  font-size: 0.8125rem;
+}
+
+.pp-fold {
+  border-top: 1px solid var(--rule);
+}
+
+.pp-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pp-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pp-fold > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pp-fold[open] > summary::before {
+  content: "▾";
+}
+
+.pp-private > summary {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pp-fold-body {
+  display: grid;
+  gap: 0.9rem;
+  padding-bottom: 0.25rem;
+}
+
+.pp-fold-body > .part .writing-field {
+  font-size: 1rem;
+}
+
+.pp-fold-body .redraft-form {
+  background: var(--paper);
+}
+
+.pp-fold-body .planned-day {
+  justify-content: space-between;
+}
+
+.pp-fold-body .ai-written {
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+}
+
+.pp-fold-body .ai-written .link-button {
+  margin-left: 0.5rem;
+}
+
+.pp-header {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.4rem;
+  background: var(--paper);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pp-told > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pp-told > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pp-told > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pp-told[open] > summary::before {
+  content: "▾";
+}
+
+.pp-told-body {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+.pp-told-body section {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+}
+
+.pp-told-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.pp-told-text {
+  max-height: 11rem;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.pp-told-list {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.pp-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.pp-withdraw {
+  display: flex;
+}
+
+.pp-done {
+  margin: 0;
+  padding: 0.65rem 0.8rem 0.55rem;
+  border-radius: 0.5rem;
+  background: var(--done-bg);
+  color: var(--done);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.pp-file {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pp-file .save-state {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-copies {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-copies li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.pp-copies li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.pp-copy-name {
+  font-weight: 650;
+}
+
+.pp-publish {
+  gap: 0.45rem;
+}
+
+.pp-publish input {
+  width: 100%;
+}
+
+.pp-quiet-button {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.pp-next-link {
+  justify-self: start;
+  font-weight: 650;
+}
+
+.pp-panel .next-offer-button {
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.pp-fields {
+  border-left-color: var(--channel);
+}
+
+/* Narrow: the panel comes under the Piece. */
+@media (max-width: 71.99rem) {
+  .pp-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pp-panel {
+    flex-basis: auto;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }

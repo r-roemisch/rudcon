@@ -146,7 +146,7 @@ def test_next_piece_goes_through_every_piece_waiting_across_the_channels(page, r
         seen.add(piece["id"])
         # The page shows this Piece, not the one before it.
         expect(page.locator(".piece-page h1")).to_contain_text(piece["format_name"])
-        expect(page.locator(".piece-page-from")).to_contain_text(piece["idea_title"])
+        expect(page.locator(".piece-page h1")).to_contain_text(piece["idea_title"])
         presses.start()
         nav.get_by_role("link", name="Next Piece", exact=True).click()
         expect(page).not_to_have_url(here)

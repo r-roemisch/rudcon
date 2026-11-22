@@ -1433,12 +1433,6 @@ mark {
   font-variant-numeric: tabular-nums;
 }
 
-.piece-cards {
-  display: grid;
-  gap: 1.5rem;
-  max-width: 50rem;
-}
-
 /* A Piece is marked with its Channel's colour, as its branch is in the sidebar. */
 .piece-card {
   display: grid;
@@ -1451,42 +1445,8 @@ mark {
   scroll-margin-top: calc(var(--topbar-height) + 1rem);
 }
 
-.piece-card-waiting {
-  background: color-mix(in srgb, var(--channel) 6%, var(--paper));
-}
-
 .piece-card > .notice {
   margin: 0;
-}
-
-.piece-card-head {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.piece-card-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-}
-
-.piece-card-from {
-  margin: 0;
-}
-
-.piece-card-from a {
-  font-weight: 600;
-}
-
-.piece-card-facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 1.1rem;
-  margin: 0.2rem 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
 }
 
 .piece-older-note {
@@ -1499,92 +1459,6 @@ mark {
 }
 
 /* ── A Piece's own page ─────────────────────────────────────────────────────────────── */
-
-.piece-page-head {
-  margin: 0 0 1.25rem;
-}
-
-.piece-page-title {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.piece-page-title .channel-dot {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.piece-page-from {
-  margin: 0.4rem 0 0;
-  color: var(--muted);
-}
-
-.piece-columns {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.piece-view-switch {
-  justify-self: start;
-  margin: 0;
-}
-
-.piece-main {
-  min-width: 0;
-}
-
-.piece-side {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  min-width: 0;
-  padding: 1rem 1.1rem 1.2rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.75rem;
-  background: var(--well);
-}
-
-.piece-side-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-
-.piece-status {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.piece-status .ai-written {
-  background: var(--paper);
-}
-
-/* Wide: both columns, the Preview in view while the page scrolls. Narrow: one at a time. */
-@media (min-width: 72rem) {
-  .piece-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-    align-items: start;
-  }
-
-  .piece-view-switch {
-    display: none;
-  }
-
-  .piece-side {
-    position: sticky;
-    top: 1rem;
-    max-height: calc(100vh - 2rem);
-    overflow-y: auto;
-  }
-}
-
-@media (max-width: 71.99rem) {
-  .piece-columns[data-view="edit"] .piece-side,
-  .piece-columns[data-view="preview"] .piece-main {
-    display: none;
-  }
-}
 
 /* A Piece in one line, on its Channel's page. */
 .piece-rows {
@@ -1674,10 +1548,6 @@ mark {
 }
 
 /* ── The Preview ──────────────────────────────────────────────────────────────────── */
-
-.piece-side {
-  --pv-link: light-dark(#1a6fd4, #6cb2ff);
-}
 
 .pv-empty {
   margin: 0;
@@ -2077,10 +1947,6 @@ textarea.writing-field {
   max-width: 16rem;
 }
 
-.part-when-text {
-  margin: 0;
-}
-
 .piece-problems {
   padding: 0.7rem 0.95rem 0.6rem;
   border-left: 4px solid var(--alert);
@@ -2096,17 +1962,6 @@ textarea.writing-field {
 .piece-problems ul {
   margin: 0.3rem 0 0;
   padding-left: 1.2rem;
-}
-
-.quick-redrafts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.quick-redrafts .part-name {
-  margin-right: 0.25rem;
 }
 
 /* Three new versions of one part, to choose from. */
@@ -2161,13 +2016,6 @@ textarea.writing-field {
   font-weight: 650;
 }
 
-.piece-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.75rem;
-}
-
 .piece-card > .notice-error {
   margin: 0;
 }
@@ -2187,10 +2035,6 @@ textarea.writing-field {
   font-size: 0.9375rem;
 }
 
-.piece-actions-end {
-  margin-left: auto;
-}
-
 .confirm-inline {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2201,22 +2045,6 @@ textarea.writing-field {
 .copy-button {
   min-width: 4.5rem;
   justify-content: center;
-}
-
-.handoff-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-}
-
-.handoff-file .hint {
-  flex-basis: 100%;
-}
-
-.handoff-file .save-state {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .publish-form {

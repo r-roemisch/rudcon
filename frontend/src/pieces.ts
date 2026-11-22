@@ -127,8 +127,11 @@ export interface PiecePageData {
   // The name the Preview shows; "" until the Author sets one in Settings.
   preview_name: string;
   queue: PieceQueue;
-  // Its Idea: whether it is open, and how many of its Pieces are not published yet.
-  idea: { status: string; pieces_left: number };
+  // Its Idea: whether it is open, how many of its Pieces are not published yet, its Subject.
+  idea: { status: string; pieces_left: number; subject: string };
+  // What the Model was told when it drafted: the Adaptation rules, the Voice guide and the
+  // Lessons switched on for this Channel, as they are now.
+  told: { rules: string; voice_guide: string; lessons: string[] };
 }
 
 // "2 of 5 waiting", or "4 waiting" for a Piece that no longer waits.

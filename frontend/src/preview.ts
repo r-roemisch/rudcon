@@ -2,7 +2,7 @@
 // shown under, where LinkedIn cuts a post, and how long a Short takes to say. The drawing
 // is components/Preview.tsx.
 
-import { addresses } from "./pieces";
+import { addresses, count, type Unit } from "./pieces";
 
 // The name the Preview shows when the Author has not set one in Settings.
 export const DEFAULT_NAME = "You";
@@ -80,4 +80,38 @@ export function cueLines(hook: string, script: string): { at: string; text: stri
     spoken += words(text);
     return { at, text };
   });
+}
+
+// Where a text goes over its limit, so the Preview can mark the part that is too long: the
+// index of the first character (or, for words, the first word) past the limit, or null when
+// it fits. X counts an address as 23 whatever its length, so for X the place is found by
+// counting ever longer beginnings of the text.
+export function overFrom(text: string, limit: number | null, unit: Unit): number | null {
+  if (limit === null || count(text, unit) <= limit) {
+    return null;
+  }
+  if (unit === "words") {
+    const words = [...text.matchAll(/\S+/g)];
+    return words[limit]?.index ?? null;
+  }
+  const chars = [...text];
+  let at = 0;
+  for (let n = 0; n < chars.length; n += 1) {
+    if (unit === "chars" ? n + 1 > limit : count(text.slice(0, at + chars[n]!.length), unit) > limit) {
+      return at;
+    }
+    at += chars[n]!.length;
+  }
+  return null;
+}
+
+// A text cut into stretches, each with the marks that apply from where they start to the
+// end of the text: the Preview draws them under the words as they are typed.
+export function markedStretches(text: string, marks: { from: number | null; kind: string }[]) {
+  const starts = marks.filter((m): m is { from: number; kind: string } => m.from !== null && m.from < text.length);
+  const cuts = [...new Set([0, ...starts.map((m) => m.from)])].sort((a, b) => a - b);
+  return cuts.map((start, index) => ({
+    text: text.slice(start, cuts[index + 1] ?? text.length),
+    kinds: starts.filter((m) => m.from <= start).map((m) => m.kind),
+  }));
 }

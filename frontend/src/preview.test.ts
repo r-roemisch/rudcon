@@ -2,7 +2,16 @@
 
 import { describe, expect, test } from "vitest";
 
-import { clock, cueLines, initials, linkedInFold, spokenSeconds, withLinks } from "./preview";
+import {
+  clock,
+  cueLines,
+  initials,
+  linkedInFold,
+  markedStretches,
+  overFrom,
+  spokenSeconds,
+  withLinks,
+} from "./preview";
 
 describe("the name a Piece is shown under", () => {
   test.each([
@@ -80,5 +89,34 @@ describe("how long a Short takes to say", () => {
 
   test("no hook: the script starts at once", () => {
     expect(cueLines("", "Only this.")).toEqual([{ at: "0:00", text: "Only this." }]);
+  });
+});
+
+describe("the part of a text over its limit", () => {
+  test("a text that fits has nothing over", () => {
+    expect(overFrom("Short enough.", 280, "x")).toBeNull();
+    expect(overFrom("Anything", null, "chars")).toBeNull();
+  });
+
+  test("characters past the limit are over, counted as the platform counts", () => {
+    expect(overFrom("abcdef", 4, "chars")).toBe(4);
+    // An emoji counts 2 on X, and is one character of two code units in JavaScript.
+    expect(overFrom("ab😀cd", 3, "x")).toBe(2);
+    // An address counts 23 on X however long it is.
+    const text = `${"a".repeat(250)} https://example.com/a/very/long/path ${"b".repeat(20)}`;
+    expect(overFrom(text, 280, "x")).toBe(text.length - 15); // the sixth b
+  });
+
+  test("for a script counted in words, the first word past the limit is over", () => {
+    expect(overFrom("one two three four", 2, "words")).toBe(8);
+  });
+
+  test("marks cut a text into stretches, each knowing which marks apply to it", () => {
+    expect(markedStretches("abcdef", [{ from: 2, kind: "folded" }, { from: 4, kind: "over" }])).toEqual([
+      { text: "ab", kinds: [] },
+      { text: "cd", kinds: ["folded"] },
+      { text: "ef", kinds: ["folded", "over"] },
+    ]);
+    expect(markedStretches("abc", [{ from: null, kind: "over" }])).toEqual([{ text: "abc", kinds: [] }]);
   });
 });

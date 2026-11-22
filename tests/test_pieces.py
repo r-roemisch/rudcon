@@ -446,6 +446,10 @@ def test_a_pieces_page_has_the_piece_its_format_and_what_the_preview_needs(clien
     assert page["format"]["max_posts"] == 25 and page["format"]["quick"]
     assert page["preview_name"] == ""  # "You" until the Author sets a name
     assert page["voice_guide_set"] is False
+    # What the Model was told: the Adaptation rules, the Voice guide, the Lessons switched on.
+    assert page["told"]["rules"].startswith("Three to seven posts.")
+    assert page["told"]["voice_guide"] == "" and page["told"]["lessons"] == []
+    assert page["idea"]["subject"] == ""
     assert client.get("/api/pieces/9999/page").status_code == 404
 
 
@@ -474,7 +478,7 @@ def test_next_piece_goes_through_every_piece_waiting_planned_day_first(client, m
     published = client.get(f"/api/pieces/{blog['id']}/page").json()
     assert published["queue"]["position"] is None and published["queue"]["total"] == 2
     assert published["queue"]["next"]["id"] == x_post["id"]  # the one that came after it
-    assert published["idea"] == {"status": "open", "pieces_left": 2}
+    assert published["idea"] == {"status": "open", "pieces_left": 2, "subject": ""}
 
 
 def test_the_name_in_previews_is_set_in_settings(client, model):

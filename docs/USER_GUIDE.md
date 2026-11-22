@@ -88,8 +88,8 @@ Nine common tasks, from start to finish. Each section further down explains its 
 2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it, and its tab beside the text opens with the Verdict.
 4. Under the text, in **Channels**, the Formats you sent to last time come ticked. Tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
-5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. **Next Piece** at the top takes you to the X post.
-6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
+5. Press **Open the first Piece**. Fine-tune the Short's hook, script, title and description right in its Preview; the counters show the limits. Press **Approve** (or Ctrl+Enter). **Next Piece** at the top takes you to the X post.
+6. The panel beside the Preview turns into the Hand-off: press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
 8. When nothing more will come of the Idea, press **More** at the top of its Core text's page, then **Close the Idea**, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
 
@@ -390,43 +390,46 @@ Longer explanations on these pages wait behind **More**.
 
 ### A Piece's own page
 
-The Piece on the left, its **Preview** on the right. The Preview stays in view while you scroll. On a narrow screen, **Edit | Preview** at the top switches between them.
+The **Preview** is the main part: the Piece as its platform will show it, as wide as the platform shows it. You type straight into it: click into the post, a thread's posts, a Short's hook, title, description and script, a Livestream's title and description, or a Blog post's title and summary in its link card. **Preview | Fields** at the top shows the same Piece as one field per part instead, each with its counter and **Rewrite this part**; Preview is where it opens.
 
-**Next Piece**, at the top, opens the next Piece waiting for you on any Channel: drafts, and approved Pieces waiting for Hand-off. Those with a planned day come first, the earliest first, then the rest in the order they were sent; after the last comes the first again. The arrows beside it go to the one before and the one after, and "2 of 5 waiting" says where you are.
+The panel on the right stays in view while you scroll. It shows what must be fixed (only when something must), the **Quick redraft** buttons and **Approve**. **Ctrl+Enter** approves too, once nothing must be fixed. Everything else waits behind **More**. On a narrow screen the panel comes under the Piece.
 
-A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. Each part of the Piece has its own box: a Short has a hook, script, title and description; a thread has its posts, each with **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Your edits are saved as you type, as in the Workshop.
+**Next Piece**, at the top, opens the next Piece waiting for you on any Channel: drafts, and approved Pieces waiting for Hand-off. Those with a planned day come first, the earliest first, then the rest in the order they were sent; after the last comes the first again. The arrows beside it go to the one before and the one after, and "2 of 5 waiting" says where you are. **Alt+Right** opens the next Piece and **Alt+Left** the one before (on a Mac, not while the cursor is in a text, where Option and an arrow move by word).
 
-The number beside each box counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A box over its limit turns red, and **Before it can be approved**, under the Preview, lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
+A Piece not drafted yet offers **Draft it**, for a Model's draft, and **Write it myself**, which opens it empty for you to write; a Blog post starts with its Core text. A thread's posts each have **Add a post after this one**, and **Remove post 2** (and so on) once there are two or more. Parts nobody sees once it is posted, a Livestream's run-of-show and scheduled time, are fields in the panel, folded under **Not shown to viewers**; a Blog post's file header, made from its title, summary, planned day and Subject, is shown there the same way. Your edits are saved as you type, as in the Workshop.
+
+The number beside each part counts it the way the platform does: characters as X counts them on X (a web address counts as 23, with or without https:// in front, as X links `example.com` too; an emoji counts as 2), words for a Short's script, characters elsewhere. A part over its limit turns its counter red, the words past the limit are marked in the Preview where they are, and **Before it can be approved**, at the top of the panel, lists what is wrong. **Approve** stays off until everything fits and nothing required is empty. Models often overshoot a limit by a few characters, so when a fresh draft comes back too long, Rudcon asks the Model once to shorten it. If it is still too long, the draft is kept and the red counter shows what to trim.
 
 - **Quick redraft:** one click for the changes that matter most on this Channel, such as **Sharper hook** and **Shorter** on X, **Stronger first 3 seconds** on YouTube, or **Point before "see more"** on LinkedIn. Hold the pointer over a button to read the note it redrafts with. A quick redraft is a redraft with a note, so everything below about redrafts holds for it too.
-- **Rewrite this part:** under each part a Model writes (a hook, a title, the post), and under each post of a thread as **Rewrite this post**. A Model writes three new versions of that part alone, to fit the rest of the draft; each shows its length. **Use this** puts one in place of yours, and you can still edit it; **Keep mine** leaves yours. The rest of the draft does not change.
+- **Rewrite this part:** beside the counter of each part a Model writes (a hook, a title, the post), and of each post of a thread as **Rewrite this post**, in the Preview and in Fields alike. A Model writes three new versions of that part alone, to fit the rest of the draft; each shows its length. **Use this** puts one in place of yours, and you can still edit it; **Keep mine** leaves yours. The rest of the draft does not change.
 - **The Core text changed since this draft:** shown when you changed the Core text in the Workshop after this draft was made. **Bring the changes in** gives the Model the Core text the draft was made from, the Core text now, and the draft with your edits, and asks it to change only what the changes require, keeping your wording where it still fits. Your version is kept, as with a redraft, and **Bring back your version from before the redraft** brings it back.
-- **Redraft with a note:** write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, but your version, with your edits, is kept: **Bring back your version from before the redraft** swaps it back in, and **Bring back the redraft** swaps again. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
-- **Planned for:** the day you mean to post it. Pieces with a day come first.
-- **Withdraw:** deletes the draft, after asking.
+- **Redraft with a note**, in **More**: write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, but your version, with your edits, is kept: **Bring back your version from before the redraft** swaps it back in, and **Bring back the redraft** swaps again. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
+- **Planned for**, in **More**: the day you mean to post it. Pieces with a day come first.
+- **What the Model was told**, in **More**: this Channel's Adaptation rules for the Format, your Voice guide and the Lessons switched on, each with a link to where you change it.
+- **Withdraw**, in **More**: deletes the draft, after asking. **More** also holds the thumbs for the draft and **Bring back …** after a redraft.
 
 A Blog post's text is your Core text itself. Only its title and summary are drafted. To change the text, change the Core text in the Workshop, then bring the changes in.
 
-Under the Preview, one line says how strongly the draft reads as AI-written, with **Read it again** after your edits and **Second opinion**.
+In **More**, one line says how strongly the draft reads as AI-written, with **Read it again** after your edits and **Second opinion**.
 
 ### The Preview
 
-How the Piece will look once posted, in the platform's layout without its logos, as you type. It is drawn on your screen and asks no Model, so it costs nothing. It shows the name set under **Name in previews** in Settings ("You" until you set one), with its initials as the picture.
+How the Piece will look once posted, in the platform's layout without its logos, as you type into it. It is drawn on your screen and asks no Model, so it costs nothing. It shows the name set under **Name in previews** in Settings ("You" until you set one), with its initials as the picture.
 
 | Format | The Preview shows |
 |---|---|
 | X post | The post as a post card, with web addresses as links. |
 | X thread | The posts one below the other, joined by a line. |
-| LinkedIn post | The post cut where LinkedIn cuts it, after about three lines or 210 characters; **…see more** opens the rest. |
+| LinkedIn post | The post, with the words LinkedIn hides behind "…see more" (after about three lines or 210 characters) shaded. **Read it folded** shows it cut as LinkedIn cuts it, and **…see more** opens the rest. |
 | Short | The first seconds: the hook on a vertical frame, your name and the title at its foot; then the description, the spoken length ("About 48 seconds spoken", at 150 words a minute, against the 45 to 60 seconds of the rules), and the **Cue lines for filming**: the hook and each sentence of the script with roughly when it starts. |
-| Livestream | The title, the scheduled time and the description. The run-of-show is yours and is not shown. |
+| Livestream | The title, the scheduled time and the description. The run-of-show is yours and is not shown; it is in the panel. |
 | Blog post | The link preview card a shared link shows (title and summary), then the page itself. |
 
 ### Hand-off
 
-Once you approve a Piece, its page shows Hand-off, still beside the Preview, and its line moves to **Waiting for Hand-off**. Rudcon never posts for you.
+Once you approve a Piece, the panel beside its Preview becomes the Hand-off, and its line moves to **Waiting for Hand-off**. Rudcon never posts for you. **Next Piece** stays one click away, at the top and at the foot of the panel.
 
-1. Press **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
+1. Press **Copy the post**, or **Copy** beside each part, and post it on the platform. A thread has a **Copy** per post.
 2. For a Blog post, press **Write the Markdown file** instead. Rudcon writes it into the Blog post folder chosen in Settings, with a header your website reads: title, description, date and tags. Writing it again after a change overwrites the same file.
 3. Paste the address of the published Piece under **Where it is published** and press **Mark published**. The address must be on the Channel's own site: x.com, youtube.com, linkedin.com. The Piece then moves to the Archive, and its page links to it.
 4. **Next Piece: …** opens the next Piece waiting. After the last Piece of an Idea, the page offers **Close the Idea** as well.

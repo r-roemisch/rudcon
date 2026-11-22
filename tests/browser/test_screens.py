@@ -52,15 +52,27 @@ def _select(page: Page, start: int, end: int) -> None:
 
 def _open_piece(page: Page, channel: str, *texts: str):
     """Open a Piece's own page from its Channel's page, by words on its line; returns the
-    page's left column, where the Piece is worked on."""
+    page, the Piece and its panel."""
     page.goto(f"/channels/{channel}")
     row = page.locator(".piece-row")
     for text in texts:
         row = row.filter(has_text=text)
     row.click()
-    main = page.locator(".piece-main")
-    expect(main).to_be_visible()
-    return main
+    card = page.locator(".piece-page")
+    expect(card.locator(".pp-panel")).to_be_visible()
+    return card
+
+
+def _fields(page: Page) -> None:
+    """Show the Piece as one field per part instead of the Preview."""
+    page.get_by_role("radio", name="Fields").check()
+
+
+def _more(page: Page) -> None:
+    """Open More in the Piece's panel."""
+    more = page.locator(".pp-more")
+    if more.get_attribute("open") is None:
+        more.locator("> summary").click()
 
 
 def _beside(page: Page, name: str) -> None:
@@ -429,7 +441,7 @@ def test_a_draft_asked_for_elsewhere_shows_on_the_channel_and_piece_pages_and_ar
     row = page.locator(".piece-row", has_text=RED_TEAM)
     expect(row).to_contain_text("Being drafted…")
     row.click()
-    card = page.locator(".piece-main")
+    card = page.locator(".piece-page")
     expect(card).to_contain_text("A Model is drafting it…")
     expect(_button(page, "Draft it", card)).to_be_disabled()
 
@@ -447,14 +459,18 @@ def test_a_piece_can_be_written_without_a_model(page, rudcon):
     card = _open_piece(page, "youtube", CHEAPEST, "Not drafted yet")
     _button(page, "Write it myself", card).click()
     expect(card).to_contain_text("Written by you")
+    expect(card.get_by_label("Title, as YouTube shows it")).to_have_value("")
+    _fields(page)
     expect(card.get_by_label("Title", exact=True)).to_have_value("")
     assert rudcon.models.chats() == [], "no Model was asked"
 
 
 def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
     card = _open_piece(page, "linkedin", CHEAPEST)
+    _fields(page)
     post = card.get_by_label("Post", exact=True)
     post.fill("My own version, edited by hand.")
+    _more(page)
     _button(page, "Redraft with a note", card).click()
     card.get_by_label("What should the redraft change?").fill("Shorter.")
     _button(page, "Redraft", card).click()
@@ -466,6 +482,7 @@ def test_the_version_a_redraft_replaced_can_be_brought_back(page, rudcon):
 
 def test_a_draft_takes_a_quick_redraft_a_rewritten_part_and_the_core_texts_changes(page, rudcon):
     card = _open_piece(page, "linkedin", CHEAPEST)
+    _fields(page)
     post = card.get_by_label("Post", exact=True)
     post.fill("My own version.")
     _button(page, "Clear takeaway", card).click()
@@ -486,12 +503,13 @@ def test_a_draft_takes_a_quick_redraft_a_rewritten_part_and_the_core_texts_chang
     changed = {"text": core["text"] + " One more line.", "base_revision": core["revision"]}
     assert rudcon.api("PUT", f"/api/ideas/{idea}/core-text", changed).status_code == 200
     page.reload()
-    card = page.locator(".piece-main")
+    card = page.locator(".piece-page")
     expect(card).to_contain_text("The Core text changed since this draft.")
     _button(page, "Bring the changes in", card).click()
     expect(card).not_to_contain_text("The Core text changed since this draft.")
+    _more(page)
     _button(page, "Bring back your version from before the redraft", card).click()
-    expect(card.get_by_label("Post", exact=True)).to_have_value(OPTIONS[1])
+    expect(card.get_by_label("The post, as LinkedIn will show it")).to_have_value(OPTIONS[1])
 
 
 # ── The Piece's own page and its Preview ────────────────────────────────────────────
@@ -501,12 +519,15 @@ def test_the_preview_follows_the_draft_as_it_is_typed_and_shows_the_name_from_se
     page, rudcon
 ):
     card = _open_piece(page, "linkedin", CHEAPEST)
-    preview = page.locator(".piece-side .pv-linkedin")
+    preview = page.locator(".pp-preview")
     expect(preview.locator(".pv-avatar")).to_have_text("Y")
     lines = ["First line.", "Second line.", "Third line.", "The fourth line, after the cut."]
-    card.get_by_label("Post", exact=True).fill("\n".join(lines))
+    card.get_by_label("The post, as LinkedIn will show it").fill("\n".join(lines))
+    # LinkedIn cuts after three lines: the rest is shaded where it is typed.
+    expect(preview.locator(".pv-folded")).to_have_text("\nThe fourth line, after the cut.")
+    _button(page, "Read it folded", card).click()
     expect(preview).to_contain_text("Third line.")
-    expect(preview).not_to_contain_text("The fourth line")  # LinkedIn cuts after three lines
+    expect(preview).not_to_contain_text("The fourth line")
     _button(page, "…see more", preview).click()
     expect(preview).to_contain_text("The fourth line, after the cut.")
 
@@ -514,8 +535,8 @@ def test_the_preview_follows_the_draft_as_it_is_typed_and_shows_the_name_from_se
         rudcon.api("PUT", "/api/settings/preview-name", {"name": "Ada Lovelace"}).status_code == 200
     )
     page.reload()
-    expect(page.locator(".piece-side .pv-avatar")).to_have_text("AL")
-    expect(page.locator(".piece-side")).to_contain_text("Ada Lovelace")
+    expect(page.locator(".pp-preview .pv-avatar")).to_have_text("AL")
+    expect(page.locator(".pp-preview")).to_contain_text("Ada Lovelace")
 
 
 def test_a_short_shows_its_first_seconds_its_spoken_length_and_cue_lines(page, rudcon):
@@ -525,8 +546,9 @@ def test_a_short_shows_its_first_seconds_its_spoken_length_and_cue_lines(page, r
     piece = next(p for p in sent if p["format"] == "short")
     assert rudcon.api("POST", f"/api/pieces/{piece['id']}/draft", {}).status_code == 200
     page.goto(f"/channels/youtube/pieces/{piece['id']}")
-    side = page.locator(".piece-side")
-    expect(side.locator(".pv-frame-hook")).to_have_text(DRAFTS["Short"]["hook"])
+    side = page.locator(".pp-preview")
+    hook = side.get_by_label("Hook, said in the first seconds")
+    expect(hook).to_have_value(DRAFTS["Short"]["hook"])
     # 7 words of hook and 11 of script, at 150 words a minute: too short for the rules.
     expect(side.locator(".pv-spoken")).to_have_text(
         "About 7 seconds spoken; the rules ask for 45 to 60."
@@ -536,27 +558,86 @@ def test_a_short_shows_its_first_seconds_its_spoken_length_and_cue_lines(page, r
     expect(cues.first).to_have_text("0:00 " + DRAFTS["Short"]["hook"])
 
 
-def test_on_a_narrow_screen_a_switch_shows_the_piece_or_its_preview(page):
+def test_on_a_narrow_screen_the_preview_comes_first_and_the_panel_under_it(page):
     page.set_viewport_size({"width": 390, "height": 900})
-    _open_piece(page, "x", RED_TEAM)
-    expect(page.locator(".piece-side")).to_be_hidden()
+    card = _open_piece(page, "x", RED_TEAM)
+    preview = page.locator(".pp-preview .pv-x-post")
+    expect(preview).to_be_visible()
+    panel = page.locator(".pp-panel")
+    assert panel.bounding_box()["y"] > preview.bounding_box()["y"], "the panel is under it"
+    _fields(page)
+    expect(card.get_by_label("Post", exact=True)).to_be_visible()
+    expect(preview).to_have_count(0)
     page.get_by_role("radio", name="Preview").check()
-    expect(page.locator(".piece-side .pv-x-post")).to_be_visible()
-    expect(page.locator(".piece-main")).to_be_hidden()
-    page.get_by_role("radio", name="Edit").check()
-    expect(page.locator(".piece-main")).to_be_visible()
+    expect(preview).to_be_visible()
 
 
 def test_approving_moves_hand_off_beside_the_preview_and_publishing_points_to_the_archive(page):
     card = _open_piece(page, "x", RED_TEAM)
     _button(page, "Approve", card).click()
     expect(card).to_contain_text("Approved")
-    expect(page.locator(".piece-side .pv-x-post")).to_be_visible()
+    expect(page.locator(".pp-preview .pv-x-post")).to_be_visible()
     card.get_by_label("Where it is published").fill("https://x.com/someone/status/42")
     _button(page, "Mark published", card).click()
     expect(card).to_contain_text("It is in the Archive")
     page.goto("/channels/x")
     expect(page.locator(".piece-row", has_text=RED_TEAM)).to_have_count(0)
+
+
+def test_the_preview_is_typed_into_marks_what_is_over_and_ctrl_enter_approves(page, rudcon):
+    card = _open_piece(page, "x", RED_TEAM)
+    post = card.get_by_label("The post, as X will show it")
+    post.fill("Too long. " * 30)
+    over = page.locator(".pp-preview .pv-over")
+    expect(over).to_be_visible()  # the words past 280 are marked where they are
+    expect(page.locator(".pp-preview .counter-over")).to_have_text("300 / 280 — over the limit")
+    expect(page.locator(".pp-panel .piece-problems")).to_contain_text("The post is 300")
+    expect(_button(page, "Approve", card)).to_be_disabled()
+    page.keyboard.press("Control+Enter")  # nothing to approve while something must be fixed
+    expect(page.locator(".pp-panel .piece-problems")).to_be_visible()
+
+    post.fill("Short enough now.")
+    expect(over).to_have_count(0)
+    expect(page.locator(".pp-status .save-state")).to_have_text("Saved")
+    piece = page.url.rsplit("/", 1)[1]
+    page.keyboard.press("Control+Enter")
+    expect(card.get_by_label("Where it is published")).to_be_visible()
+    assert rudcon.api("GET", f"/api/pieces/{piece}").json()["fields"]["text"] == "Short enough now."
+
+    page.keyboard.press("Alt+ArrowRight")  # the next Piece waiting
+    expect(page).not_to_have_url(f"{rudcon.base}/channels/x/pieces/{piece}")
+
+
+def test_a_threads_posts_are_added_and_removed_in_the_preview(page, rudcon):
+    idea = rudcon.idea(RED_TEAM)
+    thread = {"targets": [{"channel": "x", "format": "x_thread"}]}
+    [piece] = [p for p in rudcon.api("POST", f"/api/ideas/{idea}/pieces", thread).json()["pieces"]
+               if p["format"] == "x_thread"]  # fmt: skip
+    assert rudcon.api("POST", f"/api/pieces/{piece['id']}/draft", {}).status_code == 200
+    page.goto(f"/channels/x/pieces/{piece['id']}")
+    posts = page.locator(".pp-preview .pv-x-post")
+    expect(posts).to_have_count(len(DRAFTS["X thread"]["posts"]))
+    _button(page, "Add a post after this one", posts.first).click()
+    expect(posts).to_have_count(len(DRAFTS["X thread"]["posts"]) + 1)
+    page.get_by_label("Post 2, as X will show it").fill("A new second post.")
+    _button(page, "Remove post 3", page.locator(".pp-preview")).click()
+    expect(posts).to_have_count(len(DRAFTS["X thread"]["posts"]))
+    expect(page.get_by_label("Post 2, as X will show it")).to_have_value("A new second post.")
+
+
+def test_more_shows_what_the_model_was_told_each_with_where_to_change_it(page, rudcon):
+    card = _open_piece(page, "x", RED_TEAM)
+    expect(card.get_by_label("Planned for")).to_be_hidden()  # folded in More
+    _more(page)
+    told = page.locator(".pp-told")
+    told.locator("> summary").click()
+    expect(told).to_contain_text("One idea per post.")  # the X post's Adaptation rules
+    expect(told.get_by_role("link", name="Change them on the X page")).to_have_attribute(
+        "href", "/channels/x"
+    )
+    expect(told.get_by_role("link", name="Change it in Settings")).to_be_visible()
+    expect(card.get_by_label("Planned for")).to_be_visible()
+    expect(_button(page, "Withdraw", card)).to_be_visible()
 
 
 def test_a_council_round_still_answering_is_followed_after_a_reload(page, rudcon):

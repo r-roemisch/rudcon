@@ -4,9 +4,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { type ApiError, asApiError } from "../api";
 import { CloseIdea } from "../components/CloseIdea";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { More } from "../components/More";
 import { NextPieceOffer, PieceQueueNav } from "../components/NextPiece";
-import { Preview } from "../components/Preview";
+import { EditablePreview, PartCounter, Preview, type PreviewEditing } from "../components/Preview";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { SaveConflict, SaveStatus } from "../components/SaveStatus";
 import { Thumbs } from "../components/Thumbs";
@@ -15,7 +14,6 @@ import {
   approvePiece,
   backToDraft,
   bringBackOtherVersion,
-  count,
   draftPiece,
   exportPiece,
   type Fields,
@@ -25,6 +23,9 @@ import {
   partOptions,
   type Piece,
   pieceBackupKey,
+  type PiecePageData,
+  piecePath,
+  type PieceQueue,
   planPiece,
   problems,
   publishPiece,
@@ -39,9 +40,17 @@ import { clearBackup, readBackup, sendOnLeave, useAutosave } from "../useAutosav
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
 
-// A Piece's own page (docs/SPEC.md, section 4.4): its parts on the left, to work on,
-// approve and hand off; its Preview on the right, in view while the page scrolls. On a
-// narrow screen a switch shows one or the other.
+// A Piece's own page (docs/SPEC.md, sections 4.4 and 4.9). The Preview is the main part,
+// as wide as its platform shows it, and what the public sees is typed into it; Fields shows
+// the same Piece as one field per part instead. The panel on the right stays in view: what
+// must be fixed, the quick redrafts and Approve, the rest behind More; once approved, the
+// Hand-off. Next Piece goes on to the next Piece waiting, on any Channel.
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+function inTextField(target: EventTarget | null): boolean {
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+}
 
 export function PiecePage({ screen }: { screen: Screen }) {
   const id = Number(useParams().pieceId);
@@ -51,66 +60,59 @@ export function PiecePage({ screen }: { screen: Screen }) {
   // A draft asked for elsewhere, such as in the Content Workshop, shows up when it is ready.
   usePoll(ready && page.state.status === "ready" && page.state.data.piece.drafting, page.reload);
 
+  // Alt+Right opens the next Piece waiting, Alt+Left the one before. On a Mac, Option with
+  // an arrow moves by word inside a text, so there it is left to the text.
+  const queue = page.state.status === "ready" ? page.state.data.queue : null;
+  useEffect(() => {
+    if (queue === null) {
+      return undefined;
+    }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      if (isMac && inTextField(event.target)) {
+        return;
+      }
+      const to = event.key === "ArrowRight" ? queue.next : event.key === "ArrowLeft" ? queue.previous : null;
+      if (to) {
+        event.preventDefault();
+        navigate(piecePath(to));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [queue, navigate]);
+
   let body;
   if (page.state.status === "failed") {
     body = <ErrorNotice error={page.state.error} onRetry={page.reload} />;
   } else if (page.state.status === "loading") {
     body = <p className="quiet">Loading…</p>;
   } else {
-    const { piece, format, channel, preview_name: name, blog_folder: blogFolder, queue, idea } = page.state.data;
+    const data = page.state.data;
+    const { piece, format } = data;
     const toChannel = () => navigate(screen.path);
     let work;
     if (piece.status === "published") {
-      work = (
-        <PieceColumns
-          main={
-            <div className="published-panel">
-              <div className="notice notice-done" role="status">
-                <p>
-                  Published {when(piece.published_at)}. It is in the{" "}
-                  <Link to={`/archive#idea-${piece.idea_id}`}>Archive</Link>, with its numbers.
-                </p>
-              </div>
-              <NextPieceOffer queue={queue} />
-              {idea.status === "open" && idea.pieces_left === 0 ? (
-                <div className="last-piece">
-                  <p>That was the last Piece of this Idea. If nothing more will come of it:</p>
-                  <CloseIdea ideaId={piece.idea_id} className="button button-quiet" onClosed={page.reload} />
-                </div>
-              ) : null}
-            </div>
-          }
-          side={<Preview format={format} fields={piece.fields} name={name} />}
-        />
-      );
+      work = <Published data={data} onChanged={page.reload} />;
     } else if (!piece.drafted) {
-      work = (
-        <PieceStart
-          piece={piece}
-          voiceGuideSet={page.state.data.voice_guide_set}
-          onChanged={page.reload}
-          onWithdrawn={toChannel}
-        />
-      );
+      work = <PieceStart data={data} onChanged={page.reload} onWithdrawn={toChannel} />;
     } else if (piece.status === "draft") {
-      work = (
-        <DraftEditor piece={piece} format={format} name={name} onChanged={page.reload} onWithdrawn={toChannel} />
-      );
+      work = <DraftWork data={data} onChanged={page.reload} onWithdrawn={toChannel} />;
     } else {
-      work = <Handoff piece={piece} format={format} name={name} blogFolder={blogFolder} onChanged={page.reload} />;
+      work = <Handoff data={data} onChanged={page.reload} />;
     }
     body = (
       <>
         <ReloadFailed error={page.state.reloadError} onRetry={page.reload} />
         <title>{`${format.name}: ${piece.idea_title} – Rudcon`}</title>
-        <header className="piece-page-head">
-          <h1 className="document-title piece-page-title">
-            <span className="channel-dot" aria-hidden="true" /> {format.name}
+        <header className="pp-head">
+          <h1 className="pp-title">
+            <span className="channel-dot" aria-hidden="true" /> {format.name} <span className="pp-title-from">from</span>{" "}
+            <Link to={`/workshop/${piece.idea_id}`}>{piece.idea_title}</Link>
           </h1>
-          <p className="piece-page-from">
-            {channel.name}, from <Link to={`/workshop/${piece.idea_id}`}>{piece.idea_title}</Link>
-          </p>
-          <PieceQueueNav queue={queue} />
+          <PieceQueueNav queue={data.queue} />
         </header>
         {/* Next Piece may open another Piece of the same Channel: its editor starts afresh. */}
         <Fragment key={piece.id}>{work}</Fragment>
@@ -128,31 +130,41 @@ export function PiecePage({ screen }: { screen: Screen }) {
   );
 }
 
-// The two columns: the work on the left, the Preview on the right. On a narrow screen a
-// switch shows one at a time.
-function PieceColumns({ main, side }: { main: ReactNode; side: ReactNode }) {
-  const [view, setView] = useState<"edit" | "preview">("edit");
+// The Piece on the left, the panel of what to do with it on the right, in view while the
+// page scrolls. On a narrow screen the panel comes under the Piece.
+function PieceLayout({ main, panel }: { main: ReactNode; panel: ReactNode }) {
   return (
-    <div className="piece-columns" data-view={view}>
-      <fieldset className="segmented piece-view-switch">
-        <legend className="visually-hidden">Show</legend>
-        {(["edit", "preview"] as const).map((value) => (
-          <label key={value}>
-            <input type="radio" name="piece-view" checked={view === value} onChange={() => setView(value)} />
-            <span>{value === "edit" ? "Edit" : "Preview"}</span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="piece-main">{main}</div>
-      <aside className="piece-side" aria-labelledby="preview-heading">
-        <h2 id="preview-heading" className="piece-side-title">
-          Preview
-        </h2>
-        {side}
+    <div className="pp-layout">
+      <section className="pp-main" aria-label="The Piece">
+        {main}
+      </section>
+      <aside className="pp-panel" aria-label="What you can do">
+        {panel}
       </aside>
     </div>
   );
 }
+
+// The Preview, as wide as the platform shows it.
+function PreviewFrame({ format, children }: { format: Format; children: ReactNode }) {
+  return (
+    <div className="pp-preview" data-format={format.key}>
+      {children}
+    </div>
+  );
+}
+
+const HINTS: Record<string, string> = {
+  x_post: "This is how X will show it. Click into the post to change it.",
+  x_thread: "This is how X will show the thread. Click into a post to change it.",
+  linkedin_post: "This is how LinkedIn will show it. Click into the post to change it.",
+  short: "The Short as YouTube shows it. Click into the hook, the title, the description or the script.",
+  livestream: "How YouTube will list the stream. Click into the title or the description; the run-of-show and the time are in the panel.",
+  blog_post: "The link card and the page. Click into the title or the summary to change them.",
+};
+
+// Parts nobody sees once it is posted: fields in the panel, not in the Preview.
+const PRIVATE: Record<string, string[]> = { livestream: ["run_of_show", "scheduled_at"] };
 
 const PUBLISHED_HINT: Record<string, string> = {
   website: "https://your-site.example/blog/…",
@@ -161,70 +173,22 @@ const PUBLISHED_HINT: Record<string, string> = {
   linkedin: "https://www.linkedin.com/posts/…",
 };
 
-// ── Shared parts ──────────────────────────────────────────────────────────────────────
-
 function when(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
 }
 
-// Who wrote it, how often it was redrafted, whether it is saved, and the planned day.
-function Facts({ children }: { children: ReactNode }) {
-  return <p className="piece-card-facts">{children}</p>;
-}
-
-function PlannedDay({ piece, onChanged }: { piece: Piece; onChanged: () => void }) {
-  const [day, setDay] = useState(piece.planned_for ?? "");
-  const [error, setError] = useState<ApiError | null>(null);
-  const change = async (value: string) => {
-    setDay(value);
-    setError(null);
-    try {
-      await planPiece(piece.id, value || null);
-      onChanged();
-    } catch (caught) {
-      setError(asApiError(caught));
-    }
-  };
-  const id = `planned-${piece.id}`;
-  return (
-    <span className="planned-day">
-      <label htmlFor={id}>Planned for</label>
-      <input id={id} type="date" value={day} onChange={(event) => void change(event.target.value)} />
-      {error ? <span className="row-error">{error.message}</span> : null}
-    </span>
-  );
-}
-
-function Counter({ part, value, id }: { part: Part; value: string; id: string }) {
-  if (part.limit === null) {
-    return null;
-  }
-  const used = count(value, part.unit);
-  const over = used > part.limit;
-  const unit = part.unit === "words" ? " words" : "";
-  return (
-    <span id={id} className={`counter${over ? " counter-over" : ""}`}>
-      {used.toLocaleString()} / {part.limit.toLocaleString()}
-      {unit}
-      {over ? <span className="visually-hidden"> — over the limit</span> : null}
-    </span>
-  );
-}
-
-// ── A draft: edited here, redrafted, approved ────────────────────────────────────────
-
+// ── Not drafted yet ──────────────────────────────────────────────────────────────────
 
 function PieceStart({
-  piece,
-  voiceGuideSet,
+  data,
   onChanged,
   onWithdrawn,
 }: {
-  piece: Piece;
-  voiceGuideSet: boolean;
+  data: PiecePageData;
   onChanged: () => void;
   onWithdrawn: () => void;
 }) {
+  const { piece, format } = data;
   const [starting, setStarting] = useState<"draft" | "write" | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -243,47 +207,46 @@ function PieceStart({
 
   const busy = starting !== null || piece.drafting;
   return (
-    <PieceColumns
+    <PieceLayout
       main={
-        <div className="piece-card" aria-busy={busy}>
-          <Facts>
-            <span>{piece.drafting || starting === "draft" ? "A Model is drafting it…" : "Not drafted yet"}</span>
-          </Facts>
-          {voiceGuideSet ? null : (
-            <p className="quiet-note">
+        <PreviewFrame format={format}>
+          <p className="pv-empty pp-empty">The Preview shows here once the Piece is drafted or written.</p>
+        </PreviewFrame>
+      }
+      panel={
+        <div className="pp-panel-stack" aria-busy={busy}>
+          <p className="pp-state">{piece.drafting || starting === "draft" ? "A Model is drafting it…" : "Not drafted yet"}</p>
+          {data.voice_guide_set ? null : (
+            <p className="hint">
               No Voice guide yet, so a draft is written plainly. <Link to="/settings#voice-guide">Write one</Link>
             </p>
           )}
-          <div className="form-actions">
-            <button type="button" className="button" disabled={busy} onClick={() => void start("draft")}>
-              Draft it
-            </button>
-            <button type="button" className="button button-quiet" disabled={busy} onClick={() => void start("write")}>
-              Write it myself
-            </button>
-            <Withdraw piece={piece} disabled={busy} onWithdrawn={onWithdrawn} />
-          </div>
+          <button type="button" className="button pp-wide pp-primary" disabled={busy} onClick={() => void start("draft")}>
+            Draft it
+          </button>
+          <button type="button" className="button button-quiet pp-wide" disabled={busy} onClick={() => void start("write")}>
+            Write it myself
+          </button>
+          <Withdraw piece={piece} disabled={busy} onWithdrawn={onWithdrawn} />
           {error ? <ErrorNotice error={error} /> : null}
         </div>
       }
-      side={<p className="pv-empty">The Preview shows here once the Piece is drafted or written.</p>}
     />
   );
 }
 
-function DraftEditor({
-  piece,
-  format,
-  name,
+// ── A draft: typed into, redrafted, approved ─────────────────────────────────────────
+
+function DraftWork({
+  data,
   onChanged,
   onWithdrawn,
 }: {
-  piece: Piece;
-  format: Format;
-  name: string;
+  data: PiecePageData;
   onChanged: () => void;
   onWithdrawn: () => void;
 }) {
+  const { piece, format, preview_name: name } = data;
   const backupKey = pieceBackupKey(piece.id);
   const editor = useAutosave({
     backupKey,
@@ -297,6 +260,7 @@ function DraftEditor({
     const found = readBackup<Fields>(backupKey);
     return found && JSON.stringify(found.value) !== JSON.stringify(piece.fields) ? found : null;
   });
+  const [view, setView] = useState<"preview" | "fields">("preview");
   const [busy, setBusy] = useState<"redrafting" | "updating" | "rewriting" | "approving" | "bringing back" | null>(
     null,
   );
@@ -427,23 +391,92 @@ function DraftEditor({
   }, [piece.revision, piece.drafting]);
 
   const locked = busy !== null || elsewhere;
-  const main = (
-    <div className="piece-card" aria-busy={busy === "redrafting" || elsewhere}>
-      <Facts>
-        {piece.drafted_by ? (
-          <>
-            <span>Drafted by {piece.drafted_by_name}</span>
-            <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
-          </>
-        ) : (
-          <span>Written by you</span>
-        )}
-        {piece.redraft_notes.length > 0 ? (
-          <span>{piece.redraft_notes.length === 1 ? "Redrafted once" : `Redrafted ${piece.redraft_notes.length} times`}</span>
+  const canApprove = !locked && found.length === 0;
+
+  // Ctrl+Enter approves, when nothing must be fixed. In the redraft note it is left alone.
+  const approveNow = useRef(() => {});
+  approveNow.current = () => {
+    if (canApprove) {
+      void approve();
+    }
+  };
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        if (event.target instanceof Element && event.target.closest(".redraft-form")) {
+          return;
+        }
+        event.preventDefault();
+        approveNow.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Rewrite this part, in the Preview: under each part a Model writes, beside its counter.
+  const tools = (part: Part, post: number | null) => {
+    if (!part.by_model || part.kind === "datetime") {
+      return null;
+    }
+    const value = editor.value[part.key];
+    const current = post === null ? (typeof value === "string" ? value : "") : Array.isArray(value) ? (value[post] ?? "") : "";
+    const asked = rewrite !== null && rewrite.part === part.key && rewrite.post === post;
+    return (
+      <>
+        <button
+          type="button"
+          className="link-button"
+          disabled={locked || !current.trim()}
+          onClick={() => void askRewrite(part.key, post)}
+        >
+          {post === null ? "Rewrite this part" : "Rewrite this post"}
+        </button>
+        {asked && rewrite.options === null ? (
+          <span className="hint pv-rewriting" role="status">
+            Writing three versions…
+          </span>
         ) : null}
-        <SaveStatus state={editor.state} />
-        <PlannedDay piece={piece} onChanged={onChanged} />
-      </Facts>
+        {asked && rewrite.options !== null ? (
+          <RewriteChoices part={part} options={rewrite.options} onPick={pick} onKeep={() => setRewrite(null)} />
+        ) : null}
+      </>
+    );
+  };
+  const editing: PreviewEditing = { idBase: `pv-${piece.id}`, readOnly: locked, set: setPart, tools, onKeyDown };
+
+  const editorFor = (part: Part) => (
+    <PartEditor
+      key={part.key}
+      pieceId={piece.id}
+      part={part}
+      format={format}
+      value={editor.value[part.key]}
+      readOnly={locked}
+      onChange={(value) => setPart(part.key, value)}
+      rewrite={rewrite?.part === part.key ? rewrite : null}
+      onRewrite={(post) => void askRewrite(part.key, post)}
+      onPick={pick}
+      onKeep={() => setRewrite(null)}
+    />
+  );
+  const hidden = PRIVATE[format.key] ?? [];
+  const hiddenParts = format.parts.filter((part) => hidden.includes(part.key));
+
+  const main = (
+    <div className="pp-work" aria-busy={busy === "redrafting" || elsewhere}>
+      <div className="pp-toolbar">
+        <fieldset className="segmented pp-view-switch">
+          <legend className="visually-hidden">Show the Piece as</legend>
+          {(["preview", "fields"] as const).map((value) => (
+            <label key={value}>
+              <input type="radio" name={`piece-view-${piece.id}`} checked={view === value} onChange={() => setView(value)} />
+              <span>{value === "preview" ? "Preview" : "Fields"}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="pp-hint">{view === "preview" ? HINTS[format.key] : "Every part as a field, with its counter."}</p>
+      </div>
 
       {elsewhere ? (
         <p className="piece-older-note" role="status">
@@ -508,181 +541,421 @@ function DraftEditor({
         />
       ) : null}
 
-      <div className="piece-parts" onKeyDown={onKeyDown}>
-        {format.parts.map((part) => (
-          <PartEditor
-            key={part.key}
-            pieceId={piece.id}
-            part={part}
-            format={format}
-            value={editor.value[part.key]}
-            readOnly={locked}
-            onChange={(value) => setPart(part.key, value)}
-            rewrite={rewrite?.part === part.key ? rewrite : null}
-            onRewrite={(post) => void askRewrite(part.key, post)}
-            onPick={pick}
-            onKeep={() => setRewrite(null)}
-          />
-        ))}
-      </div>
+      {view === "preview" ? (
+        <PreviewFrame format={format}>
+          <EditablePreview format={format} fields={editor.value} name={name} edit={editing} />
+        </PreviewFrame>
+      ) : (
+        <div className="piece-card pp-fields">
+          <div className="piece-parts" onKeyDown={onKeyDown}>
+            {format.parts.map(editorFor)}
+          </div>
+        </div>
+      )}
 
-      {format.quick.length > 0 ? (
-        <div className="quick-redrafts" role="group" aria-labelledby={`quick-${piece.id}`}>
-          <span id={`quick-${piece.id}`} className="part-name">
-            Quick redraft
-          </span>
-          {format.quick.map((quick) => (
-            <button
-              key={quick.label}
-              type="button"
-              className="button button-small button-quiet"
-              title={quick.note}
-              disabled={locked}
-              onClick={() => void redraftWith(quick.note, { quick: quick.label })}
-            >
-              {quickRunning === quick.label ? "Redrafting…" : quick.label}
-            </button>
-          ))}
+      <p className="pp-status">
+        <span>{piece.drafted_by ? `Drafted by ${piece.drafted_by_name}` : "Written by you"}</span>
+        {piece.redraft_notes.length > 0 ? (
+          <span>{piece.redraft_notes.length === 1 ? "Redrafted once" : `Redrafted ${piece.redraft_notes.length} times`}</span>
+        ) : null}
+        <SaveStatus state={editor.state} />
+      </p>
+    </div>
+  );
+
+  const panel = (
+    <div className="pp-panel-stack">
+      {found.length > 0 ? (
+        <div className="piece-problems pp-fix" role="status">
+          <p>Before it can be approved:</p>
+          <ul>
+            {found.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
-      {noteOpen ? (
-        <form className="redraft-form" onSubmit={redraft}>
-          <label htmlFor={`note-${piece.id}`}>What should the redraft change?</label>
-          <textarea
-            id={`note-${piece.id}`}
-            rows={2}
-            maxLength={4000}
-            value={note}
-            disabled={locked}
-            placeholder="For example: open with the surprising part. Leave the note empty for a fresh attempt."
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <div className="form-actions">
-            <button type="submit" className="button" disabled={locked}>
-              {busy === "redrafting" && quickRunning === null ? "Redrafting…" : "Redraft"}
-            </button>
-            <button type="button" className="button button-quiet" disabled={locked} onClick={() => setNoteOpen(false)}>
-              Cancel
-            </button>
+      {format.quick.length > 0 ? (
+        <div className="pp-quick" role="group" aria-labelledby={`quick-${piece.id}`}>
+          <h2 id={`quick-${piece.id}`} className="pp-label">
+            Quick redraft
+          </h2>
+          <div className="pp-chips">
+            {format.quick.map((quick) => (
+              <button
+                key={quick.label}
+                type="button"
+                className="pp-chip"
+                title={quick.note}
+                disabled={locked}
+                onClick={() => void redraftWith(quick.note, { quick: quick.label })}
+              >
+                {quickRunning === quick.label ? "Redrafting…" : quick.label}
+              </button>
+            ))}
           </div>
-          <p className="hint">Your version is kept, and you can bring it back.</p>
-        </form>
+        </div>
       ) : null}
 
-      <div className="piece-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={locked || found.length > 0}
-          onClick={() => void approve()}
-        >
-          Approve
+      <div className="pp-approve">
+        <button type="button" className="button pp-wide pp-primary" disabled={!canApprove} onClick={() => void approve()}>
+          {busy === "approving" ? "Approving…" : "Approve"}
         </button>
-        {noteOpen ? null : (
-          <button type="button" className="button button-quiet" disabled={locked} onClick={() => setNoteOpen(true)}>
-            Redraft with a note
-          </button>
-        )}
-        {piece.other_version ? (
-          <button type="button" className="button button-quiet" disabled={locked} onClick={() => void bringBack()}>
-            {piece.other_version === "before_redraft"
-              ? "Bring back your version from before the redraft"
-              : "Bring back the redraft"}
-          </button>
-        ) : null}
-        <span className="piece-actions-end">
-          <Withdraw piece={piece} disabled={locked} onWithdrawn={onWithdrawn} />
-        </span>
+        <span className="hint">or Ctrl+Enter</span>
       </div>
+
+      {view === "preview" && hiddenParts.length > 0 ? (
+        <details
+          className="pp-fold pp-private"
+          open={found.some((problem) => hiddenParts.some((part) => problem.startsWith(part.name))) || undefined}
+        >
+          <summary>Not shown to viewers: {hiddenParts.map((part) => part.name.toLowerCase()).join(", ")}</summary>
+          <div className="pp-fold-body">{hiddenParts.map(editorFor)}</div>
+        </details>
+      ) : null}
+      {view === "preview" && format.key === "blog_post" ? (
+        <FileHeader fields={editor.value} plannedFor={piece.planned_for} subject={data.idea.subject} />
+      ) : null}
+
+      <details className="pp-fold pp-more">
+        <summary>More</summary>
+        <div className="pp-fold-body">
+          {noteOpen ? (
+            <form className="redraft-form" onSubmit={redraft}>
+              <label htmlFor={`note-${piece.id}`}>What should the redraft change?</label>
+              <textarea
+                id={`note-${piece.id}`}
+                rows={2}
+                maxLength={4000}
+                value={note}
+                disabled={locked}
+                placeholder="For example: open with the surprising part. Leave the note empty for a fresh attempt."
+                onChange={(event) => setNote(event.target.value)}
+              />
+              <div className="form-actions">
+                <button type="submit" className="button" disabled={locked}>
+                  {busy === "redrafting" && quickRunning === null ? "Redrafting…" : "Redraft"}
+                </button>
+                <button type="button" className="button button-quiet" disabled={locked} onClick={() => setNoteOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+              <p className="hint">Your version is kept, and you can bring it back.</p>
+            </form>
+          ) : (
+            <button type="button" className="button button-quiet pp-wide" disabled={locked} onClick={() => setNoteOpen(true)}>
+              Redraft with a note
+            </button>
+          )}
+          {piece.other_version ? (
+            <button type="button" className="button button-quiet pp-wide" disabled={locked} onClick={() => void bringBack()}>
+              {piece.other_version === "before_redraft"
+                ? "Bring back your version from before the redraft"
+                : "Bring back the redraft"}
+            </button>
+          ) : null}
+          <PlannedDay piece={piece} onChanged={onChanged} />
+          <AiWritten piece={piece} onChanged={onChanged} />
+          <ModelWasTold data={data} />
+          {piece.drafted_by ? (
+            <div className="pp-thumbs">
+              <span>Was this draft good?</span>
+              <Thumbs target="piece" targetId={piece.id} initial={piece.thumb} />
+            </div>
+          ) : null}
+          <div className="pp-withdraw">
+            <Withdraw piece={piece} disabled={locked} onWithdrawn={onWithdrawn} />
+          </div>
+        </div>
+      </details>
       {error ? <ErrorNotice error={error} /> : null}
     </div>
   );
 
+  return <PieceLayout main={main} panel={panel} />;
+}
+
+// A Blog post's file header: what Write the Markdown file puts above the text, for the
+// website to read. Nobody sees it, so it is here and not in the Preview.
+function FileHeader({ fields, plannedFor, subject }: { fields: Fields; plannedFor: string | null; subject: string }) {
+  const text = (key: string) => (typeof fields[key] === "string" ? (fields[key] as string) : "");
+  const today = new Date();
+  const day =
+    plannedFor ??
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const header = [
+    "---",
+    `title: ${JSON.stringify(text("title"))}`,
+    `description: ${JSON.stringify(text("summary"))}`,
+    `pubDate: ${day}`,
+    `tags: [${subject ? JSON.stringify(subject) : ""}]`,
+    "---",
+  ].join("\n");
   return (
-    <PieceColumns
-      main={main}
-      side={
-        <>
-          <Preview format={format} fields={editor.value} name={name} />
-          <div className="piece-status">
-            <AiWritten piece={piece} onChanged={onChanged} />
-            {found.length > 0 ? (
-              <div className="piece-problems">
-                <p>Before it can be approved:</p>
-                <ul>
-                  {found.map((problem) => (
-                    <li key={problem}>{problem}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        </>
-      }
-    />
+    <details className="pp-fold pp-private">
+      <summary>Not shown to readers: the file header</summary>
+      <div className="pp-fold-body">
+        <pre className="pp-header">{header}</pre>
+        <p className="hint">
+          Made from the title, the summary, the planned day (or the day the file is written) and the Subject.
+        </p>
+      </div>
+    </details>
   );
 }
 
-// Whether the draft reads as AI-written (docs/SPEC.md, section 6.3): read by the Judge
-// after every draft, and again on request after the Author's edits.
-function AiWritten({ piece, onChanged }: { piece: Piece; onChanged: () => void }) {
-  const [busy, setBusy] = useState<"judge" | "opinion" | null>(null);
+// What the Model was told when it drafted, each with where to change it.
+function ModelWasTold({ data }: { data: PiecePageData }) {
+  const { told, format, channel } = data;
+  return (
+    <details className="pp-told">
+      <summary>What the Model was told</summary>
+      <div className="pp-told-body">
+        <section>
+          <h3 className="pp-told-title">The Adaptation rules for the {format.name}</h3>
+          <p className="pp-told-text">{told.rules}</p>
+          <Link to={`/channels/${channel.key}`}>Change them on the {channel.name} page</Link>
+        </section>
+        <section>
+          <h3 className="pp-told-title">Your Voice guide</h3>
+          {told.voice_guide.trim() ? (
+            <p className="pp-told-text">{told.voice_guide}</p>
+          ) : (
+            <p className="hint">None yet, so drafts are written plainly.</p>
+          )}
+          <Link to="/settings#voice-guide">Change it in Settings</Link>
+        </section>
+        <section>
+          <h3 className="pp-told-title">Lessons switched on for {channel.name}</h3>
+          {told.lessons.length > 0 ? (
+            <ul className="pp-told-list">
+              {told.lessons.map((lesson) => (
+                <li key={lesson}>{lesson}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint">None switched on.</p>
+          )}
+          <Link to="/settings#lessons">Change them in Settings</Link>
+        </section>
+        <p className="hint">With the Core text and earlier Pieces you approved, as they are now.</p>
+      </div>
+    </details>
+  );
+}
+
+// ── Approved: Hand-off ───────────────────────────────────────────────────────────────
+
+function Handoff({ data, onChanged }: { data: PiecePageData; onChanged: () => void }) {
+  const { piece, format, preview_name: name, blog_folder: blogFolder } = data;
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState<"writing" | "publishing" | "back" | null>(null);
+  const [written, setWritten] = useState<string | null>(piece.exported_to);
   const [error, setError] = useState<ApiError | null>(null);
-  const reading = piece.ai_written;
-  const run = async (kind: "judge" | "opinion", work: () => Promise<unknown>) => {
+  const isBlog = piece.format === "blog_post";
+
+  const run = async (kind: "writing" | "publishing" | "back", work: () => Promise<void>) => {
     setBusy(kind);
     setError(null);
     try {
       await work();
-      onChanged();
     } catch (caught) {
       setError(asApiError(caught));
     } finally {
       setBusy(null);
     }
   };
-  const readAgain = (
-    <button type="button" className="link-button" disabled={busy !== null} onClick={() => void run("judge", () => judgePiece(piece.id))}>
-      {busy === "judge" ? "Reading…" : reading ? "Read it again" : "Read it now"}
-    </button>
+
+  const publish = (event: FormEvent) => {
+    event.preventDefault();
+    void run("publishing", async () => {
+      await publishPiece(piece.id, url);
+      onChanged();
+    });
+  };
+
+  // Each part to copy, a thread's posts one by one; a time is shown, not copied.
+  const copies: { label: string; text: string; copy: boolean }[] = [];
+  for (const part of format.parts) {
+    const value = piece.fields[part.key];
+    if (part.kind === "posts") {
+      (Array.isArray(value) ? value : [])
+        .filter((post) => post.trim())
+        .forEach((post, index) => copies.push({ label: `Post ${index + 1}`, text: post, copy: true }));
+    } else if (typeof value === "string" && value.trim()) {
+      const isTime = part.kind === "datetime";
+      copies.push({ label: part.name, text: isTime ? formatWhen(value) : value.trim(), copy: !isTime });
+    }
+  }
+  const single = copies.length === 1 && copies[0]!.copy;
+
+  const main = (
+    <div className="pp-work">
+      <p className="pp-hint">This is how it will look once posted.</p>
+      <PreviewFrame format={format}>
+        <div className="pp-preview-shown">
+          <Preview format={format} fields={piece.fields} name={name} />
+        </div>
+      </PreviewFrame>
+      <p className="pp-status">
+        <span>Approved {when(piece.approved_at)}</span>
+      </p>
+    </div>
   );
-  return (
-    <div className="ai-written">
-      {reading && !reading.refused ? (
-        <p>
-          Reads as AI-written: <strong>{reading.percent}%</strong>{" "}
-          <span className={reading.sure ? "verdict-sure" : "verdict-unsure"}>{reading.sure ? "sure" : "unsure"}</span>
-          {reading.outdated ? <span className="hint"> Read before your edits.</span> : null} {readAgain}
+
+  const panel = (
+    <div className="pp-panel-stack">
+      <p className="pp-done" role="status">
+        Approved. {isBlog ? "Write the file, publish the site" : "Post it yourself"}, then say where it is.
+      </p>
+      {isBlog ? (
+        <div className="pp-file">
+          {blogFolder ? null : (
+            <p className="hint">
+              Choose the Blog post folder in <Link to="/settings#blog-folder">Settings</Link> first.
+            </p>
+          )}
           <button
             type="button"
-            className="link-button"
+            className="button pp-wide pp-primary"
             disabled={busy !== null}
-            onClick={() => void run("opinion", () => askSecondOpinion(reading.verdict_id, "ai_written"))}
+            onClick={() =>
+              void run("writing", async () => {
+                const result = await exportPiece(piece.id);
+                setWritten(result.path);
+              })
+            }
           >
-            {busy === "opinion" ? "Asking…" : "Second opinion"}
+            {written ? "Write the Markdown file again" : "Write the Markdown file"}
           </button>
-        </p>
+          {written ? (
+            <p className="save-state save-saved" role="status">
+              Written to <code>{written}</code>
+            </p>
+          ) : null}
+        </div>
+      ) : single ? (
+        <CopyButton
+          text={copies[0]!.text}
+          label={`Copy the ${format.parts[0]!.name.toLowerCase()}`}
+          className="button pp-wide pp-primary"
+          idle={`Copy the ${format.parts[0]!.name.toLowerCase()}`}
+        />
       ) : (
-        <p>
-          Not read yet for whether it sounds AI-written. {readAgain}
-        </p>
+        <ul className="pp-copies">
+          {copies.map((item) => (
+            <li key={item.label}>
+              <span className="pp-copy-name">{item.label}</span>
+              {item.copy ? (
+                <CopyButton text={item.text} label={`Copy ${item.label.startsWith("Post") ? item.label.toLowerCase() : `the ${item.label.toLowerCase()}`}`} />
+              ) : (
+                <span className="hint">{item.text}</span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-      {reading?.second_opinion ? (
-        <p className="verdict-opinion">
-          <span className="verdict-opinion-value">
-            Second opinion: {opinionValue(reading.second_opinion, true)}
-          </span>{" "}
-          {reading.second_opinion.reason}
-        </p>
-      ) : null}
-      <More>
-        <p className="hint">{AI_WRITTEN_LIMITS}</p>
-      </More>
+
+      <form className="publish-form pp-publish" onSubmit={publish}>
+        <label htmlFor={`url-${piece.id}`}>Where it is published</label>
+        <input
+          id={`url-${piece.id}`}
+          type="url"
+          inputMode="url"
+          value={url}
+          spellCheck={false}
+          placeholder={PUBLISHED_HINT[piece.channel]}
+          onChange={(event) => setUrl(event.target.value)}
+          required
+        />
+        <button type="submit" className="button button-quiet pp-wide" disabled={busy !== null || !url.trim()}>
+          Mark published
+        </button>
+        <p className="hint">Once it is live. The Piece then moves to the Archive.</p>
+      </form>
+
+      <button
+        type="button"
+        className="pp-quiet-button"
+        disabled={busy !== null}
+        onClick={() =>
+          void run("back", async () => {
+            await backToDraft(piece.id);
+            onChanged();
+          })
+        }
+      >
+        Back to draft
+      </button>
+      <PlannedDay piece={piece} onChanged={onChanged} />
+      <NextPieceLink queue={data.queue} />
       {error ? <ErrorNotice error={error} /> : null}
     </div>
   );
+
+  return <PieceLayout main={main} panel={panel} />;
 }
+
+// Next Piece, in the Hand-off panel: one click on, without posting this one first.
+function NextPieceLink({ queue }: { queue: PieceQueue }) {
+  if (queue.next === null) {
+    return null;
+  }
+  return (
+    <Link className="pp-next-link" to={piecePath(queue.next)}>
+      Next Piece: {queue.next.format_name}
+    </Link>
+  );
+}
+
+// ── Published ────────────────────────────────────────────────────────────────────────
+
+function Published({ data, onChanged }: { data: PiecePageData; onChanged: () => void }) {
+  const { piece, format, preview_name: name, queue, idea } = data;
+  return (
+    <PieceLayout
+      main={
+        <div className="pp-work">
+          <PreviewFrame format={format}>
+            <div className="pp-preview-shown">
+              <Preview format={format} fields={piece.fields} name={name} />
+            </div>
+          </PreviewFrame>
+          {piece.url ? (
+            <p className="pp-status">
+              <span>
+                At{" "}
+                <a href={piece.url} target="_blank" rel="noopener noreferrer">
+                  {piece.url}
+                </a>
+              </span>
+            </p>
+          ) : null}
+        </div>
+      }
+      panel={
+        <div className="pp-panel-stack">
+          <div className="notice notice-done pp-notice" role="status">
+            <p>
+              Published {when(piece.published_at)}. It is in the{" "}
+              <Link to={`/archive#idea-${piece.idea_id}`}>Archive</Link>, with its numbers.
+            </p>
+          </div>
+          <NextPieceOffer queue={queue} />
+          {idea.status === "open" && idea.pieces_left === 0 ? (
+            <div className="last-piece">
+              <p>That was the last Piece of this Idea. If nothing more will come of it:</p>
+              <CloseIdea ideaId={piece.idea_id} className="button button-quiet" onClosed={onChanged} />
+            </div>
+          ) : null}
+        </div>
+      }
+    />
+  );
+}
+
+// ── Shared parts ─────────────────────────────────────────────────────────────────────
 
 function PartEditor({
   pieceId,
@@ -753,7 +1026,7 @@ function PartEditor({
               <li key={index} className="post">
                 <div className="part-label">
                   <label htmlFor={postId}>Post {index + 1}</label>
-                  <Counter part={part} value={post} id={`${postId}-count`} />
+                  <PartCounter part={part} value={post} id={`${postId}-count`} />
                 </div>
                 <textarea
                   id={postId}
@@ -833,7 +1106,7 @@ function PartEditor({
         <label htmlFor={id} className="part-name">
           {part.name}
         </label>
-        <Counter part={part} value={text} id={`${id}-count`} />
+        <PartCounter part={part} value={text} id={`${id}-count`} />
       </div>
       {part.kind === "line" ? (
         <input
@@ -867,6 +1140,7 @@ function PartEditor({
   );
 }
 
+
 // Three new versions of one part: one replaces the Author's when chosen, or none does.
 function RewriteChoices({
   part,
@@ -887,7 +1161,7 @@ function RewriteChoices({
           <li key={index} className="rewrite-option">
             <p>{option}</p>
             <div className="rewrite-option-foot">
-              <Counter part={part} value={option} id={`option-${part.key}-${index}`} />
+              <PartCounter part={part} value={option} id={`option-${part.key}-${index}`} />
               <button type="button" className="button button-small" onClick={() => onPick(option)}>
                 Use this
               </button>
@@ -901,6 +1175,7 @@ function RewriteChoices({
     </div>
   );
 }
+
 
 function Withdraw({ piece, disabled, onWithdrawn }: { piece: Piece; disabled: boolean; onWithdrawn: () => void }) {
   const [asking, setAsking] = useState(false);
@@ -939,9 +1214,18 @@ function Withdraw({ piece, disabled, onWithdrawn }: { piece: Piece; disabled: bo
   );
 }
 
-// ── Waiting for Hand-off: copy, post, record ─────────────────────────────────────────
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+function CopyButton({
+  text,
+  label,
+  idle = "Copy",
+  className = "button button-small button-quiet copy-button",
+}: {
+  text: string;
+  label: string;
+  idle?: string;
+  className?: string;
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
     if (state === "idle") {
@@ -959,11 +1243,12 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     }
   };
   return (
-    <button type="button" className="button button-small button-quiet copy-button" onClick={() => void copy()} aria-label={label}>
-      {state === "copied" ? "Copied" : state === "failed" ? "Select and copy by hand" : "Copy"}
+    <button type="button" className={className} onClick={() => void copy()} aria-label={label}>
+      {state === "copied" ? "Copied" : state === "failed" ? "Select and copy by hand" : idle}
     </button>
   );
 }
+
 
 function formatWhen(value: string): string {
   const moment = new Date(value);
@@ -972,180 +1257,85 @@ function formatWhen(value: string): string {
     : moment.toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" });
 }
 
-function Handoff({
-  piece,
-  format,
-  name,
-  blogFolder,
-  onChanged,
-}: {
-  piece: Piece;
-  format: Format;
-  name: string;
-  blogFolder: string;
-  onChanged: () => void;
-}) {
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState<"writing" | "publishing" | "back" | null>(null);
-  const [written, setWritten] = useState<string | null>(piece.exported_to);
-  const [error, setError] = useState<ApiError | null>(null);
-  const isBlog = piece.format === "blog_post";
 
-  const run = async (kind: "writing" | "publishing" | "back", work: () => Promise<void>) => {
+// Whether the draft reads as AI-written (docs/SPEC.md, section 6.3): read by the Judge
+// after every draft, and again on request after the Author's edits.
+function AiWritten({ piece, onChanged }: { piece: Piece; onChanged: () => void }) {
+  const [busy, setBusy] = useState<"judge" | "opinion" | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const reading = piece.ai_written;
+  const run = async (kind: "judge" | "opinion", work: () => Promise<unknown>) => {
     setBusy(kind);
     setError(null);
     try {
       await work();
+      onChanged();
     } catch (caught) {
       setError(asApiError(caught));
     } finally {
       setBusy(null);
     }
   };
-
-  const publish = (event: FormEvent) => {
-    event.preventDefault();
-    void run("publishing", async () => {
-      await publishPiece(piece.id, url);
-      onChanged();
-    });
-  };
-
-  const main = (
-    <div className="piece-card piece-card-waiting">
-      <Facts>
-        <span>Approved {when(piece.approved_at)}</span>
-        <PlannedDay piece={piece} onChanged={onChanged} />
-      </Facts>
-      <p className="hint">
-        {isBlog
-          ? "Write the Markdown file into your website's folder, publish the site, then record the address."
-          : `Copy each part, post it on ${piece.channel_name}, then record the address.`}
-      </p>
-
-      <div className="piece-parts">
-        {format.parts.map((part) => {
-          const value = piece.fields[part.key];
-          if (part.kind === "posts") {
-            const posts = (Array.isArray(value) ? value : []).filter((p) => p.trim());
-            return (
-              <div key={part.key} className="part">
-                <span className="part-name">{part.name}</span>
-                <ol className="posts">
-                  {posts.map((post, index) => (
-                    <li key={index} className="post">
-                      <div className="part-label">
-                        <span>Post {index + 1}</span>
-                        <CopyButton text={post} label={`Copy post ${index + 1}`} />
-                      </div>
-                      <div className="writing-block">{post}</div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            );
-          }
-          const text = typeof value === "string" ? value.trim() : "";
-          if (!text) {
-            return null;
-          }
-          if (part.kind === "datetime") {
-            return (
-              <div key={part.key} className="part">
-                <span className="part-name">{part.name}</span>
-                <p className="part-when-text">{formatWhen(text)}</p>
-              </div>
-            );
-          }
-          const long = !part.by_model;
-          return (
-            <div key={part.key} className="part">
-              <div className="part-label">
-                <span className="part-name">{part.name}</span>
-                {isBlog ? null : <CopyButton text={text} label={`Copy the ${part.name.toLowerCase()}`} />}
-              </div>
-              {long ? (
-                <details className="part-fixed">
-                  <summary className="hint">
-                    Your Core text, {text.split(/\s+/).filter(Boolean).length.toLocaleString()} words
-                  </summary>
-                  <div className="writing-block">{text}</div>
-                </details>
-              ) : (
-                <div className="writing-block">{text}</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {isBlog ? (
-        <div className="handoff-file">
-          {blogFolder ? null : (
-            <p className="hint">
-              Choose the Blog post folder in <Link to="/settings#blog-folder">Settings</Link> first.
-            </p>
-          )}
+  const readAgain = (
+    <button type="button" className="link-button" disabled={busy !== null} onClick={() => void run("judge", () => judgePiece(piece.id))}>
+      {busy === "judge" ? "Reading…" : reading ? "Read it again" : "Read it now"}
+    </button>
+  );
+  return (
+    <div className="ai-written">
+      {reading && !reading.refused ? (
+        <p>
+          Reads as AI-written: <strong>{reading.percent}%</strong>{" "}
+          <span className={reading.sure ? "verdict-sure" : "verdict-unsure"}>{reading.sure ? "sure" : "unsure"}</span>
+          {reading.outdated ? <span className="hint"> Read before your edits.</span> : null} {readAgain}
           <button
             type="button"
-            className="button"
+            className="link-button"
             disabled={busy !== null}
-            onClick={() =>
-              void run("writing", async () => {
-                const result = await exportPiece(piece.id);
-                setWritten(result.path);
-              })
-            }
+            onClick={() => void run("opinion", () => askSecondOpinion(reading.verdict_id, "ai_written"))}
           >
-            {written ? "Write the Markdown file again" : "Write the Markdown file"}
+            {busy === "opinion" ? "Asking…" : "Second opinion"}
           </button>
-          {written ? (
-            <p className="save-state save-saved" role="status">
-              Written to <code>{written}</code>
-            </p>
-          ) : null}
-        </div>
+        </p>
+      ) : (
+        <p>
+          Not read yet for whether it sounds AI-written. {readAgain}
+        </p>
+      )}
+      {reading?.second_opinion ? (
+        <p className="verdict-opinion">
+          <span className="verdict-opinion-value">
+            Second opinion: {opinionValue(reading.second_opinion, true)}
+          </span>{" "}
+          {reading.second_opinion.reason}
+        </p>
       ) : null}
-
-      <form className="publish-form" onSubmit={publish}>
-        <label htmlFor={`url-${piece.id}`}>Where it is published</label>
-        <div className="publish-row">
-          <input
-            id={`url-${piece.id}`}
-            type="url"
-            inputMode="url"
-            value={url}
-            spellCheck={false}
-            placeholder={PUBLISHED_HINT[piece.channel]}
-            onChange={(event) => setUrl(event.target.value)}
-            required
-          />
-          <button type="submit" className="button" disabled={busy !== null || !url.trim()}>
-            Mark published
-          </button>
-        </div>
-        <p className="hint">Once it is live. The Piece then moves to the Archive.</p>
-      </form>
-
-      <div className="piece-actions">
-        <button
-          type="button"
-          className="button button-quiet"
-          disabled={busy !== null}
-          onClick={() =>
-            void run("back", async () => {
-              await backToDraft(piece.id);
-              onChanged();
-            })
-          }
-        >
-          Back to draft
-        </button>
-      </div>
+      <p className="hint">{AI_WRITTEN_LIMITS}</p>
       {error ? <ErrorNotice error={error} /> : null}
     </div>
   );
-
-  return <PieceColumns main={main} side={<Preview format={format} fields={piece.fields} name={name} />} />;
 }
 
+
+function PlannedDay({ piece, onChanged }: { piece: Piece; onChanged: () => void }) {
+  const [day, setDay] = useState(piece.planned_for ?? "");
+  const [error, setError] = useState<ApiError | null>(null);
+  const change = async (value: string) => {
+    setDay(value);
+    setError(null);
+    try {
+      await planPiece(piece.id, value || null);
+      onChanged();
+    } catch (caught) {
+      setError(asApiError(caught));
+    }
+  };
+  const id = `planned-${piece.id}`;
+  return (
+    <span className="planned-day">
+      <label htmlFor={id}>Planned for</label>
+      <input id={id} type="date" value={day} onChange={(event) => void change(event.target.value)} />
+      {error ? <span className="row-error">{error.message}</span> : null}
+    </span>
+  );
+}
