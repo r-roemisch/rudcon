@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
 import { DecideNow } from "../components/DecideNow";
@@ -294,7 +294,12 @@ function IdeaList({
   subjects: Subject[];
   onChanged: () => void;
 }) {
-  const [openId, setOpenId] = useState<number | null>(null);
+  // An address ending in #idea-12, as the start page's Continue gives, opens that Idea.
+  const { hash } = useLocation();
+  const [openId, setOpenId] = useState<number | null>(() => {
+    const asked = /^#idea-(\d+)$/.exec(hash);
+    return asked ? Number(asked[1]) : null;
+  });
   if (ideas.length === 0) {
     if (filtered) return <p className="empty">No Ideas here for this Subject.</p>;
     return status === "open" ? <EmptyOpen /> : <p className="empty">{EMPTY[status]}</p>;

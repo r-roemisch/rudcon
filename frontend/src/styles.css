@@ -2846,56 +2846,6 @@ code {
   font-weight: 600;
 }
 
-.waiting {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem;
-  max-width: 64rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.waiting li {
-  display: grid;
-  align-content: start;
-  gap: 0.15rem;
-  padding: 0.8rem 0.95rem 0.85rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.6rem;
-}
-
-.waiting li[data-empty] {
-  color: var(--muted);
-  border-style: dashed;
-}
-
-.waiting-number {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.waiting-label {
-  font-weight: 600;
-}
-
-.waiting-where,
-.waiting-split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.75rem;
-  margin-top: 0.25rem;
-  font-size: 0.9375rem;
-}
-
-.waiting-split a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
 .best {
   display: grid;
   gap: 0;

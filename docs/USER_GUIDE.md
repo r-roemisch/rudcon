@@ -131,10 +131,11 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 ### 7. Reading the start page
 
-1. Open **Start page**. Each Channel's tile shows its audience and its reach over 28 days, with how they changed.
-2. **Waiting for you** counts what needs you: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each links to where it waits.
-3. **Best Pieces** lists what reached the most people. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
-4. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
+1. Open **Start page**. Under **Waiting for you**, the card shows the one thing that has waited longest for you; **Continue** opens it.
+2. The line under the card counts all that waits: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each count links to where it waits.
+3. Open **Your Channels**: each Channel's tile shows its audience and its reach over 28 days, with how they changed, and what waits on that Channel. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
+4. Open **Best Pieces** for what reached the most people.
+5. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
 
 ### 8. Building a Knowledge base and seeing a Model cite it
 
@@ -531,13 +532,13 @@ Impressions are counted by the day a post went out. X keeps a post's click numbe
 
 ## The start page
 
-**Start page** at the top of the sidebar shows how things stand.
+**Start page** at the top of the sidebar shows what is waiting for you first, and folds the rest below it.
 
-- **Your Channels:** a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page.
-- **Waiting for you:** Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces waiting for a first draft, and Pieces waiting for Hand-off, each with a link to where it waits.
-- **Best Pieces:** your five published Pieces that reached the most people, as their platform counts it.
+- **Waiting for you:** one card with the thing that has waited longest, and **Continue**, which opens that very Idea, Core text or Piece. It counts an Idea on Deciding from when it went there, a Core text in work from when it last changed, and a Piece from when it came to need you: a first draft, your approval or Hand-off. An Idea still on Ideas is offered only when nothing else waits. Under the card, one line counts all that waits: Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces to draft and Pieces to hand off. Each count is a link to where it waits; a count of Pieces leads to the Channel where most of them are.
+- **Your Channels**, folded: a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed, and the Pieces waiting on that Channel. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page. The fold's line gives each audience.
+- **Best Pieces**, folded: your five published Pieces that reached the most people, as their platform counts it.
 
-Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, shown once a Connection is on, reads both at once.
+Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, inside Your Channels once a Connection is on, reads both at once.
 
 ## Demo mode
 

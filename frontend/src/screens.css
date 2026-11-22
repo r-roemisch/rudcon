@@ -248,3 +248,95 @@ article > .suggestion-group {
 .ideas-folds .empty {
   margin: 0;
 }
+
+/* ── The Start page ────────────────────────────────────────────────────────────────── */
+
+.start-waiting {
+  max-width: 64rem;
+  margin-top: 2.5rem;
+}
+
+.continue-card {
+  max-width: 52rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 1.5rem 1.6rem 1.6rem;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--channel, var(--ink));
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.continue-card p {
+  margin: 0;
+}
+
+.continue-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.continue-title {
+  font-size: clamp(1.375rem, 1vw + 1.05rem, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.continue-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  color: var(--muted);
+}
+
+.continue-kind a {
+  color: var(--ink);
+}
+
+.continue-button {
+  margin-top: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.4rem 0.4rem;
+}
+
+.continue-card-empty {
+  border-left-color: var(--rule);
+}
+
+.waiting-line {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.waiting-line a {
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 0.18em;
+}
+
+.start-folds {
+  max-width: 64rem;
+  margin-top: 3rem;
+}
+
+.start-refresh {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.tile-waiting {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.start-channels .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+}

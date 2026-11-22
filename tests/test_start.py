@@ -58,6 +58,29 @@ def test_what_is_waiting_is_counted_where_it_waits(client, model):
     assert waiting["to_hand_off"] == {"total": 1, "by_channel": {"youtube": 1}}
 
 
+def test_the_thing_waiting_longest_is_offered_to_continue_with(client, model):
+    model()
+    assert client.get("/api/start").json()["waiting"]["longest"] is None
+    captured = client.post("/api/ideas", json={"title": "Just captured"}).json()["id"]
+    longest = client.get("/api/start").json()["waiting"]["longest"]
+    assert (longest["kind"], longest["idea_id"]) == ("look_at", captured)  # nothing else waits
+    weighed = client.post("/api/ideas", json={"title": "Being weighed"}).json()["id"]
+    client.post(f"/api/ideas/{weighed}/decide")
+    longest = client.get("/api/start").json()["waiting"]["longest"]
+    assert (longest["kind"], longest["idea_id"], longest["piece_id"]) == ("decide", weighed, None)
+    assert longest["since"].endswith("Z")
+    idea = _finished(client)
+    (short,) = _sent(client, idea, ("youtube", "short"))
+    with session_scope() as db:  # the Idea on Deciding has waited less long than the Short
+        db.execute(text("UPDATE idea SET deciding_since = :now WHERE id = :id"),
+                   {"now": utcnow(), "id": weighed})  # fmt: skip
+    longest = client.get("/api/start").json()["waiting"]["longest"]
+    assert (longest["kind"], longest["piece_id"], longest["channel"]) == (
+        "draft", short["id"], "youtube",
+    )  # fmt: skip
+    assert longest["format_name"] == "Short" and longest["idea_id"] == idea
+
+
 def test_tiles_carry_numbers_and_the_best_pieces_rank_across_channels(client, model):
     model()
     idea = _finished(client)

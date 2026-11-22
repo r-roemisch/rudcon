@@ -323,8 +323,18 @@ def test_the_start_page_can_be_tried_again(page):
     expect(again).to_be_visible()
     page.evaluate("() => { window.down = false; }")
     again.click()
-    expect(page.locator("#channels-heading")).to_be_visible()
+    expect(page.locator("#waiting-heading")).to_be_visible()
     expect(page.locator(".notice-error")).to_have_count(0)
+
+
+def test_the_start_page_continues_with_what_waits_longest_and_folds_the_rest(page, rudcon):
+    page.goto("/")
+    expect(page.locator(".waiting-line")).to_contain_text("3 Pieces to approve")
+    expect(page.locator(".tile").first).not_to_be_visible()  # Your Channels is folded
+    page.locator(".start-channels .fold-summary").click()
+    expect(page.locator(".tile")).to_have_count(4)
+    page.get_by_role("link", name="Continue", exact=True).click()
+    expect(page).to_have_url(f"{rudcon.base}/workshop/{rudcon.idea('What your AI vendor')}")
 
 
 def test_removing_a_council_round_asks_first(page, rudcon):

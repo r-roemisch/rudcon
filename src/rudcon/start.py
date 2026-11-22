@@ -1,5 +1,6 @@
-"""The start page (docs/SPEC.md, section 4.1): a tile per Channel with its numbers and
-trends, the best Pieces across all Channels, and what is waiting for the Author."""
+"""The start page (docs/SPEC.md, sections 4.1 and 4.9): what is waiting for the Author, with
+the one thing waiting longest to continue; a tile per Channel with its numbers and trends;
+and the best Pieces across all Channels."""
 
 from __future__ import annotations
 
@@ -95,6 +96,76 @@ def _ideas_on(db: Session, deciding: bool) -> int:
     return int(found or 0)
 
 
+def _piece_waiting(db: Session, kind: str, condition, since) -> tuple | None:
+    row = db.execute(
+        select(Piece, Idea.title, since)
+        .join(Idea, Idea.id == Piece.idea_id)
+        .where(condition)
+        .order_by(since, Piece.id)
+        .limit(1)
+    ).first()
+    if row is None:
+        return None
+    piece, title, at = row
+    found = find_format(piece.channel, piece.format)
+    return at, {
+        "kind": kind, "idea_id": piece.idea_id, "idea_title": title, "piece_id": piece.id,
+        "channel": piece.channel, "format_name": found[1].name if found else piece.format,
+    }  # fmt: skip
+
+
+def waiting_longest(db: Session) -> dict | None:
+    """The one thing waiting longest for the Author, to continue with: an Idea on Deciding
+    (since it went there), a Core text in work (since it last changed), or a Piece waiting
+    for a first draft, for approval or for Hand-off (since it got there). Ideas on the Ideas
+    screen wait there by design, so the oldest of them is offered only when nothing else
+    waits. On a tie, the thing nearer to being published comes first."""
+    no_core = ~select(CoreText.id).where(CoreText.idea_id == Idea.id).exists()
+    found: list[tuple] = []
+    idea = db.scalars(
+        select(Idea)
+        .where(Idea.status == OPEN, no_core, Idea.deciding_since.is_not(None))
+        .order_by(Idea.deciding_since, Idea.id)
+        .limit(1)
+    ).first()
+    if idea is not None:
+        found.append((idea.deciding_since, {"kind": "decide", "idea_id": idea.id,
+                                            "idea_title": idea.title}))  # fmt: skip
+    core = db.execute(
+        select(CoreText.updated_at, Idea)
+        .join(Idea, Idea.id == CoreText.idea_id)
+        .where(CoreText.status == IN_WORK, Idea.status == OPEN)
+        .order_by(CoreText.updated_at, CoreText.id)
+        .limit(1)
+    ).first()
+    if core is not None:
+        found.append((core[0], {"kind": "write", "idea_id": core[1].id,
+                                "idea_title": core[1].title}))  # fmt: skip
+    for kind, condition, since in (
+        ("draft", (Piece.status == DRAFT) & Piece.drafted_at.is_(None), Piece.created_at),
+        ("approve", (Piece.status == DRAFT) & Piece.drafted_at.is_not(None), Piece.drafted_at),
+        ("hand_off", Piece.status == APPROVED, func.coalesce(Piece.approved_at, Piece.updated_at)),
+    ):  # fmt: skip
+        piece = _piece_waiting(db, kind, condition, since)
+        if piece is not None:
+            found.append(piece)
+    if not found:
+        idea = db.scalars(
+            select(Idea)
+            .where(Idea.status == OPEN, no_core, Idea.deciding_since.is_(None))
+            .order_by(Idea.created_at, Idea.id)
+            .limit(1)
+        ).first()
+        if idea is None:
+            return None
+        found.append((idea.created_at, {"kind": "look_at", "idea_id": idea.id,
+                                        "idea_title": idea.title}))  # fmt: skip
+    nearer = ["hand_off", "approve", "draft", "write", "decide", "look_at"]
+    at, longest = min(found, key=lambda item: (item[0], nearer.index(item[1]["kind"])))
+    return {"piece_id": None, "channel": None, "format_name": None, **longest,
+            "since": at.isoformat(timespec="seconds") + "Z"}  # fmt: skip
+
+
 def view(db: Session) -> dict:
     in_work = db.scalar(
         select(func.count())
@@ -112,5 +183,6 @@ def view(db: Session) -> dict:
             "to_approve": _by_channel(db, (Piece.status == DRAFT) & Piece.drafted_at.is_not(None)),
             "to_draft": _by_channel(db, (Piece.status == DRAFT) & Piece.drafted_at.is_(None)),
             "to_hand_off": _by_channel(db, Piece.status == APPROVED),
+            "longest": waiting_longest(db),
         },
     }
