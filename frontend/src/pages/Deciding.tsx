@@ -301,7 +301,7 @@ function IdeaWork({
       await edits.keep();
       await drop(idea.id, reason);
       edits.release();
-      onMoved(`“${title}” was dropped. To bring it back, restore it under Discarded on Ideas.`);
+      onMoved(`“${title}” was dropped. To bring it back, restore it under Discarded Ideas on Ideas.`);
     });
   };
 

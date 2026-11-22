@@ -203,3 +203,48 @@ article > .suggestion-group {
 .suggestion-row-actions .link-button:hover {
   text-decoration-color: currentColor;
 }
+
+/* ── Ideas ─────────────────────────────────────────────────────────────────────────── */
+
+.capture .decide-now {
+  margin-top: 0.6rem;
+}
+
+.ideas-head {
+  max-width: 52rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.ideas-title {
+  margin: 0 auto 0 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.ideas-title .count {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ideas-head .inline-select {
+  font-weight: 600;
+}
+
+.ideas-folds {
+  max-width: 52rem;
+  margin-top: 3rem;
+}
+
+.ideas-folds .idea-list .idea:last-child {
+  border-bottom: none;
+}
+
+.ideas-folds .empty {
+  margin: 0;
+}

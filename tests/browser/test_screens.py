@@ -224,6 +224,21 @@ def test_inspiration_shows_rows_by_run_and_accepting_one_adds_it_to_ideas(page, 
     assert rudcon.api("GET", "/api/lessons").json()["since_review"]["suggestion"] == 1
 
 
+def test_closed_and_discarded_ideas_are_folded_below_and_a_discarded_one_comes_back(page, rudcon):
+    discarded = rudcon.api("GET", "/api/ideas?status=discarded").json()["ideas"][0]
+    page.goto("/ideas")
+    folded = page.locator(".ideas-discarded")
+    expect(folded.locator(".fold-line")).to_contain_text("1 Idea")
+    expect(page.locator(".idea-head", has_text=discarded["title"])).to_have_count(0)  # not loaded
+    folded.locator(".fold-summary").click()
+    folded.locator(".idea-head", has_text=discarded["title"]).click()
+    _button(page, "Restore", folded).click()
+    expect(page.locator(".ideas-open .idea-head", has_text=discarded["title"])).to_be_visible()
+    expect(folded.locator(".fold-line")).to_contain_text("0 Ideas")
+    page.locator(".ideas-closed .fold-summary").click()
+    expect(page.locator(".ideas-closed .idea")).to_have_count(1)
+
+
 def test_an_idea_goes_from_ideas_to_deciding_is_judged_and_goes_into_the_workshop(page, rudcon):
     page.goto("/ideas")
     number = _idea(page, rudcon, SHADOW)

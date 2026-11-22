@@ -1217,18 +1217,6 @@ mark {
   margin-top: 0.45rem;
 }
 
-.idea-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  margin-bottom: 1rem;
-}
-
-.idea-filters .segmented {
-  margin: 0;
-}
-
 .segmented .tab-count {
   display: inline-block;
   margin-left: 0.4rem;

@@ -85,13 +85,13 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 1. From an Idea to a published Short and X post
 
 1. On **Ideas**, type the Idea into the box at the top and press Enter.
-2. Click it and press **Decide on this**. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
+2. Press **Decide on this now**, beside the notice that it was captured. On **Deciding**, press **Go: write the Core text**. Write the whole thought in the Content Workshop; it saves as you type.
 3. Press **Finish the Core text**. The Judge reads it and shows a Verdict.
 4. Under **Send to Channels**, tick **YouTube: Short** and **X: X post**, and press **Send to 2 Formats**. A Model drafts each, one after the other.
 5. Open **YouTube** in the sidebar. Fine-tune the Short's hook, script, title and description; the counters show the limits. Press **Approve**. Do the same for the X post on **X**.
 6. Under **Waiting for Hand-off**, press **Copy** beside each part, post it on the platform, paste the address under **Where it is published**, and press **Mark published**.
 7. Both are now in the **Archive**, with their Core text. Once YouTube is connected, the Short's views appear beside it.
-8. When nothing more will come of the Idea, press **Close the Idea** at the bottom of its Core text's page, so it stops counting as open. Reopen it on **Ideas**, under **Closed**, to send its Core text to more Channels later.
+8. When nothing more will come of the Idea, press **Close the Idea** at the bottom of its Core text's page, so it stops counting as open. Reopen it on **Ideas**, under **Closed Ideas**, to send its Core text to more Channels later.
 
 ### 2. Getting Suggestions, with and without web search
 
@@ -297,21 +297,21 @@ The newest run's Suggestions are at the top of the screen, under the day they we
 
 ### Capturing an Idea
 
-Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row.
+Type a line into **Capture an Idea** and press Enter. A sentence is enough. The box stays ready for the next one, so you can capture several in a row. Beside the notice that it was captured, **Decide on this now** moves the Idea straight on to **Deciding** and opens it there.
 
 - **A web address in the line** is taken out and kept as one of the Idea's links: "Explain the lethal trifecta https://simonwillison.net/… with one picture" becomes the Idea "Explain the lethal trifecta with one picture" with that link.
 - **The Subject** next to the box goes with each Idea you capture, and is remembered in this browser. Choose **No Subject** if it fits none.
 
 ### Looking after your Ideas
 
-The list shows your **Open**, **Closed** or **Discarded** Ideas, one line each, newest first, with their counts. **Open** holds the Ideas waiting here; those on Deciding are counted beside the list, and those with a Core text are in the Content Workshop. **Subject** narrows the list to one Subject.
+**Open Ideas** lists the Ideas waiting here, one line each, newest first; those on Deciding are counted beside the list, and those with a Core text are in the Content Workshop. **Closed Ideas** and **Discarded Ideas** are folded below it, each with its count: click one to open it. **Subject** narrows all three to one Subject.
 
 Click an Idea to open it. There you can:
 
 - change its words, write a **Note** (what you have in mind, who it is for, where it came from), choose its **Subject**, and add or remove **Links**, then press **Save changes**. **Decide on this** and **Discard** save your changes first; opening another Idea asks before dropping them;
 - **Decide on this** when it is worth a closer look: it moves to **Deciding** and opens there;
-- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good from the Discarded list; Rudcon asks once more before deleting;
-- **Reopen** a closed Idea, which sends it back to the Content Workshop with its Core text.
+- **Discard** an Idea that should not have been captured. A discarded Idea can be restored, or deleted for good, under **Discarded Ideas**; Rudcon asks once more before deleting;
+- **Reopen** a closed Idea, under **Closed Ideas**, which sends it back to the Content Workshop with its Core text.
 
 Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
 
@@ -332,7 +332,7 @@ The opened Idea shows its title and note, and under them the three choices of *Y
 
 - **Go: write the Core text** starts the Core text and opens it in the Content Workshop.
 - **Later** sends the Idea back to Ideas. What you gathered stays with it: its Verdict, its links, and the answer to Has it been done?
-- **Drop** discards it. Write a line on why, if you like, such as "done to death" or "too technical": it becomes Feedback that teaches the Suggestions what you don't want. A dropped Idea can be restored from **Discarded** on Ideas.
+- **Drop** discards it. Write a line on why, if you like, such as "done to death" or "too technical": it becomes Feedback that teaches the Suggestions what you don't want. A dropped Idea can be restored from **Discarded Ideas** on Ideas.
 
 Each choice saves what you typed in the Idea's fields first.
 

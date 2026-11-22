@@ -103,3 +103,16 @@ def test_an_idea_is_opened_on_deciding_from_ideas_in_three_clicks(page, rudcon, 
     page.get_by_role("button", name="Decide on this", exact=True).click()
     _opened_on_deciding(page, rudcon, number, title)
     clicks.at_most(3)
+
+
+def test_an_idea_just_captured_is_opened_on_deciding_in_three_clicks(page, rudcon, clicks):
+    title = "Why prompt filters fail quietly"
+    page.goto("/")
+    clicks.start()
+    _sidebar(page, "Ideas").click()
+    page.locator(".capture-input").fill(title)
+    page.locator(".capture-input").press("Enter")
+    expect(page.locator(".decide-now")).to_contain_text(f"Captured “{title}”")
+    page.get_by_role("button", name="Decide on this now", exact=True).click()
+    _opened_on_deciding(page, rudcon, rudcon.idea(title), title)
+    clicks.at_most(3)
