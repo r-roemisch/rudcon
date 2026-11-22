@@ -647,7 +647,7 @@ These were decided without being discussed first: items 1 to 13 while designing,
 
 **Decided on 22 November 2026; not built yet.** An Evaluation is one run of Rudcon's AI parts against the Golden set, a fixed list of test cases, each with what a good result looks like ([`CONTEXT.md`](../CONTEXT.md)). It measures Rudcon itself, never the Author's content. It is the course's hard optional task "evaluation report with Ragas or DeepEval".
 
-**Before it: the Knowledge base threefold.** From 65 documents to about 220. On 22 November 158 sources were searched for, each fetched and read, and approved by the Author as three lists: 48 for AI implementation for non-technical people, 62 for AI security, 48 for AI development. They are added as someone else's text, like the starter sources. Two posts that contain working attack text were left out on purpose.
+**Before it: the Knowledge base threefold.** From 65 documents to 221, and from 4,733 passages to 12,499. On 22 November 158 sources were searched for, each fetched and read, and approved by the Author as three lists: 48 for AI implementation for non-technical people, 62 for AI security, 48 for AI development. 156 were added the same night as someone else's text, like the starter sources, and are listed in `scripts/starter_sources.txt`; the two OWASP exploit roundups refused Rudcon's reader (HTTP 403). Reading them cost $0.03. Two posts that contain working attack text were left out on purpose.
 
 **What it tests, and the target set before the run.**
 

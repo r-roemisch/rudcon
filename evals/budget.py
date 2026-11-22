@@ -1,0 +1,183 @@
+"""The Evaluation's own money limit (docs/SPEC.md, rule 8 and section 17).
+
+The whole Evaluation, building the Golden set and every run, may spend at most $35 of the
+temporary key's credit. OpenRouter says what the key has used so far (GET /api/v1/key,
+`usage`, in credits, which are dollars). The first paid command records that number as the
+baseline in data/eval/budget.json; from then on, everything above it counts.
+
+Before every case the guard asks again. A command stops cleanly, keeping what it has done,
+when the case it is about to start could take its own spending past the limit given on the
+command line, or the whole Evaluation past $35. OpenRouter may report a call a moment late,
+so what was measured from each answer counts too, whichever is higher; that measured sum is
+kept in the same file, so the next command counts it even if OpenRouter is still behind.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx2 as httpx
+
+from evals.env import EVAL_ROOT, EvalError
+
+KEY_URL = "https://openrouter.ai/api/v1/key"
+CEILING_USD = 35.0
+BASELINE_FILE = EVAL_ROOT / "budget.json"
+# The temporary key ends on 23 November 2026 at 13:33 CET, which is 12:33 UTC.
+KEY_ENDS = datetime(2026, 11, 23, 12, 33, tzinfo=UTC)
+
+
+class BudgetStop(Exception):
+    """The next case could pass a limit: the command stops here and keeps what it has."""
+
+
+@dataclass
+class Budget:
+    run_limit: float
+    baseline: float
+    run_start: float
+    file: Path
+    ceiling: float = CEILING_USD
+    _key: str = field(default="", repr=False)
+    transport: httpx.AsyncBaseTransport | None = field(default=None, repr=False)
+    # What this process measured itself, from the cost in each answer, and what earlier
+    # commands measured.
+    measured: float = 0.0
+    measured_before: float = 0.0
+    last_usage: float = 0.0
+
+    @classmethod
+    async def open(
+        cls,
+        key: str,
+        run_limit: float,
+        *,
+        file: Path = BASELINE_FILE,
+        ceiling: float = CEILING_USD,
+        transport: httpx.AsyncBaseTransport | None = None,
+        now: datetime | None = None,
+    ) -> Budget:
+        if run_limit <= 0:
+            raise EvalError("Give a limit above $0 for this command, such as --limit 0.50.")
+        if (now or datetime.now(UTC)) >= KEY_ENDS:
+            raise EvalError("The temporary key ended on 23 November 2026 at 13:33 CET.")
+        usage = await read_usage(key, transport)
+        stored = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
+        if stored is None:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            stored = {
+                "baseline_usage": usage,
+                "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "ceiling_usd": ceiling,
+                "note": "What the temporary OpenRouter key had used before the first paid "
+                "Evaluation command. Everything above it counts toward the ceiling.",
+            }
+            file.write_text(json.dumps(stored, indent=2), encoding="utf-8")
+        budget = cls(
+            run_limit=run_limit,
+            baseline=float(stored["baseline_usage"]),
+            run_start=usage,
+            file=file,
+            ceiling=ceiling,
+            _key=key,
+            transport=transport,
+            measured_before=float(stored.get("measured_usd", 0.0)),
+            last_usage=usage,
+        )
+        total = budget.spent()[1]
+        if total >= ceiling:
+            raise EvalError(
+                f"The Evaluation has spent ${total:.2f} of its ${ceiling:.2f}; nothing more runs."
+            )
+        return budget
+
+    def record(self, cost_usd: float | None) -> None:
+        """A cost this process saw in an answer."""
+        if cost_usd:
+            self.measured += float(cost_usd)
+
+    def spent(self, usage: float | None = None) -> tuple[float, float]:
+        """(this command, the whole Evaluation) so far, in dollars."""
+        usage = self.last_usage if usage is None else usage
+        run = max(usage - self.run_start, self.measured)
+        total = max(
+            usage - self.baseline,
+            self.run_start - self.baseline + self.measured,
+            self.measured_before + self.measured,
+        )
+        return run, total
+
+    def _keep_measured(self) -> None:
+        stored = json.loads(self.file.read_text(encoding="utf-8")) if self.file.is_file() else {}
+        stored["measured_usd"] = round(self.measured_before + self.measured, 6)
+        draft = self.file.with_suffix(".tmp")
+        draft.write_text(json.dumps(stored, indent=2), encoding="utf-8")
+        draft.replace(self.file)
+
+    async def check(self, next_cost: float) -> tuple[float, float]:
+        """Ask OpenRouter again; raise BudgetStop if `next_cost` more could pass a limit."""
+        if datetime.now(UTC) >= KEY_ENDS:
+            raise BudgetStop("The temporary key has ended (23 November 2026, 13:33 CET).")
+        self.last_usage = await read_usage(self._key, self.transport)
+        self._keep_measured()
+        run, total = self.spent()
+        if run + next_cost > self.run_limit:
+            raise BudgetStop(
+                f"This command has spent ${run:.4f}; the next case (about ${next_cost:.4f}) "
+                f"could pass its limit of ${self.run_limit:.2f}."
+            )
+        if total + next_cost > self.ceiling:
+            raise BudgetStop(
+                f"The Evaluation has spent ${total:.4f}; the next case (about ${next_cost:.4f}) "
+                f"could pass the ceiling of ${self.ceiling:.2f}."
+            )
+        return run, total
+
+    async def close(self) -> dict:
+        """The final numbers, for the results file."""
+        try:
+            self.last_usage = await read_usage(self._key, self.transport)
+        except EvalError:
+            pass
+        self._keep_measured()
+        run, total = self.spent()
+        return {
+            "limit_usd": self.run_limit,
+            "spent_usd": round(run, 6),
+            "measured_usd": round(self.measured, 6),
+            "evaluation_total_usd": round(total, 6),
+            "ceiling_usd": self.ceiling,
+        }
+
+
+async def read_usage(key: str, transport: httpx.AsyncBaseTransport | None = None) -> float:
+    """What the key has used so far, in dollars, as OpenRouter reports it."""
+    try:
+        async with httpx.AsyncClient(timeout=20.0, transport=transport) as client:
+            resp = await client.get(KEY_URL, headers={"Authorization": f"Bearer {key}"})
+    except httpx.HTTPError as exc:
+        raise EvalError(
+            f"OpenRouter's key page could not be reached ({type(exc).__name__})."
+        ) from None
+    if resp.status_code == 401:
+        raise EvalError("OpenRouter refused the temporary key (it may have ended).")
+    if resp.status_code >= 400:
+        raise EvalError(f"OpenRouter's key page answered HTTP {resp.status_code}.")
+    try:
+        return float(resp.json()["data"]["usage"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise EvalError("OpenRouter's key page answered without a usage figure.") from exc
+
+
+async def status(key: str, file: Path = BASELINE_FILE) -> str:
+    """A line on what the Evaluation has spent, for `python -m evals budget`."""
+    usage = await read_usage(key)
+    if not file.is_file():
+        return "No paid Evaluation command has run yet, so no baseline is recorded."
+    stored = json.loads(file.read_text(encoding="utf-8"))
+    spent = max(usage - float(stored["baseline_usage"]), float(stored.get("measured_usd", 0.0)))
+    left = CEILING_USD - spent
+    return f"The Evaluation has spent ${spent:.4f} of ${CEILING_USD:.2f} (${left:.4f} left)."
