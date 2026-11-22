@@ -208,7 +208,7 @@ The list shows each document with whose text it is, its kind, when it was added,
 
 ### The starter sources
 
-Rudcon comes with a list of starter sources for the three Subjects it was built for: 66, from governments, standards bodies, research papers, AI makers and respected practitioners, listed with their addresses in `scripts/starter_sources.txt`. They are not added by themselves.
+Rudcon comes with a list of starter sources for the three Subjects it was built for: 222, from governments, standards bodies, research papers, AI makers and respected practitioners, listed with their addresses in `scripts/starter_sources.txt`. They are not added by themselves.
 
 To add them to a fresh installation, start Rudcon, then run this in a second terminal in the `rudcon` folder:
 
@@ -216,7 +216,7 @@ To add them to a fresh installation, start Rudcon, then run this in a second ter
 uv run python scripts/add_sources.py scripts/starter_sources.txt
 ```
 
-It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. One site refuses Rudcon's requests, so 65 go in; download that document in your browser and add it as a file instead.
+It adds each source the way **Add web page** does, as someone else's text, and says which ones went in. Sources already there are refused as duplicates, so running it twice does no harm. The first 66 were chosen on 19 November 2026; 156 more were added on 22 November to triple the Knowledge bases before the Evaluation. Three of the 222 are refused by their sites (two are marked as refused in the list and skipped), so 221 go in; download such a document in your browser and add it as a file instead.
 
 ### What it costs, and what leaves your machine
 
