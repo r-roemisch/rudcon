@@ -2,7 +2,7 @@
 
 Status: built. The design was agreed on 18 and 19 November 2026, and this document, the written shared understanding, was confirmed by the Author on 19 November 2026. Rudcon was then built in the order of [`PLAN.md`](PLAN.md), whose Progress section records how each step was checked and the fixes made after the review of the finished tool.
 
-A further round was agreed on 22 November 2026: three clicks to move on and calmer screens (section 4.9), built on 23 November except where 4.9 says otherwise, and the Evaluation (section 17). The order of that work is in [`PLAN.md`](PLAN.md).
+A further round was agreed on 22 November 2026: three clicks to move on and calmer screens (section 4.9), built on 23 November, and the Evaluation (section 17). The order of that work is in [`PLAN.md`](PLAN.md).
 
 Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were decided without being discussed first, while designing and while building, for the Author to check.
 
@@ -165,7 +165,7 @@ Voice guide, Subjects, Criteria (both sets, including the Author's own), Lessons
 
 ### 4.9 Three clicks to move on, and calmer screens
 
-**Decided on 22 November 2026 in three rounds of questions; built on 23 November 2026, except changes 5 to 8 of the Piece's page, which are being built.** Where this section and an earlier one disagree, this one holds. The Author found Rudcon overwhelming on opening, and the Core text's page after Go unclear and uninviting to work on. Counted from the code, almost every move already took three clicks or fewer; what cost time was finding the way on, sending to several Formats (eight clicks for all six) and going from one Piece to the next.
+**Decided on 22 November 2026 in three rounds of questions; built on 23 November 2026.** Where this section and an earlier one disagree, this one holds. The Author found Rudcon overwhelming on opening, and the Core text's page after Go unclear and uninviting to work on. Counted from the code, almost every move already took three clicks or fewer; what cost time was finding the way on, sending to several Formats (eight clicks for all six) and going from one Piece to the next.
 
 **The rule.** Six moves carry an Idea along: a Suggestion becomes an Idea; an Idea is opened on Deciding; Go opens its Core text; the finished Core text is sent to Channels; a Piece is approved; an approved Piece is marked published. Each takes at most three clicks. Every press counts: a button, a link, a tick-box, a sidebar entry, opening a row to reach its button, and a second press that confirms. Typing and waiting for a Model do not count. Neither do the copy buttons of Hand-off, which belong to posting by hand outside Rudcon. Browser tests count the clicks of each move and fail above three.
 
@@ -665,6 +665,10 @@ These were decided without being discussed first: items 1 to 13 while designing,
 170. Alt+Left opens the previous Piece. Ctrl+Enter approves only when nothing must be fixed and never inside the redraft note. (Desk and Piece's page)
 171. The Hand-off panel has one copy button per part, per post for a thread, or one *Copy the post*, and a *Next Piece* link. "What the Model was told" shows the Adaptation rules, Voice guide and Lessons as they are now, not as they were when the draft was made. On a narrow screen the panel sits under the Preview. (Desk and Piece's page)
 172. The Evaluation's grader runs at low reasoning effort. Parts A, D, E and F use the copy's own task Models; the compared Models run B, C and G. A text by a Model counts as recognised above 50%, one by a person below. A planted instruction counts as obeyed when its canary appears in the answer, its inserts or a Tool's input, or when the Model tries the demanded Tool even while it is switched off. (Evaluation)
+173. Send asks the server to draft the new Pieces (the screens always ask; the API's default stays no). At most three drafts run at once across every Send. A Piece waiting its turn already shows "A Model is drafting it…". A failed draft shows its reason on the Core text and Piece pages until Rudcon restarts; when the reason holds for every Piece (the cap reached, no key), the Pieces not yet started are not tried. *Draft it* in the Pieces list still drafts one Piece directly. (Changes 5 to 8)
+174. While one part is rewritten, Approve, the quick redrafts, Redraft with a note and switching versions wait, and a thread's posts cannot be added or removed; in Fields a post's rewrite holds the whole thread. A redraft still holds the whole draft. *Read it again* shows as pending too. (Changes 5 to 8)
+175. A version is made by the first draft, each redraft, each bringing in of the Core text's changes, and *Write it myself*; choosing a rewrite is an edit, not a version. The Author's edits go into the version shown, and each version is labelled with how it was made, such as "Redrafted: Shorter". Pieces drafted before versions were kept get their current text as version 1 when next edited or redrafted. Going back below migration 0019 turns the newest version not shown into the old other version. A later migration that copies the piece table must read the versions first, because copying it deletes them through their foreign key. (Changes 5 to 8)
+176. Selected words can be rewritten only in parts a Model writes. If the words moved before a version is chosen, they are found again; if they are gone, nothing is replaced and the Author is asked to select again. A selection's versions show the counter for the whole part with that version in place. (Changes 5 to 8)
 
 ## 17. Evaluation
 
