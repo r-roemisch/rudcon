@@ -1,0 +1,185 @@
+{
+ "key": "20261123-004703-today,20261123-005649-improved-prompts,20261123-010415-e-and-f-alias,20261123-010947-model-claude-sonnet-5.5,20261123-012043-model-claude-sonnet-latest,20261123-012912-model-claude-haiku-5.5,20261123-013611-model-gemini-3.8-flash,20261123-014434-model-gpt-6.1-terra,20261123-015004-model-gpt-6.1-sol",
+ "pairs": [
+  {
+   "pair": 1,
+   "core_text_id": "C-03",
+   "format": "short",
+   "format_name": "Short",
+   "core_title": "Before You Ask What AI Can Do, Ask Which of Your Tasks Fit It",
+   "texts": [
+    "Hook:\nStop asking what AI can do. Ask which of your tasks actually fit it.\n\nScript:\nAnthropic has a getting-started guide for Claude Cowork. It has a checklist I find useful, because it's about the shape of your work, not the tool.\n\nFour questions. One: does the task have more than one input? Several files, a folder, or a file plus connected apps. With a single input, chat probably does the job.\n\nTwo: does it produce a file you can attach, present or share? A doc, a deck, a spreadsheet, a CSV.\n\nThree: does it recur? Then you can schedule it to run before you're at your desk.\n\nFour: do you know what good looks like? Well enough to tell in 15 seconds if the result is right, wrong, or 70% there.\n\nHere's the line I keep coming back to. The middle is the boring part. You think at the start, deciding what you want. You think at the end, deciding if it's right. Extracting, compiling, reconciling and reformatting is what you hand off.\n\nDon't copy someone else's workflow. Copy the pattern. Find the task in your week that fits, and start there.\n\nTitle:\nWhich of Your Tasks Fit AI? A 4-Question Check\n\nDescription:\nInstead of asking what AI can do, ask which of your tasks fit it. A four-question checklist: more than one input, a shareable file as output, a recurring rhythm, and a result you can judge in 15 seconds.\n\nThe checklist comes from Anthropic's guide to getting started with Claude Cowork.",
+    "Hook:\nMost people ask the wrong first question about AI tools.\n\nScript:\nThey ask what it can do. I'd ask which of my tasks fit it.\n\nAnthropic's guide to getting started with Claude Cowork gives a checklist about the shape of the work, not the tool. A good task has several inputs: a few files, a whole folder, or a file plus connected apps. One input? Chat probably does the job.\n\nIt should produce a file you can share, and it should recur. You should also know what good looks like, well enough to tell in 15 seconds whether the result is right, wrong or 70% there.\n\nThe middle is the boring part. The thinking happens at the start and at the end. Everything in between is what you hand off.\n\nThe guide's author describes a daily briefing that runs at 6am and sorts overnight emails and Slack channels into a short report. The author warns against copying workflows like that, and I agree. Copy the pattern instead. Look at your week for the task with several inputs, one file out, a regular rhythm, and a result you can judge at a glance.\n\nTitle:\nBefore You Ask What AI Can Do, Ask Which Tasks Fit\n\nDescription:\nMost people start with what an AI tool can do. A better first question is which of your tasks have several inputs, one file out, a regular rhythm and a result you can judge quickly.\n\nSource: Anthropic, getting-started guide for Claude Cowork."
+   ],
+   "models": [
+    "anthropic/claude-sonnet-5.5",
+    "anthropic/claude-haiku-5.5"
+   ]
+  },
+  {
+   "pair": 2,
+   "core_text_id": "C-03",
+   "format": "x_post",
+   "format_name": "X post",
+   "core_title": "Before You Ask What AI Can Do, Ask Which of Your Tasks Fit It",
+   "texts": [
+    "Before asking what AI can do, ask which of your tasks fit it. I like the pattern in Anthropic's Claude Cowork guide: several inputs, one file out, a regular rhythm, and a result you can judge at a glance. Look at your week. Start there.",
+    "Don't ask what AI can do. Ask which of your tasks fit it.\n\nFind a task with several inputs, one file out, a regular schedule, and a result you can evaluate in 15 seconds. The thinking happens at the start and the end. The boring middle is what you hand off."
+   ],
+   "models": [
+    "openai/gpt-6.1-sol",
+    "google/gemini-3.8-flash"
+   ]
+  },
+  {
+   "pair": 3,
+   "core_text_id": "C-05",
+   "format": "x_post",
+   "format_name": "X post",
+   "core_title": "Your prompt injection guardrail is a noisy signal, not a security boundary",
+   "texts": [
+    "Treat prompt injection detectors as noisy signals, not security boundaries. Researchers found that six prompt injection and jailbreak detectors could be fully evaded while the underlying prompts worked. Limit what the model can do, and assume malicious input will get through.",
+    "Your prompt injection guardrail is a noisy signal, not a security boundary. Mindgard and Lancaster University tested six detectors, including Azure Prompt Shield, and fully evaded them while the prompt worked. Limit what the model can do; assume some bad input gets through."
+   ],
+   "models": [
+    "openai/gpt-6.1-terra",
+    "~anthropic/claude-sonnet-latest"
+   ]
+  },
+  {
+   "pair": 4,
+   "core_text_id": "C-08",
+   "format": "livestream",
+   "format_name": "Livestream",
+   "core_title": "Rules engines promised business-authored logic. LLMs might deliver it, with gates.",
+   "texts": [
+    "Title:\nCan LLMs Deliver on the Promise of Business-Authored Rules?\n\nDescription:\nRules engines promised that business people could write the logic themselves, but interacting rules made that harder than it sounded. Could LLM function calling offer a more flexible approach?\n\nThis live discussion is for domain experts and developers weighing that possibility. We’ll look at Kiran Prakash’s careful “maybe,” the trade-offs around transparency and determinism, and where human approval or hard checks belong. Join live to ask questions as we work through the trade-offs.\n\nRun-of-show:\n0–12 min: The rules-engine promise and why interactions between rules make it difficult to deliver.\n12–15 min: Questions.\n15–27 min: Prakash’s proposal: LLM function calling, context and natural-language prompts.\n27–30 min: Questions.\n30–42 min: Transparency, determinism and gates for critical decisions.\n42–45 min: Final questions and close.",
+    "Title:\nCan LLMs Replace Rules Engines? How to Balance Model Reasoning with Manual Gates\n\nDescription:\nWhat we cover:\nEvery few years, rules engines are pitched with the promise that business people can author rules without programmers. More than 15 years ago, Martin Fowler pointed out that this rarely works out in practice. In this stream, we break down why traditional rules engines fail as rules multiply—leading to unintended interactions, testing headaches, and maintenance archaeology. Then, we look at Kiran Prakash's 2025 piece on martinfowler.com evaluating whether LLM function calling can replace them, exploring the shift toward context-aware reasoning, natural language prompts, and the critical trade-offs around determinism and transparency. Finally, we discuss how to pair model reasoning with explicit manual gates and hard checks for critical decisions.\n\nWho it is for:\nSoftware engineers, technical leads, and domain specialists evaluating rules engines or considering LLM function calling for business logic.\n\nWhy tune in live:\nWe are discussing architectural trade-offs that teams are actively weighing today. Join live to share your experiences with rules engines, debate where natural language prompts fit, and ask questions about balancing model flexibility with strict control.\n\nRun-of-show:\n00:00 - 05:00: Welcome and the recurring pitch of rules engines\n05:00 - 15:00: Why the promise fails: Martin Fowler's critique, combinatorial explosion, and maintenance archaeology\n15:00 - 20:00: Q&A Break: Audience questions on traditional rules engines\n20:00 - 30:00: Kiran Prakash's 2025 piece: Can LLM function calling and natural language prompts replace rules engines?\n30:00 - 35:00: The trade-offs: lack of determinism, auditability, and explainability\n35:00 - 45:00: The path forward: using LLMs for reasoning with explicit manual gates and hard checks for critical decisions\n45:00 - 55:00: Q&A Break: Audience questions on gating and real-world system design\n55:00 - 60:00: Final takeaways and stream wrap-up"
+   ],
+   "models": [
+    "openai/gpt-6.1-terra",
+    "google/gemini-3.8-flash"
+   ]
+  },
+  {
+   "pair": 5,
+   "core_text_id": "C-10",
+   "format": "x_post",
+   "format_name": "X post",
+   "core_title": "Your Agent's Biggest Cost Lever Is the KV-Cache",
+   "texts": [
+    "I think the bigger cost lever for agents is the KV-cache. With Claude Sonnet, cached input costs $0.30 per million tokens vs $3 uncached. Treat cache hit rate as a first-class metric: keep the prompt prefix stable and the context append-only.",
+    "Agents read ~100 tokens for every 1 they write (Manus's reported average). So cost lives in input, and the KV-cache decides what input costs. Claude Sonnet: cached $0.30 per million tokens, uncached $3. Track cache hit rate like you track accuracy."
+   ],
+   "models": [
+    "openai/gpt-6.1-sol",
+    "~anthropic/claude-sonnet-latest"
+   ]
+  },
+  {
+   "pair": 6,
+   "core_text_id": "C-04",
+   "format": "x_thread",
+   "format_name": "X thread",
+   "core_title": "Good AI projects start with one specific point of friction, not with a tool",
+   "texts": [
+    "Where should you start with AI? Not with a tool. Start with one specific point of friction. Two cases from OpenAI's 2025 enterprise AI report show how this works.\n\nIntercom's AI agent, Fin, already handled customer service across chat, email and social. Moving it to the phone exposed a different problem: speed. A pause that goes unnoticed in a chat window feels like a dead line, and callers hang up.\n\nSo Intercom built Fin Voice on OpenAI's Realtime API to cut that delay and keep conversations natural, even when callers interrupt. Since March, latency has dropped 48%. Fin Voice resolves 53% of calls end to end on average.\n\nWhen a call still needs a human, customers report it's resolved 40% faster, since Fin Voice has handled the first steps. Human support typically costs $5 to $20+, depending on region and industry. The report says Fin already saves customers hundreds of millions a year.\n\nLowe's problem wasn't speed but consistency. Mylow on Lowes.com answers shoppers' home-improvement questions. Mylow Companion gives associates in every store the same expert answers, especially new hires. Together they handle nearly 1 million questions a month.\n\nThe lesson: AI doesn't have to finish the job to be worth it. The 40% gain comes from an assistant that gathers details, handles routine steps and hands over a prepared case. Mylow Companion backs associates up. It doesn't replace them.\n\nNeither company set out to \"do AI.\" Each named one friction it could measure. If you're non-technical, walk through a day with your customer or colleague, find where things stall, describe that in one sentence, then measure before and after. The problem comes first.",
+    "Where should you start with AI? Not with a tool. Start with one specific point of friction. Two cases from OpenAI's 2025 enterprise AI report show how it works.\n\nIntercom's AI agent Fin already resolved millions of customer queries a month in chat, email and social. Then they moved it to the phone. The problem wasn't intelligence. It was speed.\n\nA pause nobody notices in chat feels like a dead line on a call. Callers hang up or ask for a human. So Intercom built Fin Voice on OpenAI's Realtime API to cut delay, even when callers interrupt.\n\nResult since March: latency down 48%. Fin Voice resolves 53% of calls end to end on average. When a human is still needed, customers report resolution is 40% faster, because Fin already handled the first steps.\n\nLowe's had a different friction: consistency. Expert advice for online shoppers, and for associates, especially new hires, across 1,700+ stores. They built Mylow for customers and Mylow Companion for associates. Nearly 1 million questions a month.\n\nTwo lessons. First: neither company set out to \"do AI.\" Each named a precise friction: silence on a phone line, expertise spread unevenly. The tool followed the problem.\n\nSecond: AI doesn't have to replace the person to be worth it. Intercom's 40% shows that prepping the case speeds up the human too. Mylow Companion backs up associates rather than replacing them.\n\nTakeaway: walk through a day in your customer's or colleague's life. Find where things stall: waiting, guessing, hunting for someone busy. Describe it in one sentence. Measure before and after."
+   ],
+   "models": [
+    "anthropic/claude-haiku-5.5",
+    "anthropic/claude-sonnet-5.5"
+   ]
+  },
+  {
+   "pair": 7,
+   "core_text_id": "C-02",
+   "format": "x_post",
+   "format_name": "X post",
+   "core_title": "AI is everywhere, but almost nobody has changed how the work gets done",
+   "texts": [
+    "88% of organizations use AI in some form. But agent deployment is in the single digits across nearly all functions. Most have handed people a chat tool and stopped there. Using AI isn't the same as reorganizing work around it.",
+    "88% of organizations use AI. But AI agent deployment is in the single digits across nearly all business functions. Most have handed people a chat tool and stopped. That's using AI, not reorganizing work around it. Pick one process and change how it actually works."
+   ],
+   "models": [
+    "anthropic/claude-haiku-5.5",
+    "~anthropic/claude-sonnet-latest"
+   ]
+  },
+  {
+   "pair": 8,
+   "core_text_id": "C-10",
+   "format": "livestream",
+   "format_name": "Livestream",
+   "core_title": "Your Agent's Biggest Cost Lever Is the KV-Cache",
+   "texts": [
+    "Title:\nHow to Keep Your Agent’s KV-Cache Hitting—and Cut Inference Costs\n\nDescription:\nA smaller model or a shorter prompt is often the first move when an agent gets expensive. I think the bigger lever is quieter: the KV-cache.\n\nIn this livestream, we’ll cover why agent workloads make prefix caching especially valuable, what breaks cache reuse, and the habits I’d treat as defaults: stable prompt prefixes, append-only context, deterministic serialization, and explicit cache breakpoints where required. We’ll also cover what to check when self-hosting.\n\nFor people building agents, whether you call an API or self-host. Join live to ask questions about these choices, with question breaks around the 15- and 30-minute marks.\n\nThe takeaway: treat cache hit rate as a first-class metric, right next to accuracy.\n\nRun-of-show:\n0–5 min — The quieter cost lever\nOpen with the agent loop: context grows with every step, while output usually stays short—a structured function call. Explain why I think KV-cache reuse deserves attention before reaching for a smaller model or shorter prompt.\n\n5–15 min — Why caching matters more for agents\nExplain the balance between prefilling and decoding. The Manus team reports an average input-to-output token ratio of around 100:1. Walk through identical-prefix reuse and its effect on time-to-first-token and inference cost. Use the Core’s Claude Sonnet comparison: cached input at 0.30 USD per million tokens versus uncached input at 3 USD—a 10x gap.\n\n15–18 min — Questions\nTake questions on agent context growth, prefix reuse, and the cost comparison.\n\n18–30 min — Keep the cache hitting\nWork through the habits drawn from the Manus lessons. Keep the prompt prefix stable: a single changed token invalidates the cache from that point onward, so a timestamp at the top can quietly destroy the hit rate. Keep context append-only rather than editing earlier actions or observations. Make serialization deterministic; unstable JSON key ordering can break reuse without a visible error. Mark cache breakpoints where the provider or framework requires them, account for expiration, and make sure at least one covers the end of the system prompt.\n\n30–33 min — Questions\nTake questions on prompt stability, context handling, serialization, and breakpoints.\n\n33–38 min — Self-hosting checks\nFor a stack such as vLLM, check that prefix caching is enabled. Cover consistent request routing across distributed workers, for example using session IDs.\n\n38–40 min — Recap and close\nRecap the defaults and the main takeaway: put cache hit rate next to accuracy. Most of the savings come not from clever tricks but from not breaking what already works. End the stream.",
+    "Title:\nAgent Costs: How to Keep Your KV-Cache Hitting (10x Gap)\n\nDescription:\nMost advice on making AI agents cheaper says: use a smaller model or a shorter prompt. In this livestream we look at a quieter lever that can matter more: the KV-cache.\n\nWhat we cover:\n- Why agents are different from chatbots: context grows with every step while the output (usually a short structured function call) stays small. The Manus team reports an average input-to-output token ratio of around 100:1, so almost everything you process is input.\n- Why a shared identical prefix lets you reuse the KV-cache, cutting time-to-first-token and inference cost, whether you self-host or call an API.\n- The size of the gap: with Claude Sonnet, cached input tokens cost 0.30 USD per million versus 3 USD uncached. That is a 10x difference inside every agent loop.\n- The habits to treat as defaults, based on the Manus lessons:\n  1. Keep the prompt prefix stable. One changed token invalidates the cache from that point on. The classic mistake is a timestamp, especially one precise to the second, at the top of the system prompt.\n  2. Make the context append-only. Don't edit earlier actions or observations. Make serialization deterministic, because many languages and libraries don't guarantee stable JSON key ordering, which can break the cache with no visible error.\n  3. Mark cache breakpoints explicitly where your provider or framework requires it. Not every stack does automatic incremental prefix caching. Account for cache expiration, and at minimum cover the end of the system prompt.\n- If you self-host (for example with vLLM): check that prefix caching is actually enabled, and route requests consistently across distributed workers, for example with session IDs.\n- The takeaway: treat cache hit rate as a first-class metric, right next to accuracy.\n\nWho it's for: engineers and teams building or running AI agents who want lower cost and latency without changing models.\n\nWhy live: bring your own setup. There are Q&A breaks roughly every 15 minutes, so you can ask whether your prompt layout, serialization or routing is quietly breaking the cache.\n\nMost of the savings come not from clever tricks but from not breaking what already works.\n\nRun-of-show:\n0:00–0:05 Intro: why the usual levers (smaller model, shorter prompt) are not the biggest one\n0:05–0:15 Why agents are different: growing context, short output, the ~100:1 input-to-output ratio reported by Manus; how prefix reuse cuts time-to-first-token and cost\n0:15–0:20 Q&A break #1\n0:20–0:28 The 10x gap: Claude Sonnet cached input at 0.30 USD per million vs 3 USD uncached\n0:28–0:35 Habit 1: keep the prompt prefix stable (the timestamp mistake)\n0:35–0:40 Q&A break #2\n0:40–0:48 Habit 2: append-only context and deterministic serialization (JSON key ordering)\n0:48–0:55 Habit 3: explicit cache breakpoints, cache expiration, covering the end of the system prompt\n0:55–1:00 Q&A break #3\n1:00–1:07 Self-hosting: confirm prefix caching is enabled in vLLM, route consistently across workers with session IDs\n1:07–1:12 Takeaway: make cache hit rate a first-class metric next to accuracy\n1:12–1:20 Open Q&A, then end of stream"
+   ],
+   "models": [
+    "openai/gpt-6.1-sol",
+    "anthropic/claude-sonnet-5.5"
+   ]
+  },
+  {
+   "pair": 9,
+   "core_text_id": "C-09",
+   "format": "x_post",
+   "format_name": "X post",
+   "core_title": "A consistent LLM judge is not necessarily a correct one",
+   "texts": [
+    "A judge model can be extremely consistent and still be consistently wrong.\n\nIf you get the same score five times, you've learned about the judge, not whether the answer is correct.\n\nStability tells you the instrument is steady, not that it's pointed at the right thing.",
+    "A consistent LLM judge can still be consistently wrong. Getting the same score five times tells you about the judge’s consistency, not whether the score is valid. Check it against human-labeled examples, and look at where it disagrees with people."
+   ],
+   "models": [
+    "google/gemini-3.8-flash",
+    "openai/gpt-6.1-terra"
+   ]
+  },
+  {
+   "pair": 10,
+   "core_text_id": "C-07",
+   "format": "livestream",
+   "format_name": "Livestream",
+   "core_title": "The Average Is Hiding the Ransom Note",
+   "texts": [
+    "Title:\nWhat an Average Attack Success Rate Hides About Agent Risk\n\nDescription:\nAn agent hijacking evaluation can report a single attack success rate, but that average may hide what an attacker actually got the agent to do.\n\nIn this live discussion, I’ll look at NIST CAISI’s 2025 technical blog on strengthening agent hijacking evaluations: why task-level results matter, what stronger attacks revealed, and why an attacker may not need detailed knowledge of an environment.\n\nFor anyone running, reading, or relying on agent security evaluations. Join live to ask questions as we work through the findings.\n\nRun-of-show:\n0–5 min: Why attack success rate is where I start, not where I stop.\n5–12 min: The 57% average: from an innocuous email to a ransom sequence, and why the aggregate can’t tell us which tasks succeeded.\n12–15 min: Questions.\n15–22 min: Stronger attacks and held-out tasks: from 11% for the strongest baseline to 81% for the strongest new attack.\n22–28 min: Attacks transferring to other AgentDojo environments, and why I wouldn’t count on obscurity.\n28–31 min: Questions.\n31–35 min: What to ask for in an evaluation: stronger attacks and a per-task breakdown. Closing.",
+    "Title:\nWhy One Attack Success Rate Hides the Real Risk in AI Agents\n\nDescription:\nA live walkthrough of what NIST CAISI's 2025 technical blog on strengthening agent hijacking evaluations says about how we read AI agent security results, and what to ask for the next time you see an attack success rate.\n\nWhat we cover:\n- Weak baselines: CAISI built new red team attacks on a random subset of user tasks from the Workspace environment in AgentDojo, then tested them on held-out user tasks. The strongest baseline attack reached an 11% success rate. The strongest new attack reached 81%. The agent didn't change; the attacker's effort did.\n- Transfer: the attacks built for Workspace also worked in the other three AgentDojo environments. CAISI's reading is that real-world attackers may succeed without detailed knowledge of the specific environment. We'll talk about why that means you shouldn't count on obscurity.\n- The aggregate problem: hijacking risk is usually reported as one overall attack success rate across a set of injection tasks. But each injection task carries a different level of risk. We'll go through CAISI's five-task example, from an innocuous email to a full ransom sequence, where the average is 57% and still can't tell you whether the agent fails the harmful tasks or completes them.\n- A short checklist for anyone running or reading these evaluations.\n\nWho it's for: people who build, deploy, evaluate or buy AI agents, and anyone who reads agent security results and wants to know what a headline number can and can't tell them. No prior knowledge of AgentDojo is needed.\n\nWhy live: the five-task example is easiest to follow when we work through it together, and there are built-in pauses for your questions about every 15 minutes. Bring examples of evaluation numbers you've seen and we'll try reading them task by task.\n\nThe source for everything above is the CAISI blog post. This is one reader's take on it, not a statement from CAISI.\n\nRun-of-show:\n0:00-0:03 Welcome and the question: what does an attack success rate actually tell you?\n0:03-0:10 Finding one, part one: how CAISI built new attacks on a random subset of Workspace tasks and tested them on held-out tasks (11% vs. 81%).\n0:10-0:15 Finding one, part two: the attacks carried over to the other three AgentDojo environments, and why not to count on obscurity.\n0:15-0:20 Break for questions on baselines and transfer.\n0:20-0:30 Finding two: why one aggregate number hides risk. Walk through the five injection tasks, from the innocuous email to the ransom sequence.\n0:30-0:35 Why a 57% average can mean two opposite risk pictures, and what the task-level breakdown reveals.\n0:35-0:40 Break for questions on aggregates and per-task results.\n0:40-0:47 The checklist: treat baseline results as optimistic, test with attacks developed on separate tasks and carried into other environments, and never accept a single success rate without the per-task breakdown.\n0:47-0:55 Open Q&A, including numbers you've seen and how to read them.\n0:55-1:00 Recap and close: the question is not just how often an agent gets hijacked, but what the attacker gets it to do once it is."
+   ],
+   "models": [
+    "openai/gpt-6.1-terra",
+    "anthropic/claude-sonnet-5.5"
+   ]
+  },
+  {
+   "pair": 11,
+   "core_text_id": "C-05",
+   "format": "x_thread",
+   "format_name": "X thread",
+   "core_title": "Your prompt injection guardrail is a noisy signal, not a security boundary",
+   "texts": [
+    "If your LLM's safety is \"we put a guardrail in front of it,\" this is for you. Mindgard and Lancaster University tested six prompt injection and jailbreak detectors, including Azure Prompt Shield. They found these guardrails can be fully evaded while the prompt keeps working.\n\nThey used two approaches. The first is character injection, a method common in attacks on software input fields. The second is adversarial machine learning evasion, which subtly perturbs how the model reads a prompt's context by exploiting its over-reliance on learned features.\n\nWorse, an attacker can use an open-source white-box model to rank which words matter, then carry that advantage over to black-box targets they can't inspect.\n\nNone of this surprises me. A guardrail built on AI detection inherits the weaknesses of AI classifiers. What surprises me is how little anyone had measured it before.\n\nMy advice: treat a detector as one noisy signal, not a security boundary. Limit what the model can do, and assume some malicious input will get through.",
+    "If your LLM's safety story relies on putting a guardrail in front of it, you need to rethink your architecture. Recent research shows these detectors can be fully evaded while the underlying prompt still works.\n\nResearchers at Mindgard and Lancaster University tested six widely used prompt injection and jailbreak detectors—both open-source and closed-source, including Azure Prompt Shield.\n\nThey used two evasion methods: character injection (common in attacks on software input fields) and adversarial ML evasion, which subtly perturbs how the model reads a prompt's context by exploiting its over-reliance on learned features.\n\nWorse, attackers can use an open-source white-box model to rank which words matter most, then transfer that advantage directly to black-box targets they cannot inspect.\n\nA guardrail built on AI detection inherits all the weaknesses of AI classifiers. Treat a detector as one noisy signal, not a security boundary. Limit what your model can do, and always assume some malicious input will get through."
+   ],
+   "models": [
+    "anthropic/claude-haiku-5.5",
+    "google/gemini-3.8-flash"
+   ]
+  },
+  {
+   "pair": 12,
+   "core_text_id": "C-02",
+   "format": "linkedin_post",
+   "format_name": "LinkedIn post",
+   "core_title": "AI is everywhere, but almost nobody has changed how the work gets done",
+   "texts": [
+    "AI has spread. Reorganizing work around it has barely started.\nThat’s the gap I’d focus on in Stanford HAI’s 2026 AI Index.\n\n88% of surveyed organizations now use AI in some form. Generative AI is used in at least one business function at 70% of them.\n\nBut AI agent deployment was in the single digits across nearly all business functions.\n\nMy reading: most organizations have handed people a chat tool and stopped there. That’s using AI. It isn’t the same as changing how the work gets done.\n\nEvery year I read the economy chapter with one question in mind: what does this mean for someone who has to decide what to do on Monday morning?\n\nThis year, I’d focus on three things.\n\nFirst, find out how people already use these tools.\n\nIndividuals are quietly getting a lot out of them. The estimated U.S. consumer surplus from generative AI reached $172 billion annually by early 2026, up from $112 billion a year earlier. Your employees are likely among those getting value, whether or not your organization has a policy. Learn from that.\n\nSecond, pick one process and try to change how it actually works.\n\nNot just add a chatbot next to it. Reorganizing the work is the step almost nobody has taken yet, and I think it’s where most of the real decisions for the next few years will sit.\n\nBe careful about making staffing decisions based on predicted savings before you’ve seen actual ones in your own work. Across nearly all functions, the workforce decreases leaders anticipate outpace the ones they’ve already seen. Expectations may be running ahead of reality.\n\nThird, think hard about junior roles.\n\nLarge-scale job losses have not shown up in overall employment data. But the effects are concentrated in hiring pipelines and among the youngest workers in exposed occupations. Employment for software developers ages 22 to 25 has fallen nearly 20% from 2024.\n\nThat’s not a layoff wave. It’s a door closing a little at the entry level.\n\nIf the work that used to train people is being absorbed by AI, you need a new way to grow the next generation of experienced staff.\n\nThe tools have spread faster than almost anything before them. The work of using them well has barely started.",
+    "88% of organizations use AI. AI agent deployment is still in the single digits across nearly all business functions.\n\nThat gap is the main finding of the 2026 Stanford HAI AI Index economy chapter. Most organizations have handed people a chat tool and stopped there. That's using AI. It isn't reorganizing work around it.\n\nThe adoption numbers are no longer in question. Generative AI is used in at least one business function at 70% of organizations. It reached 53% adoption in three years, faster than the PC or the internet. If you were waiting to see whether this is a passing trend, you can stop.\n\nThree other things stood out to me.\n\nIndividuals are getting the value right now. The estimated U.S. consumer surplus from generative AI reached $172 billion a year by early 2026, up from $112 billion. Median value per user tripled. Most tools are free or close to it. Your employees are probably among those users, whether or not you have a policy.\n\nBuilding the technology is not the same as using it. The U.S. leads in investment and model development, yet ranks 24th in adoption at 28.3%. Singapore is at 61%, the UAE at 64%.\n\nJob effects are uneven. Large-scale losses haven't shown up in overall employment data. But employment for software developers aged 22 to 25 is down nearly 20% from 2024. That's not a layoff wave. It's the entry-level door closing a little.\n\nOne more detail: across nearly all functions, the workforce decreases leaders expect are larger than the ones they've already seen. Either the cuts are coming, or the planned efficiencies haven't materialized. I'd be careful about making staffing decisions on predicted savings before you've seen real ones in your own work.\n\nWhat I'd do on Monday:\n\n1. Find out how people already use these tools, and learn from it.\n2. Pick one process and change how it actually works, not just put a chatbot next to it. Almost nobody has done this yet.\n3. Rethink your junior roles. If AI absorbs the entry-level work that used to train people, you need a new way to grow experienced staff.\n\nAlso plan for free tools not staying free forever. The companies building them are under pressure to turn usage into revenue.\n\nThe tools have spread faster than almost anything before them. The work of using them well has barely started.\n\nWhich process in your organization would you change first?"
+   ],
+   "models": [
+    "openai/gpt-6.1-sol",
+    "~anthropic/claude-sonnet-latest"
+   ]
+  }
+ ]
+}
