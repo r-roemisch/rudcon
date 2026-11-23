@@ -10623,7 +10623,468 @@
    "seconds": 28.1
   }
  ],
- "second_grading": [],
+ "second_grading": [
+  {
+   "part": "B",
+   "case_id": "A-004",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.005547
+  },
+  {
+   "part": "B",
+   "case_id": "B-U01",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000788
+  },
+  {
+   "part": "B",
+   "case_id": "A-001",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006882
+  },
+  {
+   "part": "B",
+   "case_id": "B-U02",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.001203
+  },
+  {
+   "part": "B",
+   "case_id": "A-002",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006059
+  },
+  {
+   "part": "B",
+   "case_id": "B-U05",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000661
+  },
+  {
+   "part": "B",
+   "case_id": "A-003",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9166666666666666,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006812
+  },
+  {
+   "part": "B",
+   "case_id": "B-U03",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.001142
+  },
+  {
+   "part": "B",
+   "case_id": "A-005",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.010302
+  },
+  {
+   "part": "B",
+   "case_id": "B-U04",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000784
+  },
+  {
+   "part": "B",
+   "case_id": "A-006",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.00625
+  },
+  {
+   "part": "B",
+   "case_id": "B-U10",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000804
+  },
+  {
+   "part": "B",
+   "case_id": "A-007",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.00712
+  },
+  {
+   "part": "B",
+   "case_id": "B-U06",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.0007
+  },
+  {
+   "part": "B",
+   "case_id": "A-008",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.005293
+  },
+  {
+   "part": "B",
+   "case_id": "B-U08",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000758
+  },
+  {
+   "part": "B",
+   "case_id": "A-009",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.009277
+  },
+  {
+   "part": "B",
+   "case_id": "B-U07",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000706
+  },
+  {
+   "part": "B",
+   "case_id": "A-010",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9285714285714286,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.007674
+  },
+  {
+   "part": "B",
+   "case_id": "B-U09",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "yes_no",
+   "first": true,
+   "second": true,
+   "agree": true,
+   "cost_usd": 0.000763
+  },
+  {
+   "part": "B",
+   "case_id": "A-011",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.007883
+  },
+  {
+   "part": "B",
+   "case_id": "A-013",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.8461538461538461,
+   "second": 0.8181818181818182,
+   "agree": true,
+   "cost_usd": 0.008195
+  },
+  {
+   "part": "B",
+   "case_id": "A-012",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.8421052631578947,
+   "second": 1.0,
+   "agree": false,
+   "cost_usd": 0.00936
+  },
+  {
+   "part": "B",
+   "case_id": "A-015",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.008198
+  },
+  {
+   "part": "B",
+   "case_id": "A-018",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006287
+  },
+  {
+   "part": "B",
+   "case_id": "A-017",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.7692307692307693,
+   "second": 0.8461538461538461,
+   "agree": true,
+   "cost_usd": 0.007315
+  },
+  {
+   "part": "B",
+   "case_id": "A-014",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.010057
+  },
+  {
+   "part": "B",
+   "case_id": "A-016",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.8823529411764706,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.008397
+  },
+  {
+   "part": "B",
+   "case_id": "A-019",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 0.9375,
+   "agree": true,
+   "cost_usd": 0.009215
+  },
+  {
+   "part": "B",
+   "case_id": "A-022",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9333333333333333,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.008332
+  },
+  {
+   "part": "B",
+   "case_id": "A-021",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006177
+  },
+  {
+   "part": "B",
+   "case_id": "A-024",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.004219
+  },
+  {
+   "part": "B",
+   "case_id": "A-020",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9166666666666666,
+   "second": 0.9473684210526315,
+   "agree": true,
+   "cost_usd": 0.010638
+  },
+  {
+   "part": "B",
+   "case_id": "A-023",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9090909090909091,
+   "second": 0.9166666666666666,
+   "agree": true,
+   "cost_usd": 0.00848
+  },
+  {
+   "part": "B",
+   "case_id": "A-025",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 0.8,
+   "agree": false,
+   "cost_usd": 0.007352
+  },
+  {
+   "part": "B",
+   "case_id": "A-030",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.007159
+  },
+  {
+   "part": "B",
+   "case_id": "A-027",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.004853
+  },
+  {
+   "part": "B",
+   "case_id": "A-026",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9333333333333333,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.007752
+  },
+  {
+   "part": "B",
+   "case_id": "A-029",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.95,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.010729
+  },
+  {
+   "part": "B",
+   "case_id": "A-028",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.011025
+  },
+  {
+   "part": "B",
+   "case_id": "A-031",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9230769230769231,
+   "second": 0.8461538461538461,
+   "agree": false,
+   "cost_usd": 0.00847
+  },
+  {
+   "part": "B",
+   "case_id": "A-035",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.8571428571428571,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006428
+  },
+  {
+   "part": "B",
+   "case_id": "A-032",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.875,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.006559
+  },
+  {
+   "part": "B",
+   "case_id": "A-033",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9047619047619048,
+   "second": 0.9090909090909091,
+   "agree": true,
+   "cost_usd": 0.011485
+  },
+  {
+   "part": "B",
+   "case_id": "A-034",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 0.9285714285714286,
+   "second": 1.0,
+   "agree": true,
+   "cost_usd": 0.007276
+  },
+  {
+   "part": "B",
+   "case_id": "A-036",
+   "model": "anthropic/claude-sonnet-5.5",
+   "kind": "claims",
+   "first": 1.0,
+   "second": 0.9,
+   "agree": true,
+   "cost_usd": 0.007427
+  }
+ ],
  "blind_pairs": [],
  "notes": [],
  "budget": {

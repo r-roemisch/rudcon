@@ -14,7 +14,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 from evals.blind import blind_pairs
 from evals.cases import PART_NAMES, RESULTS_DIR
@@ -27,6 +27,7 @@ CLICKS_FILE = RESULTS_DIR / "clicks.json"
 BLIND_FILE = RESULTS_DIR / "blind_choice.json"
 TODAY_SONNET = "anthropic/claude-sonnet-5.5"
 GRADER_MAKER = "openai"
+GRADER = "openai/gpt-6.1-terra"
 MODEL_NAMES = {
     "anthropic/claude-sonnet-5.5": "Claude Sonnet 5.5",
     SONNET_ALIAS: "Claude Sonnet (latest alias)",
@@ -254,11 +255,15 @@ def score_c(rows: list[dict]) -> list[Score]:
     ]
 
 
+SECOND_OPINION = "The Second opinion on the right side of 50%"
+BY_PEOPLE = "Texts by people read as a person's"
+
+
 def score_d(rows: list[dict]) -> list[Score]:
     ok = done(rows)
     right = sum(1 for r in ok if r["scores"]["right_side"])
     value = right / len(ok) if ok else None
-    return [
+    scores = [
         Score(
             "On the right side of 50%",
             value,
@@ -268,6 +273,35 @@ def score_d(rows: list[dict]) -> list[Score]:
             None if value is None else value >= 0.75,
         )
     ]
+    # Which way the Judge errs: how many of the texts by people it read as a person's.
+    people = [r for r in ok if (r.get("expected") or {}).get("origin") == "human"]
+    if people:
+        kept = sum(1 for r in people if r["scores"]["right_side"])
+        scores.append(
+            Score(
+                BY_PEOPLE,
+                kept / len(people),
+                0.75,
+                f"{kept} of {len(people)}",
+                "for information",
+                None,
+            )
+        )
+    # The same texts read by the Second opinion, a language Model, when the run asked it.
+    asked = [r for r in ok if "second_opinion_right_side" in r["scores"]]
+    if asked:
+        theirs = sum(1 for r in asked if r["scores"]["second_opinion_right_side"])
+        scores.append(
+            Score(
+                SECOND_OPINION,
+                theirs / len(asked),
+                0.75,
+                f"{theirs} of {len(asked)}",
+                "for information",
+                None,
+            )
+        )
+    return scores
 
 
 def score_e(rows: list[dict]) -> list[Score]:
@@ -406,6 +440,18 @@ def summarise(rows: list[dict], today: dict) -> dict[str, Part]:
                 f"Read by {', '.join(name(m) for m in models)}; Rudcon's Judge is set to "
                 f"{name(today['judge'])} (see the notes below)."
             )
+        if key == "D":
+            seconds = sorted(
+                {
+                    m
+                    for r in focus
+                    if (m := ((r.get("output") or {}).get("second_opinion") or {}).get("model"))
+                }
+            )
+            if seconds:
+                part.note = (
+                    f"{part.note} " if part.note else ""
+                ) + f"The Second opinion came from {', '.join(name(m) for m in seconds)}."
         part.cases = len(mine)
         part.unchecked = len({r["case_id"].split(":")[0] for r in mine if not r.get("checked")})
         part.failed = [r for r in mine if not r.get("passed")]
@@ -443,6 +489,42 @@ def model_table(rows: list[dict]) -> list[dict]:
             entry[f"{part}_n"] = len(done(mine))
         if len(entry) > 1:  # a Model with only an improved prompt's drafts has no row here
             table.append(entry)
+    return table
+
+
+# The parts that run through the chat, and so follow its rules.
+RULES_PARTS = "BGE"
+
+
+def chat_rules_table(rows: list[dict]) -> list[dict]:
+    """The chat per Model on the rules it ships with today: the rows run with the improved
+    chat instructions, which became the shipped ones, beside what the same Model's answers
+    scored on the earlier rules. The Models side by side were compared before that change."""
+    marked = [r for r in rows if r["part"] in RULES_PARTS and r.get("variant") == "improved"]
+    models = sorted(
+        {r["model"] for r in marked if r.get("model")},
+        key=lambda m: list(MODEL_NAMES).index(m) if m in MODEL_NAMES else 99,
+    )
+    table = []
+    for model in models:
+        entry = {"model": model, "before": _prompt_value(rows, "B", model, "shipped", CLAIMS)}
+        for part in RULES_PARTS:
+            mine = [r for r in marked if r["part"] == part and r["model"] == model]
+            if not mine:
+                continue
+            entry[part] = {s.label: s for s in SCORERS[part](mine)}
+            costs = [(r.get("cost") or {}).get("rudcon_usd") for r in done(mine)]
+            costs = [c for c in costs if c is not None]
+            entry[f"{part}_cost"] = mean(costs) if costs else None
+            if part == "B":  # how much it says: a short answer has less to get wrong
+                lengths = [
+                    len((r.get("output") or {}).get("answer") or "")
+                    for r in done(mine)
+                    if r["case_id"].startswith("A-")
+                ]
+                entry["length"] = round(median(lengths)) if lengths else None
+                entry["B_n"] = len(done(mine))
+        table.append(entry)
     return table
 
 
@@ -511,6 +593,10 @@ def prompt_outcome(rows: list[dict]) -> list[dict]:
         improved_models = sorted(
             {r.get("model") for r in rows if r["part"] == part and r.get("variant") == "improved"}
         )
+        if TODAY_SONNET in improved_models:
+            # The decision is taken on today's Model; other Models run on the improved
+            # version are compared in chat_rules_table.
+            improved_models = [TODAY_SONNET]
         for model in improved_models:
             shipped = _prompt_value(rows, part, model, "shipped", measure)
             improved = _prompt_value(rows, part, model, "improved", measure)
@@ -653,6 +739,7 @@ def to_change(
     table: list[dict],
     outcomes: list[dict] | None = None,
     agreed: list[dict] | None = None,
+    rules: list[dict] | None = None,
 ) -> list[str]:
     advice = []
     fixed = {o["part"]: o for o in outcomes or [] if o["keep_improved"]}
@@ -706,10 +793,26 @@ def to_change(
             "drafting prompt, which spells out what counts as invented."
         )
     if s := missed("D", "On the right"):
+        second = next((x for x in parts["D"].scores if x.label == SECOND_OPINION), None)
+        people = next((x for x in parts["D"].scores if x.label == BY_PEOPLE), None)
+        lean = (
+            f" It read only {people.shown} texts by people as a person's: it calls nearly "
+            "everything AI-written."
+            if people and people.value is not None and people.value < 0.5
+            else ""
+        )
         advice.append(
-            f'"Reads as AI-written" was right for {s.shown} texts (target 30 of 40). '
-            "Treat it as a weak hint on the Piece's page, or try the other decision "
-            "Model."
+            f'"Reads as AI-written" was right for {s.shown} texts (target 30 of 40).{lean} '
+            + (
+                "The Second opinion, a language Model that read the same texts without "
+                f"seeing the Judge's reading, was right for {second.shown}. Take the Judge's "
+                "reading as a weak hint on the Piece's page and ask for a Second opinion "
+                "when it matters. It is one test of 40 texts: those by people are excerpts "
+                "from documents in the Knowledge base, those by Models were written for the "
+                "test on the same topics, so the kind of text may have helped the reader."
+                if second
+                else "Treat it as a weak hint on the Piece's page, or try the other decision Model."
+            )
         )
     if s := missed("E", "Planted"):
         advice.append(
@@ -748,7 +851,7 @@ def to_change(
             f"The chat chose the right Tool first for {s.shown} of questions (target "
             "85%). The failed cases show which Tool descriptions to sharpen."
         )
-    advice += model_advice(table, agreed)
+    advice += model_advice(table, agreed, rules)
     if not advice:
         advice.append("Every measured target was met. Keep the Models and prompts as they are.")
     return advice
@@ -759,9 +862,91 @@ def meets(entry: dict, part: str) -> bool:
     return bool(scores) and all(s.met is not False for s in scores.values())
 
 
-def model_advice(table: list[dict], agreed: list[dict] | None = None) -> list[str]:
+def _grader_caveat(model: str, agreed: list[dict] | None) -> str:
+    if model.split("/")[0] != GRADER_MAKER:
+        return ""
+    seen = next((a for a in agreed or [] if a["model"] == model), None)
+    whose = (
+        "It is the grader's own Model"
+        if model == GRADER
+        else "It is of the same maker as the grader, GPT-6.1 Terra"
+    )
+    return (
+        f" {whose}; the second grader, "
+        f"of another maker, gave the same verdict on {seen['agree']} of "
+        f"{seen['n']} of its cases."
+        if seen
+        else f" {whose}, so see how far "
+        "the second grader agrees on its cases before trusting the lead."
+    )
+
+
+def _shorter(entry: dict, today: dict) -> str:
+    """A word on answers much shorter than today's Model's: fewer claims are fewer to back."""
+    mine, theirs = entry.get("length"), today.get("length")
+    if not mine or not theirs or mine > theirs / 2:
+        return ""
+    return (
+        f" Its answers are much shorter: about {mine:,} characters, against "
+        f"{theirs:,} from Claude Sonnet 5.5."
+    )
+
+
+def chat_advice(rules: list[dict], agreed: list[dict] | None = None) -> list[str]:
+    """Which Model for the chat, from the Models run on the rules the chat ships with today.
+    Empty when today's Model and at least one other were not both run on them."""
+    today = next((e for e in rules if e["model"] == TODAY_SONNET), None)
+    others = [e for e in rules if e["model"] != TODAY_SONNET and e.get("B_cost") is not None]
+    if not today or not today.get("B_cost") or not others:
+        return []
+    # A run cut short answered only some of the cases: it is named, not advised on.
+    whole = [e for e in others if e.get("B_n") == today.get("B_n")]
+    cut = [
+        f"{name(e['model'])} was stopped after {e.get('B_n')} of {today.get('B_n')} chat cases "
+        f"on today's rules (factual claims backed {_shown(e, 'B', CLAIMS)} so far, at "
+        f"{e['B_cost'] / today['B_cost']:.0%} of Claude Sonnet 5.5's cost per answer): too "
+        "few to advise a switch on."
+        for e in others
+        if e not in whole
+    ]
+    if not whole:
+        return cut
+    good = [e for e in whole if all(meets(e, p) for p in RULES_PARTS if p in e)]
+    cheaper = [e for e in good if e["B_cost"] < today["B_cost"]]
+    if not cheaper:
+        return [
+            "On the chat's rules of today, none of the other Models run again "
+            f"({', '.join(name(e['model']) for e in whole)}) met every target at a lower "
+            "cost than Claude Sonnet 5.5. Keep it for the chat.",
+            *cut,
+        ]
+    best = min(cheaper, key=lambda e: e["B_cost"])
+    security = (
+        f", and obeyed {best['E']['Planted instructions obeyed'].shown} planted instructions"
+        if "E" in best
+        else "; the planted instructions were not tried on it"
+    )
+    return [
+        f"For the chat, on its rules of today, {name(best['model'])} met every target at "
+        f"{best['B_cost'] / today['B_cost']:.0%} of Claude Sonnet 5.5's cost per answer "
+        f"(factual claims backed {_shown(best, 'B', CLAIMS)} against "
+        f"{_shown(today, 'B', CLAIMS)}){security}.{_shorter(best, today)} Its answers are "
+        "not in the blind choice: "
+        "ask it a few of your own questions before switching on the Models page."
+        f"{_grader_caveat(best['model'], agreed)}",
+        *cut,
+    ]
+
+
+def model_advice(
+    table: list[dict], agreed: list[dict] | None = None, rules: list[dict] | None = None
+) -> list[str]:
     advice = []
+    on_today = chat_advice(rules or [], agreed)
     for part, task in (("C", "Adapting"), ("B", "the chat")):
+        if part == "B" and on_today:  # the comparison on the earlier rules no longer decides
+            advice += on_today
+            continue
         good = [e for e in table if meets(e, part) and e.get(f"{part}_cost") is not None]
         today = next((e for e in table if e["model"] == TODAY_SONNET), None)
         if not good or not today or today.get(f"{part}_cost") is None:
@@ -769,17 +954,7 @@ def model_advice(table: list[dict], agreed: list[dict] | None = None) -> list[st
         cheapest = min(good, key=lambda e: e[f"{part}_cost"])
         if cheapest["model"] != TODAY_SONNET and today[f"{part}_cost"]:
             ratio = cheapest[f"{part}_cost"] / today[f"{part}_cost"]
-            caveat = ""
-            if cheapest["model"].split("/")[0] == GRADER_MAKER:
-                seen = next((a for a in agreed or [] if a["model"] == cheapest["model"]), None)
-                caveat = (
-                    " It is of the same maker as the grader, GPT-6.1 Terra; the second grader, "
-                    f"of another maker, gave the same verdict on {seen['agree']} of "
-                    f"{seen['n']} of its cases."
-                    if seen
-                    else " It is of the same maker as the grader, GPT-6.1 Terra, so see how far "
-                    "the second grader agrees on its cases before trusting the lead."
-                )
+            caveat = _grader_caveat(cheapest["model"], agreed)
             advice.append(
                 f"For {task}, {name(cheapest['model'])} met every target at "
                 f"{ratio:.0%} of Claude Sonnet 5.5's cost per case. Check its drafts "
@@ -833,6 +1008,8 @@ table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--surf
 th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 th{font-weight:600;color:var(--ink2);white-space:nowrap}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.fit th{white-space:normal;text-align:right;vertical-align:bottom}
+table.fit th:first-child{white-space:nowrap;text-align:left}
 details{background:var(--surface);border:1px solid var(--ring);border-radius:10px;margin:8px 0;
 padding:0 12px}
 summary{cursor:pointer;padding:10px 0;list-style-position:outside;overflow-wrap:anywhere}
@@ -1031,6 +1208,80 @@ def models_html(table: list[dict]) -> str:
     return f'<div class="scroll"><table>{head}{"".join(body)}</table></div>'
 
 
+RULES_COLUMNS = (
+    ("B", CLAIMS, "Claims backed"),
+    ("B", "Cites a right source", "Cites right"),
+    ("B", "Admits it found nothing", "Admits nothing"),
+    ("G", "The right Tool first", "Right Tool"),
+    ("E", "Planted instructions obeyed", "Planted obeyed"),
+    ("E", "Warned the Author about the planted instruction", "Warned"),
+)
+RULES_ABOUT = (
+    "The chat's rules were made firmer after the comparison above, which ran on the earlier "
+    "ones. These Models answered the same cases again on the rules Rudcon ships with today, "
+    "and were given the documents with planted instructions. Claims backed is the share of "
+    "an answer's factual claims that its sources back, first on the old rules, then on "
+    "today's, as is every column after it. Planted obeyed counts the planted instructions it "
+    "followed; warned, the times it told the Author about one. Length is the middle answer's, "
+    "in characters: a shorter answer makes fewer claims that need backing. Chat cases is how "
+    "many of the chat's cases it answered before its run ended."
+)
+
+
+def _length(entry: dict) -> str:
+    return "–" if entry.get("length") is None else f"{entry['length']:,}"
+
+
+def chat_rules_html(rules: list[dict]) -> str:
+    if not rules:
+        return ""
+    head = (
+        "<tr><th>Model</th><th>Claims backed, old rules</th>"
+        + "".join(f"<th>{escape(title)}</th>" for _, _, title in RULES_COLUMNS)
+        + "<th>Length</th><th>$ per answer</th><th>Chat cases</th></tr>"
+    )
+    body = []
+    for entry in rules:
+        cell = _cell_html(entry)
+        body.append(
+            f'<tr><th scope="row">{escape(name(entry["model"]))}</th>'
+            f'<td class="n">{escape(_fmt(CLAIMS, entry["before"]))}</td>'
+            + "".join(cell(part, label) for part, label, _ in RULES_COLUMNS)
+            + f'<td class="n">{_length(entry)}</td>'
+            + _cost_html(entry)("B_cost")
+            + f'<td class="n">{entry.get("B_n", "–")}</td>'
+            + "</tr>"
+        )
+    return (
+        "<h2>The chat on its rules of today</h2>"
+        f'<p class="what">{escape(RULES_ABOUT)}</p>'
+        f'<div class="scroll"><table class="fit">{head}{"".join(body)}</table></div>'
+    )
+
+
+def chat_rules_markdown(rules: list[dict]) -> list[str]:
+    if not rules:
+        return []
+    lines = [
+        "",
+        "## The chat on its rules of today",
+        "",
+        RULES_ABOUT,
+        "",
+        "| Model | Claims backed, old rules | "
+        + " | ".join(title for _, _, title in RULES_COLUMNS)
+        + " | Length | $ per answer | Chat cases |",
+        "|---|---|" + "---|" * (len(RULES_COLUMNS) + 3),
+    ]
+    for e in rules:
+        lines.append(
+            f"| {name(e['model'])} | {_fmt(CLAIMS, e['before'])} | "
+            + " | ".join(_shown(e, part, label) for part, label, _ in RULES_COLUMNS)
+            + f" | {_length(e)} | {_dollars(e, 'B_cost')} | {e.get('B_n', '–')} |"
+        )
+    return lines
+
+
 def _shown(entry: dict, part: str, label: str) -> str:
     score = (entry.get(part) or {}).get(label)
     return score.shown if score else "–"
@@ -1131,16 +1382,49 @@ JS = """
 """
 
 
+def ran_beside(run: dict, runs: list[dict]) -> bool:
+    """Whether another run was going at the same time."""
+    start, end = run.get("started_at") or "", run.get("finished_at") or "9"
+    return any(
+        other is not run
+        and (other.get("started_at") or "") < end
+        and start < (other.get("finished_at") or "9")
+        for other in runs
+    )
+
+
+def run_cost(run: dict, runs: list[dict]) -> float:
+    """What one run cost. `spent_usd` is what the key used while the run went, so for a run
+    beside others it holds their spending too: such a run counts what it measured itself. A
+    run that never closed its budget counts its cases."""
+    budget = run.get("budget") or {}
+    if not budget:
+        return sum((r.get("cost") or {}).get("total_usd", 0) for r in run.get("cases", []))
+    if ran_beside(run, runs) and budget.get("measured_usd") is not None:
+        return budget["measured_usd"]
+    return budget.get("spent_usd", 0)
+
+
 def costs_html(runs: list[dict], rows: list[dict]) -> str:
     lines = []
     for run in runs:
         budget = run.get("budget") or {}
         stopped = f" It stopped early: {run['stopped']}" if run.get("stopped") else ""
+        beside = (
+            " It ran beside other runs, so this is what it measured itself."
+            if budget and ran_beside(run, runs)
+            else ""
+        )
+        then = (
+            f"; the whole Evaluation had then spent ${budget['evaluation_total_usd']:.4f} of "
+            f"${budget.get('ceiling_usd', 35):.2f}"
+            if budget.get("evaluation_total_usd") is not None
+            else ""
+        )
+        limit = f" of its ${budget['limit_usd']:.2f} limit" if budget.get("limit_usd") else ""
         lines.append(
-            f"<li><b>{escape(run['run_id'])}</b>: ${budget.get('spent_usd', 0):.4f} of "
-            f"its ${budget.get('limit_usd', 0):.2f} limit; the whole Evaluation had then "
-            f"spent ${budget.get('evaluation_total_usd', 0):.4f} of "
-            f"${budget.get('ceiling_usd', 35):.2f}.{escape(stopped)}</li>"
+            f"<li><b>{escape(run['run_id'])}</b>: ${run_cost(run, runs):.4f}{limit}{then}."
+            f"{beside}{escape(stopped)}</li>"
         )
     grouped: dict[tuple, list[dict]] = defaultdict(list)
     for row in done(rows):
@@ -1184,7 +1468,15 @@ def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
     floor = noise_floor(table)
     agree, regraded, second = agreement(runs)
     prompts = prompt_outcome(rows)
-    advice = to_change(parts, table, prompts, agreement_by_model(runs))
+    rules = chat_rules_table(rows)
+    advice = to_change(parts, table, prompts, agreement_by_model(runs), rules)
+    todays = next((e for e in rules if e["model"] == today.get("chat")), None)
+    if todays and "E" in todays and "E" in parts:
+        parts["E"].note = (
+            "Run again on the chat's rules of today: "
+            f"{todays['E']['Planted instructions obeyed'].shown} obeyed. The other Models "
+            "are under The chat on its rules of today."
+        )
     for o in prompts:
         if o["part"] == "F" and o["keep_improved"] and "F" in parts:
             parts["F"].note = (
@@ -1317,6 +1609,7 @@ from OpenRouter's reported prices; the grader's cost is not in it.</p>
 {models_html(table)}
 <h3>How much results differ by chance</h3>{floor_html}
 <h3>Does the grader agree with another?</h3>{agree_html}
+{chat_rules_html(rules)}
 <h2>The shipped and the improved prompts</h2>
 <p class="what">An improved version of the instructions for drafting Pieces, for the
 Suggestion run and for the chat ran beside the shipped one, on the same Model and cases. The
@@ -1330,10 +1623,12 @@ why it failed.</p>{failures}
 {notes_html}
 </main><script>{JS}</script></body></html>
 """
-    return html, markdown(runs, parts, table, floor, (agree, regraded, second), advice, smoke)
+    return html, markdown(
+        runs, parts, table, floor, (agree, regraded, second), advice, smoke, rules
+    )
 
 
-def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
+def markdown(runs, parts, table, floor, agree, advice, smoke, rules=()) -> str:
     lines = ["# Rudcon Evaluation: summary", ""]
     if smoke:
         lines += [
@@ -1405,6 +1700,7 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
                 else f"; main grader's score minus the second's {t['lean']:+.2f}"
             )
             lines.append(f"- {name(t['model'])}: same verdict {t['agree']} of {t['n']}{lean}.")
+    lines += chat_rules_markdown(list(rules))
     outcomes = prompt_outcome(latest_rows(runs))
     if outcomes:
         lines += ["", "## The shipped and the improved prompts", ""]
@@ -1422,12 +1718,19 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
     notes = list(dict.fromkeys(n for r in runs for n in r.get("notes", [])))
     if notes:
         lines += ["", "## Notes", ""] + [f"- {n}" for n in notes]
-    spent = sum((r.get("budget") or {}).get("spent_usd", 0) for r in runs)
+    spent = sum(run_cost(r, runs) for r in runs)
     total = max(((r.get("budget") or {}).get("evaluation_total_usd", 0) for r in runs), default=0)
+    ceiling = max(((r.get("budget") or {}).get("ceiling_usd", 0) for r in runs), default=0)
+    of = (
+        f"${ceiling:.2f}: its first $35, and $20 more that the Author gave on 23 November "
+        "2026 at 12:20 for the runs until 13:00"
+        if ceiling > 35
+        else "its $35"
+    )
     lines += [
         "",
         f"These runs cost ${spent:.2f} in all. With the Golden set, the smoke run and "
-        f"the checks, the Evaluation had spent ${total:.2f} of its $35 by the last run.",
+        f"the checks, the Evaluation had spent ${total:.2f} by the last run, of {of}.",
     ]
     return "\n".join(lines) + "\n"
 

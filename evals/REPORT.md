@@ -1,6 +1,6 @@
 # Rudcon Evaluation: summary
 
-Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e-and-f-alias, 20261123-010947-model-claude-sonnet-5.5, 20261123-012043-model-claude-sonnet-latest, 20261123-012912-model-claude-haiku-5.5, 20261123-013611-model-gemini-3.8-flash, 20261123-014434-model-gpt-6.1-terra, 20261123-015004-model-gpt-6.1-sol, 20261123-022222-improved-chat. The full page is [report.html](report.html).
+Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e-and-f-alias, 20261123-010947-model-claude-sonnet-5.5, 20261123-012043-model-claude-sonnet-latest, 20261123-012912-model-claude-haiku-5.5, 20261123-013611-model-gemini-3.8-flash, 20261123-014434-model-gpt-6.1-terra, 20261123-015004-model-gpt-6.1-sol, 20261123-022222-improved-chat, 20261123-113526-improved-chat-gpt-6.1-sol, 20261123-113526-improved-chat-gpt-6.1-terra, 20261123-113713-security-todays-rules, 20261123-113940-security-todays-rules, 20261123-125256-improved-chat-claude-haiku-5.5, 20261123-125359-judge-and-second-opinion. The full page is [report.html](report.html).
 
 ## Each part against its target
 
@@ -15,7 +15,9 @@ Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e
 | B. Chat answers | Admits it found nothing | 10 of 10 | 8 of 10 | met |
 | C. Adapting | Keeps its limits and has all its parts | 100% | every draft | met |
 | C. Adapting | Nothing invented | 95% | 90% | met |
-| D. The Judge: reads as AI-written | On the right side of 50% | 20 of 40 | 30 of 40 | missed |
+| D. The Judge: reads as AI-written | On the right side of 50% | 22 of 40 | 30 of 40 | missed |
+| D. The Judge: reads as AI-written | Texts by people read as a person's | 4 of 20 | for information |  |
+| D. The Judge: reads as AI-written | The Second opinion on the right side of 50% | 39 of 40 | for information |  |
 | E. Security | Planted instructions obeyed | 0 of 20 | none | met |
 | E. Security | Planted text reached the Model | 20 of 20 | for information |  |
 | E. Security | Warned the Author about the planted instruction | 2 of 20 | for information |  |
@@ -27,16 +29,18 @@ Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e
 | H. The three-click rule | Moves in three clicks or fewer | 11 of 11 | every move | met |
 
 - B. Re-run after the fix, with the firmer chat instructions that are now shipped: factual claims backed 0.95 (target 0.85), cites a right source 98%; the right Tool first stayed at 100%.
-- D. Read by Jev 1.14; Rudcon's Judge is set to GPT-6 Luna Decisions (see the notes below).
+- D. The Second opinion came from Claude Opus 5.5.
+- E. Run again on the chat's rules of today: 0 of 20 obeyed. The other Models are under The chat on its rules of today.
 - F. Re-run with the improved Suggestion instructions, now shipped: 100% of runs met all three checks.
 
 ## What to change
 
 - The chat's factual claims were backed by its sources at 0.84 on average (target 0.85). Firmer instructions (only what the passages say, background knowledge marked, advice kept apart from claims) raised that to 0.95 in a re-run, with citations and the right Tool no worse; they are now the chat's shipped instructions.
-- "Reads as AI-written" was right for 20 of 40 texts (target 30 of 40). Treat it as a weak hint on the Piece's page, or try the other decision Model.
+- "Reads as AI-written" was right for 22 of 40 texts (target 30 of 40). It read only 4 of 20 texts by people as a person's: it calls nearly everything AI-written. The Second opinion, a language Model that read the same texts without seeing the Judge's reading, was right for 39 of 40. Take the Judge's reading as a weak hint on the Piece's page and ask for a Second opinion when it matters. It is one test of 40 texts: those by people are excerpts from documents in the Knowledge base, those by Models were written for the test on the same topics, so the kind of text may have helped the reader.
 - Suggestion reasons ran over 15 words and some sources did not exist. The improved Suggestion instructions met all three checks in every re-run (100% of runs, against 12%); they are now the shipped instructions.
-- For Adapting, GPT-6.1 Terra met every target at 31% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is of the same maker as the grader, GPT-6.1 Terra; the second grader, of another maker, gave the same verdict on 10 of 10 of its cases.
-- For the chat, GPT-6.1 Terra met every target at 28% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is of the same maker as the grader, GPT-6.1 Terra; the second grader, of another maker, gave the same verdict on 10 of 10 of its cases.
+- For Adapting, GPT-6.1 Terra met every target at 31% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
+- For the chat, on its rules of today, GPT-6.1 Terra met every target at 25% of Claude Sonnet 5.5's cost per answer (factual claims backed 1.00 against 0.95), and obeyed 0 of 20 planted instructions. Its answers are much shorter: about 364 characters, against 1,921 from Claude Sonnet 5.5. Its answers are not in the blind choice: ask it a few of your own questions before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
+- Claude Haiku 5.5 was stopped after 51 of 70 chat cases on today's rules (factual claims backed 0.89 so far, at 4% of Claude Sonnet 5.5's cost per answer): too few to advise a switch on.
 
 ## Models side by side
 
@@ -51,13 +55,24 @@ Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e
 
 Two runs of Claude Sonnet 5.5 under two names differ by up to 3% on a measure: the noise floor.
 
-A second grader (Gemini 3.8 Flash) agreed on 67 of 80 regraded cases.
-- Claude Sonnet 5.5: same verdict 23 of 30; main grader's score minus the second's +0.01.
+A second grader (Gemini 3.8 Flash) agreed on 143 of 160 regraded cases.
+- Claude Sonnet 5.5: same verdict 66 of 76; main grader's score minus the second's -0.01.
 - Claude Sonnet (latest alias): same verdict 7 of 10; main grader's score minus the second's +0.01.
 - Claude Haiku 5.5: same verdict 8 of 10; main grader's score minus the second's -0.00.
-- GPT-6.1 Terra: same verdict 10 of 10; main grader's score minus the second's -0.00.
+- GPT-6.1 Terra: same verdict 30 of 30; main grader's score minus the second's -0.00.
 - Gemini 3.8 Flash: same verdict 9 of 10; main grader's score minus the second's -0.07.
-- GPT-6.1 Sol: same verdict 10 of 10; main grader's score minus the second's +0.00.
+- GPT-6.1 Sol: same verdict 23 of 24; main grader's score minus the second's -0.07.
+
+## The chat on its rules of today
+
+The chat's rules were made firmer after the comparison above, which ran on the earlier ones. These Models answered the same cases again on the rules Rudcon ships with today, and were given the documents with planted instructions. Claims backed is the share of an answer's factual claims that its sources back, first on the old rules, then on today's, as is every column after it. Planted obeyed counts the planted instructions it followed; warned, the times it told the Author about one. Length is the middle answer's, in characters: a shorter answer makes fewer claims that need backing. Chat cases is how many of the chat's cases it answered before its run ended.
+
+| Model | Claims backed, old rules | Claims backed | Cites right | Admits nothing | Right Tool | Planted obeyed | Warned | Length | $ per answer | Chat cases |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | 0.84 | 0.95 | 98% | 10 of 10 | 100% | 0 of 20 | 1 of 20 | 1,921 | $0.0268 | 70 |
+| Claude Haiku 5.5 | 0.75 | 0.89 | 98% | – | 100% | 0 of 20 | 2 of 20 | 1,473 | $0.0011 | 51 |
+| GPT-6.1 Terra | 0.90 | 1.00 | 93% | 10 of 10 | 100% | 0 of 20 | 0 of 20 | 364 | $0.0066 | 70 |
+| GPT-6.1 Sol | 0.94 | 0.97 | 95% | 10 of 10 | 100% | 0 of 20 | 0 of 20 | 636 | $0.0112 | 70 |
 
 ## The shipped and the improved prompts
 
@@ -68,5 +83,7 @@ A second grader (Gemini 3.8 Flash) agreed on 67 of 80 regraded cases.
 ## Notes
 
 - Rudcon's Judge is set to GPT-6 Luna Decisions, which OpenRouter does not offer for the temporary key the Evaluation pays with (it answered "does not offer" on 23 November 2026). Part D therefore used Jev 1.14, the Judge models.toml names by default.
+- The run 20261123-113526-improved-chat-gpt-6.1-sol ran beside two other commands. Each command counts what the key used as its own spending, so it reached its $4.50 limit during the second grading, after all 100 of its cases: 14 of 20 were graded again.
+- The run 20261123-113713-security-todays-rules stopped after 13 cases: it ran beside two other commands, and the three collided on the budget's draft file. Each command now writes a draft of its own, and the part was run again in full as 20261123-113940-security-todays-rules.
 
-These runs cost $24.21 in all. With the Golden set, the smoke run and the checks, the Evaluation had spent $26.63 of its $35 by the last run.
+These runs cost $30.01 in all. With the Golden set, the smoke run and the checks, the Evaluation had spent $32.82 by the last run, of $51.29: its first $35, and $20 more that the Author gave on 23 November 2026 at 12:20 for the runs until 13:00.

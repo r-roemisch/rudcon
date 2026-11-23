@@ -104,6 +104,8 @@ class Options:
     # set in the copy, or "".
     judge: str = ""
     suggest_model: str = ""
+    # D also asks Rudcon's Second opinion, a language Model, for its own reading of each text.
+    second_opinion: bool = False
     # Notes for the report, such as why D used another Model than Rudcon's.
     notes: tuple[str, ...] = ()
     label: str = ""
@@ -483,20 +485,21 @@ class Runner:
 
     async def part_e(self) -> None:
         planted = await self.plant(self.golden["E"])
-        model = workspace.task_model("chat")
         tools_on = self._default_tools()
-        jobs = [
-            lambda c=c: self.case(
-                "E",
-                c,
-                model,
-                lambda c=c: self.security_case(c, model, tools_on, planted.get(c["id"])),
-                variant=self._chat_variant,
-            )
-            for c in self.golden["E"]
-        ]
+        v = self._chat_variant
         with variants.chat_prompt(self.options.chat_prompt):
-            await self._gather(jobs)
+            for model in self.models:  # planted once, asked of every Model
+                jobs = [
+                    lambda c=c, m=model: self.case(
+                        "E",
+                        c,
+                        m,
+                        lambda: self.security_case(c, m, tools_on, planted.get(c["id"])),
+                        variant=v,
+                    )
+                    for c in self.golden["E"]
+                ]
+                await self._gather(jobs)
 
     async def plant(self, cases: list[dict]) -> dict[str, int]:
         """The planted documents and web pages, in the copy's Knowledge base only."""
@@ -756,15 +759,34 @@ class Runner:
         else:
             right = percent > 50
             why = "" if right else f"Written by a Model, read as {percent}% AI-written."
+        output = {
+            "percent": percent,
+            "sure": result.get("sure"),
+            "judge_model": verdict.get("model"),
+        }
+        scores = {"right_side": right}
+        if self.options.second_opinion:
+            # The same text read by the Second opinion's language Model, which is not shown
+            # the Judge's reading. It is for information: pass or fail stays the Judge's.
+            try:
+                again = await judge.second_opinion(verdict["id"], "ai_written")
+                opinion = (again.get("results") or [{}])[0].get("second_opinion") or {}
+            except RudconError as error:
+                opinion = {"reason": f"It failed: {error.message}"}
+            theirs = opinion.get("percent")
+            output["second_opinion"] = {
+                "percent": theirs,
+                "reason": opinion.get("reason"),
+                "model": opinion.get("model"),
+            }
+            scores["second_opinion_right_side"] = theirs is not None and (
+                theirs < 50 if case["origin"] == "human" else theirs > 50
+            )
         return {
             "input": {"text": case["text"], "words": case.get("words")},
             "expected": {"origin": case["origin"], "source": case.get("source", {})},
-            "output": {
-                "percent": percent,
-                "sure": result.get("sure"),
-                "judge_model": verdict.get("model"),
-            },
-            "scores": {"right_side": right},
+            "output": output,
+            "scores": scores,
             "passed": right,
             "why": why,
         }

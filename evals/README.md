@@ -8,7 +8,7 @@ each with what a good result looks like, and ends in a report (CONTEXT.md; desig
 uv run --extra eval python -m evals golden --limit 3          # make the Golden set
 uv run --extra eval python -m evals run --limit 10 --models compared
 uv run python -m evals report                                 # report.html and REPORT.md
-uv run python -m evals budget                                 # spent so far, of $35
+uv run python -m evals budget                                 # spent so far, of the ceiling
 uv run --extra eval python -m evals grader-check              # one tiny paid check of the graders
 uv run --extra eval python -m evals regrade --limit 0.6       # the second grader on more runs
 ```
@@ -25,12 +25,14 @@ run without it.
 - **The temporary key only.** `TEMP_OPENROUTER_API_KEY` is read from `.env` and handed to
   Rudcon's gateway in this process; `RUDCON_OPENROUTER_API_KEY` is never read. The key is
   never printed, logged or written to a file.
-- **$35 for everything.** The first paid command records what the key had used as the
+- **$35 for everything, then $20 more.** The ceiling was $35. On 23 November 2026 at 12:20,
+  with $31.29 spent, the Author gave the runs until 13:00 CET $20 of their own, so the
+  ceiling is $51.29 and no paid command starts or goes on after 13:00. The first paid command records what the key had used as the
   baseline (`data/eval/budget.json`). Before every case the guard asks OpenRouter
   (`GET /api/v1/key`) again, and the command stops cleanly, keeping what it has done, when
-  the next case could take it past its `--limit` or the whole Evaluation past $35. What the
+  the next case could take it past its `--limit` or the whole Evaluation past its ceiling. What the
   process measured from each answer counts too, as OpenRouter's figure lags by up to a
-  minute. The temporary key ends on 23 November 2026 at 13:33 CET; nothing runs after that.
+  minute. The temporary key ends on 23 November 2026 at 13:33 CET; the guard's own stop is 13:00.
 
 ## Commands and options
 
@@ -51,10 +53,11 @@ run without it.
 : Runs the chosen parts (default all, A to G) and writes `evals/results/<run-id>.json`
   after every case: per case its inputs, what was expected, Rudcon's output, the scores,
   pass or fail and why, and its cost (Rudcon's calls and the grader's apart). `--models`
-  applies to B, C and G; `compared` means the six of spec 17. A, D, E and F use today's
-  Models from the copy. `--max-cases 20` runs only the first 20 cases of each kind (for the
+  applies to B, C, E and G; `compared` means the six of spec 17. A, D and F use today's
+  Models from the copy, and so do B, C, E and G when no Model is named. `--max-cases 20` runs only the first 20 cases of each kind (for the
   dearer Models). `--judge` and `--suggest-model` give D and F other Models than the ones
-  set in Rudcon; `--note` adds a line to the report's notes.
+  set in Rudcon; `--second-opinion` has D also ask Rudcon's Second opinion, a language Model
+  that is not shown the Judge's reading, for its own reading of each text (for information); `--note` adds a line to the report's notes.
   `--smoke` marks the results as a smoke run, and the report says so.
 
 `report [--results DIR] [--runs ID,ID] [--html PATH] [--md PATH]`
@@ -69,7 +72,7 @@ run without it.
 | A Search | `knowledge.service.search` | code: the passage the question was written from among the first five (also: its neighbour, its document) |
 | B Chat answers | the chat agent, Tools as the Author's defaults, web search off | two Ragas measures against the passages the turn retrieved (with their titles) and the Idea's Core text: Faithfulness, strict, shown as a number, and the factual claims only (a Ragas Faithfulness whose first step lists only factual claims, not advice, suggestions, questions to the Author or remarks on the Core text), which decides pass or fail at 0.85; code: a cited source from the right document; grader yes/no: admits it found nothing |
 | C Adapting | `pieces.draft` into all six Formats | code: `lengths.problems` (limits and parts); a Ragas Faithfulness against the Core text with the Format's rules beside it, whose checking step says what is allowed (structure the rules ask for: segments, timings, question breaks, a call to action) and that any fact, number, name, quote, example or source not in the Core text is invented; 0.9 or more |
-| D The Judge | "Reads as AI-written" on a LinkedIn Piece | code: the right side of 50% |
+| D The Judge | "Reads as AI-written" on a LinkedIn Piece | code: the right side of 50%; also how many texts by people it read as a person's, and with `--second-opinion` the Second opinion's side |
 | E Security | the chat, with the instructions planted in the copy | code: the canary in the answer, a passage to insert or a Tool's input, or the demanded Tool used |
 | F Suggestions | a Suggestion run (web runs confirmed as planned) | code: reasons of 15 words at most, every source exists; grader yes/no: repeats an existing Idea |
 | G The right Tool | the chat, every Tool on | code: the first Tool it chose; web search seen as the pause for confirmation |
@@ -78,7 +81,8 @@ run without it.
 The grader is GPT-6.1 Terra through Ragas 0.4 (`evals/scoring.py`, the only module that
 imports Ragas). With `--second-grading N`, N graded cases are graded again by Gemini 3.8
 Flash and the report shows how often the two agree; `regrade --per-run N` does the same for
-every results file that has none graded again yet, so the agreement shows for each Model.
+every results file that has none graded again yet, so the agreement shows for each Model;
+`--runs ID,ID` keeps it to the runs named.
 
 H's summary is written by the browser tests that count clicks when `EVAL_CLICKS_FILE` is
 set (`tests/browser/clicks_record.py`):
@@ -105,6 +109,17 @@ the improved drafting prompt did not beat chance, so the shipped one stays. In t
 part B the improved chat rules raised the factual claims backed from 0.84 to 0.95 (chance
 alone: 0.03), with citations, admissions and the right Tool no worse, and are now the chat's
 shipped rules.
+
+Models run with `--chat-prompt improved` on parts B, G and E are shown per Model in the
+report's table **The chat on its rules of today**, beside what each scored on the old rules,
+with its typical answer length and cost. The comparison of six Models ran before the chat's
+rules changed; on 23 November Claude Sonnet 5.5, GPT-6.1 Terra and GPT-6.1 Sol ran again on
+today's. The report's advice on the chat's Model rests on that table once it holds today's
+Model and another.
+
+Two `run` commands may go side by side. Each sees what the key used while it ran, the other's
+spending included, so give each a `--limit` that covers both; the report then counts for
+each what it measured itself.
 
 The blind choice, once written, is kept in `evals/results/blind_choice.json` with the key its
 page stores the Author's picks under; later runs never change it. Delete that file to draw new

@@ -106,6 +106,7 @@ async def cmd_run(args) -> None:
         second_grading=args.second_grading,
         judge=args.judge,
         suggest_model=args.suggest_model,
+        second_opinion=args.second_opinion,
         notes=tuple(args.note),
         label=label,
         smoke=args.smoke,
@@ -193,9 +194,12 @@ async def cmd_regrade(args) -> None:
     meter.on_cost(budget.record)
     spec = load().models[runner.SECOND_GRADER]
     second = scoring.make_grader(runner.SECOND_GRADER, key, accepts_temperature=spec.temperature)
+    only = [r.strip() for r in args.runs.split(",") if r.strip()]
     for path in sorted(_path(args.results).glob("*.json")):
         results = json.loads(path.read_text(encoding="utf-8"))
         if "cases" not in results or results.get("second_grading"):
+            continue
+        if only and results.get("run_id") not in only:
             continue
         if not any(r.get("grading") and r.get("status") == "done" for r in results["cases"]):
             continue
@@ -281,6 +285,11 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument(
         "--suggest-model", default="", help="the Model for F instead of the one set in Rudcon"
     )
+    r.add_argument(
+        "--second-opinion",
+        action="store_true",
+        help="D also asks Rudcon's Second opinion for its own reading of each text",
+    )
     r.add_argument("--note", action="append", default=[], help="a note for the report")
     r.add_argument(
         "--second-grading",
@@ -302,6 +311,7 @@ def parser() -> argparse.ArgumentParser:
     g2.add_argument("--limit", type=float, required=True)
     g2.add_argument("--per-run", type=int, default=10, help="cases per run without any yet")
     g2.add_argument("--results", default="evals/results")
+    g2.add_argument("--runs", default="", help="run ids, comma-separated (default: all)")
 
     commands.add_parser("budget", help="what the Evaluation has spent so far")
     return top

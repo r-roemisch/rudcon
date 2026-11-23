@@ -1,13 +1,15 @@
 """The Evaluation's own money limit (docs/SPEC.md, rule 8 and section 17).
 
-The whole Evaluation, building the Golden set and every run, may spend at most $35 of the
-temporary key's credit. OpenRouter says what the key has used so far (GET /api/v1/key,
+The whole Evaluation, building the Golden set and every run, had $35 of the temporary key's
+credit. On 23 November 2026 at 12:20, with $31.29 of it spent, the Author gave the rest of the
+time $20 of its own: paid commands may spend that much more, $51.29 in all, and none starts or
+goes on after 13:00 CET. OpenRouter says what the key has used so far (GET /api/v1/key,
 `usage`, in credits, which are dollars). The first paid command records that number as the
 baseline in data/eval/budget.json; from then on, everything above it counts.
 
 Before every case the guard asks again. A command stops cleanly, keeping what it has done,
 when the case it is about to start could take its own spending past the limit given on the
-command line, or the whole Evaluation past $35. OpenRouter may report a call a moment late,
+command line, or the whole Evaluation past its ceiling. OpenRouter may report a call a moment late,
 so what was measured from each answer counts too, whichever is higher; that measured sum is
 kept in the same file, so the next command counts it even if OpenRouter is still behind.
 """
@@ -15,6 +17,7 @@ kept in the same file, so the next command counts it even if OpenRouter is still
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,10 +27,21 @@ import httpx2 as httpx
 from evals.env import EVAL_ROOT, EvalError
 
 KEY_URL = "https://openrouter.ai/api/v1/key"
-CEILING_USD = 35.0
+# The first ceiling, what was spent when the Author raised it, and what they gave on top.
+FIRST_CEILING_USD = 35.0
+SPENT_AT_RAISE_USD = 31.29
+LAST_ROUND_USD = 20.0
+CEILING_USD = SPENT_AT_RAISE_USD + LAST_ROUND_USD
 BASELINE_FILE = EVAL_ROOT / "budget.json"
 # The temporary key ends on 23 November 2026 at 13:33 CET, which is 12:33 UTC.
 KEY_ENDS = datetime(2026, 11, 23, 12, 33, tzinfo=UTC)
+# Paid commands end before the key does: at 13:00 CET, the Author's own stop.
+RUNS_END = datetime(2026, 11, 23, 12, 0, tzinfo=UTC)
+RUNS_ENDED = "Paid runs ended on 23 November 2026 at 13:00 CET, the Author's stop."
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 class BudgetStop(Exception):
@@ -62,8 +76,10 @@ class Budget:
     ) -> Budget:
         if run_limit <= 0:
             raise EvalError("Give a limit above $0 for this command, such as --limit 0.50.")
-        if (now or datetime.now(UTC)) >= KEY_ENDS:
+        if (now or _now()) >= KEY_ENDS:
             raise EvalError("The temporary key ended on 23 November 2026 at 13:33 CET.")
+        if (now or _now()) >= RUNS_END:
+            raise EvalError(RUNS_ENDED)
         usage = await read_usage(key, transport)
         stored = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
         if stored is None:
@@ -113,14 +129,18 @@ class Budget:
     def _keep_measured(self) -> None:
         stored = json.loads(self.file.read_text(encoding="utf-8")) if self.file.is_file() else {}
         stored["measured_usd"] = round(self.measured_before + self.measured, 6)
-        draft = self.file.with_suffix(".tmp")
+        # A draft of this process's own: two commands run side by side must not take each
+        # other's draft away before it is moved into place.
+        draft = self.file.with_suffix(f".{os.getpid()}.tmp")
         draft.write_text(json.dumps(stored, indent=2), encoding="utf-8")
         draft.replace(self.file)
 
     async def check(self, next_cost: float) -> tuple[float, float]:
         """Ask OpenRouter again; raise BudgetStop if `next_cost` more could pass a limit."""
-        if datetime.now(UTC) >= KEY_ENDS:
+        if _now() >= KEY_ENDS:
             raise BudgetStop("The temporary key has ended (23 November 2026, 13:33 CET).")
+        if _now() >= RUNS_END:
+            raise BudgetStop(RUNS_ENDED)
         self.last_usage = await read_usage(self._key, self.transport)
         self._keep_measured()
         run, total = self.spent()
@@ -180,4 +200,8 @@ async def status(key: str, file: Path = BASELINE_FILE) -> str:
     stored = json.loads(file.read_text(encoding="utf-8"))
     spent = max(usage - float(stored["baseline_usage"]), float(stored.get("measured_usd", 0.0)))
     left = CEILING_USD - spent
-    return f"The Evaluation has spent ${spent:.4f} of ${CEILING_USD:.2f} (${left:.4f} left)."
+    return (
+        f"The Evaluation has spent ${spent:.4f} of ${CEILING_USD:.2f} (${left:.4f} left): "
+        f"${FIRST_CEILING_USD:.0f} at first, and ${LAST_ROUND_USD:.0f} more from 12:20 until "
+        "13:00 CET on 23 November 2026."
+    )
