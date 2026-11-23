@@ -70,7 +70,7 @@ ignore = ["B008"]
 # Demo mode's sample texts: one paragraph per line, as the Author's Core texts are written.
 "src/rudcon/demo.py" = ["E501"]
 # The Evaluation's tables of made-up practices and planted instructions: one entry per line.
-"evals/golden.py" = ["E501"]
+"evals/golden*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["rudcon", "tests", "evals"]
