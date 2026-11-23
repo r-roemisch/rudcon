@@ -34,6 +34,17 @@ class PartRewrite(BaseModel):
     post: int | None = Field(None, ge=0, le=100)
 
 
+class SelectionRewrite(BaseModel):
+    part: str = Field(max_length=40)
+    post: int | None = Field(None, ge=0, le=100)
+    # The selected words, as character offsets into the part, end not included.
+    start: int = Field(ge=0, le=100_000)
+    end: int = Field(ge=1, le=100_000)
+    # "shorter", "sharper", "concrete", or "note" with the Author's own note.
+    how: str = Field(max_length=20)
+    note: str = Field("", max_length=1000)
+
+
 class PieceSave(BaseModel):
     fields: dict
     base_revision: int
@@ -153,6 +164,16 @@ async def draft(piece_id: int, body: Redraft) -> dict:
 async def part_options(piece_id: int, body: PartRewrite) -> dict:
     """Three versions of one part of a draft to choose from. Changes nothing."""
     return {"options": await pieces.part_options(piece_id, body.part, body.post)}
+
+
+@router.post("/pieces/{piece_id}/selection-options")
+async def selection_options(piece_id: int, body: SelectionRewrite) -> dict:
+    """Three new versions of words selected in one part, for those words only. Changes
+    nothing."""
+    options = await pieces.selection_options(
+        piece_id, body.part, body.post, body.start, body.end, body.how, body.note
+    )
+    return {"options": options}
 
 
 @router.post("/pieces/{piece_id}/judge")

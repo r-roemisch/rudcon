@@ -241,6 +241,8 @@ export interface PreviewEditing {
   set: (key: string, value: string | string[]) => void;
   // What goes under a part beside its counter: Rewrite this part, and its three versions.
   tools: (part: Part, post: number | null) => ReactNode;
+  // Words selected in a part, or none (start equal to end): they can be rewritten alone.
+  onSelectWords?: (part: Part, post: number | null, start: number, end: number, value: string) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
 }
 
@@ -298,6 +300,9 @@ function TypeIn({
         rows={1}
         spellCheck
         onChange={(event) => onChange(event.target.value)}
+        onSelect={(event) =>
+          edit.onSelectWords?.(part, post, event.currentTarget.selectionStart, event.currentTarget.selectionEnd, value)
+        }
       />
     </div>
   );

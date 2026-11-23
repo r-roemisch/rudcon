@@ -1,7 +1,7 @@
 import { type FormEvent, Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { type ApiError, asApiError } from "../api";
+import { ApiError, asApiError } from "../api";
 import { CloseIdea } from "../components/CloseIdea";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { NextPieceOffer, PieceQueueNav } from "../components/NextPiece";
@@ -32,6 +32,8 @@ import {
   readPiece,
   readPiecePage,
   savePiece,
+  type SelectionHow,
+  selectionOptions,
   showVersion,
   withdrawPiece,
   writeMyself,
@@ -279,9 +281,15 @@ function DraftWork({
   // The quick redraft running now, by its label.
   const [quickRunning, setQuickRunning] = useState<string | null>(null);
   // One part being rewritten: which, and its new versions once they are here.
-  const [rewrite, setRewrite] = useState<{ part: string; post: number | null; options: string[] | null } | null>(
-    null,
-  );
+  // With `words`, only words selected in the part are rewritten (docs/SPEC.md, 4.9).
+  const [rewrite, setRewrite] = useState<{
+    part: string;
+    post: number | null;
+    options: string[] | null;
+    words?: Selected;
+  } | null>(null);
+  // Words selected in the Preview, which can be rewritten alone.
+  const [selected, setSelected] = useState<Selected | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const found = problems(format, editor.value);
 
@@ -334,16 +342,67 @@ function DraftWork({
     }
   };
 
-  // The chosen version takes the part's place, and is saved like any edit.
+  const askSelection = async (how: SelectionHow, note = "") => {
+    if (selected === null) {
+      return;
+    }
+    const words = selected;
+    setBusy("rewriting");
+    setRewrite({ part: words.part, post: words.post, options: null, words });
+    setError(null);
+    try {
+      if (await editor.save()) {
+        const { options } = await selectionOptions(piece.id, words.part, words.post, words.start, words.end, how, note);
+        setRewrite({ part: words.part, post: words.post, options, words });
+        setSelected(null);
+      } else {
+        setRewrite(null);
+      }
+    } catch (caught) {
+      setError(asApiError(caught));
+      setRewrite(null);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const textOf = (key: string, post: number | null): string => {
+    const value = editor.value[key];
+    return post === null ? (typeof value === "string" ? value : "") : Array.isArray(value) ? (value[post] ?? "") : "";
+  };
+
+  // A part with a version in place: the whole part, or the selected words in it. Words the
+  // Author changed meanwhile are found again where they moved; gone, nothing is replaced.
+  const withVersion = (text: string): string | null => {
+    if (rewrite === null) {
+      return null;
+    }
+    const words = rewrite.words;
+    if (!words) {
+      return text;
+    }
+    const current = textOf(rewrite.part, rewrite.post);
+    const at = current.slice(words.start, words.end) === words.text ? words.start : current.indexOf(words.text);
+    return at < 0 ? null : current.slice(0, at) + text + current.slice(at + words.text.length);
+  };
+
+  // The chosen version takes the part's place, or the selected words', and is saved like
+  // any edit.
   const pick = (text: string) => {
     if (rewrite === null) {
       return;
     }
+    const next = withVersion(text);
+    if (next === null) {
+      setError(new ApiError("moved", "The selected words were changed meanwhile. Select them again.", false));
+      setRewrite(null);
+      return;
+    }
     const current = editor.value[rewrite.part];
     if (rewrite.post !== null && Array.isArray(current)) {
-      setPart(rewrite.part, current.map((post, index) => (index === rewrite.post ? text : post)));
+      setPart(rewrite.part, current.map((post, index) => (index === rewrite.post ? next : post)));
     } else {
-      setPart(rewrite.part, text);
+      setPart(rewrite.part, next);
     }
     setRewrite(null);
   };
@@ -453,12 +512,31 @@ function DraftWork({
           </span>
         ) : null}
         {asked && rewrite.options !== null ? (
-          <RewriteChoices part={part} options={rewrite.options} onPick={pick} onKeep={() => setRewrite(null)} />
+          <RewriteChoices
+            part={part}
+            options={rewrite.options}
+            words={rewrite.words?.text}
+            measure={(option) => withVersion(option) ?? option}
+            onPick={pick}
+            onKeep={() => setRewrite(null)}
+          />
         ) : null}
       </>
     );
   };
-  const editing: PreviewEditing = { idBase: `pv-${piece.id}`, readOnly: whole, held, set: setPart, tools, onKeyDown };
+  const onSelectWords = (part: Part, post: number | null, start: number, end: number, value: string) => {
+    const text = value.slice(start, end);
+    setSelected(part.by_model && text.trim() ? { part: part.key, post, start, end, text, name: part.name } : null);
+  };
+  const editing: PreviewEditing = {
+    idBase: `pv-${piece.id}`,
+    readOnly: whole,
+    held,
+    set: setPart,
+    tools,
+    onKeyDown,
+    onSelectWords,
+  };
 
   const editorFor = (part: Part) => (
     <PartEditor
@@ -558,6 +636,7 @@ function DraftWork({
 
       {view === "preview" ? (
         <PreviewFrame format={format}>
+          <SelectionBar selected={selected} disabled={locked} onAsk={(how, note) => void askSelection(how, note)} />
           <EditablePreview format={format} fields={editor.value} name={name} edit={editing} />
         </PreviewFrame>
       ) : (
@@ -684,6 +763,93 @@ function DraftWork({
   );
 
   return <PieceLayout main={main} panel={panel} />;
+}
+
+// Words selected in one part of the Preview.
+interface Selected {
+  part: string;
+  post: number | null;
+  start: number;
+  end: number;
+  text: string;
+  name: string;
+}
+
+const SELECTION_ASKS: { how: SelectionHow; label: string }[] = [
+  { how: "shorter", label: "Shorter" },
+  { how: "sharper", label: "Sharper" },
+  { how: "concrete", label: "More concrete" },
+];
+
+// Above the Preview: select words in it to rewrite only those (docs/SPEC.md, 4.9).
+function SelectionBar({
+  selected,
+  disabled,
+  onAsk,
+}: {
+  selected: Selected | null;
+  disabled: boolean;
+  onAsk: (how: SelectionHow, note: string) => void;
+}) {
+  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    if (selected === null) {
+      setNoting(false);
+    }
+  }, [selected]);
+  if (selected === null) {
+    return <p className="pp-select-bar pp-select-hint">Select words in the Preview to rewrite only those.</p>;
+  }
+  // A button press keeps the selection: the words stay chosen while the choice is made.
+  const keep = (event: React.MouseEvent) => event.preventDefault();
+  return (
+    <div className="pp-select-bar" role="group" aria-label="Rewrite the selected words">
+      <span className="pp-select-label">Rewrite the selected words:</span>
+      {SELECTION_ASKS.map((ask) => (
+        <button
+          key={ask.how}
+          type="button"
+          className="pp-chip"
+          disabled={disabled}
+          onMouseDown={keep}
+          onClick={() => onAsk(ask.how, "")}
+        >
+          {ask.label}
+        </button>
+      ))}
+      {noting ? (
+        <form
+          className="pp-select-note"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (note.trim()) {
+              onAsk("note", note);
+              setNote("");
+            }
+          }}
+        >
+          <label htmlFor="selection-note" className="visually-hidden">
+            What should change in the selected words?
+          </label>
+          <input
+            id="selection-note"
+            value={note}
+            maxLength={1000}
+            placeholder="What should change?"
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <button type="submit" className="button button-small" disabled={disabled || !note.trim()}>
+            Ask
+          </button>
+        </form>
+      ) : (
+        <button type="button" className="pp-chip" disabled={disabled} onMouseDown={keep} onClick={() => setNoting(true)}>
+          With a note
+        </button>
+      )}
+    </div>
+  );
 }
 
 // Earlier and Later under the Preview: every version of the draft is kept, and the one
@@ -1188,23 +1354,39 @@ function PartEditor({
 function RewriteChoices({
   part,
   options,
+  words,
+  measure = (option) => option,
   onPick,
   onKeep,
 }: {
   part: Part;
   options: string[];
+  // For selected words: the words the versions replace.
+  words?: string;
+  // The part as it would be with a version in place, for its counter.
+  measure?: (option: string) => string;
   onPick: (text: string) => void;
   onKeep: () => void;
 }) {
+  const label = words ? "New versions of the selected words" : `New versions of the ${part.name.toLowerCase()}`;
   return (
-    <div className="rewrite-choices" role="group" aria-label={`New versions of the ${part.name.toLowerCase()}`}>
-      <p className="hint">Pick one to replace yours, or keep yours. You can still edit it afterwards.</p>
+    <div className="rewrite-choices" role="group" aria-label={label}>
+      <p className="hint">
+        {words ? (
+          <>
+            For <q>{words.length > 80 ? `${words.slice(0, 80).trimEnd()}…` : words}</q>: pick one to put in their place,
+            or keep yours.
+          </>
+        ) : (
+          "Pick one to replace yours, or keep yours. You can still edit it afterwards."
+        )}
+      </p>
       <ol>
         {options.map((option, index) => (
           <li key={index} className="rewrite-option">
             <p>{option}</p>
             <div className="rewrite-option-foot">
-              <PartCounter part={part} value={option} id={`option-${part.key}-${index}`} />
+              <PartCounter part={part} value={measure(option)} id={`option-${part.key}-${index}`} />
               <button type="button" className="button button-small" onClick={() => onPick(option)}>
                 Use this
               </button>

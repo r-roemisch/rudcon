@@ -633,6 +633,40 @@ def test_one_part_is_rewritten_in_three_versions_and_the_piece_stays_as_it_is(cl
     assert client.get(f"/api/pieces/{piece['id']}").json()["revision"] == piece["revision"]
 
 
+def test_selected_words_are_rewritten_alone_in_three_versions(client, model):
+    fake = model()
+    piece = _drafted(client, "x", "x_post")
+    text = piece["fields"]["text"]
+    start, end = 0, text.index(" ", 20)
+    body = {"part": "text", "start": start, "end": end, "how": "shorter"}
+    response = client.post(f"/api/pieces/{piece['id']}/selection-options", json=body)
+    assert response.status_code == 200, response.text
+    assert response.json() == {"options": OPTIONS}
+    [system, user] = fake.bodies("/chat/completions")[-1]["messages"]
+    assert "each a new version of the selected words only, not of the post" in system["content"]
+    assert "must stay within 280 characters" in system["content"]
+    assert "[[" + text[start:end] + "]]" + text[end:] in user["content"]  # marked in place
+    assert "Make them shorter" in user["content"]
+    assert client.get(f"/api/pieces/{piece['id']}").json()["revision"] == piece["revision"]
+
+    own = {**body, "how": "note", "note": "Name the bot."}
+    client.post(f"/api/pieces/{piece['id']}/selection-options", json=own)
+    assert "as the author asks: Name the bot." in fake.bodies("/chat/completions")[-1][
+        "messages"][1]["content"]  # fmt: skip
+
+
+def test_a_selection_must_be_in_the_part_and_say_what_to_change(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    url = f"/api/pieces/{piece['id']}/selection-options"
+    beyond = {"part": "text", "start": 5, "end": 5000, "how": "sharper"}
+    assert client.post(url, json=beyond).status_code == 422
+    no_note = {"part": "text", "start": 0, "end": 5, "how": "note", "note": "  "}
+    assert client.post(url, json=no_note).status_code == 422
+    unknown = {"part": "text", "start": 0, "end": 5, "how": "longer"}
+    assert client.post(url, json=unknown).status_code == 422
+
+
 def test_one_post_of_a_thread_is_rewritten(client, model):
     fake = model()
     piece = _drafted(client, "x", "x_thread")

@@ -185,6 +185,22 @@ export const draftPiece = (id: number, note = "", update = false) =>
 export const partOptions = (id: number, part: string, post: number | null) =>
   api<{ options: string[] }>(`/api/pieces/${id}/part-options`, { method: "POST", body: { part, post } });
 
+// Three new versions of words selected in one part, for those words only; changes nothing.
+export type SelectionHow = "shorter" | "sharper" | "concrete" | "note";
+export const selectionOptions = (
+  id: number,
+  part: string,
+  post: number | null,
+  start: number,
+  end: number,
+  how: SelectionHow,
+  note = "",
+) =>
+  api<{ options: string[] }>(`/api/pieces/${id}/selection-options`, {
+    method: "POST",
+    body: { part, post, start, end, how, note },
+  });
+
 export const writeMyself = (id: number) => api<Piece>(`/api/pieces/${id}/write-myself`, { method: "POST" });
 
 // Bring back one version of the draft; every other version stays kept.

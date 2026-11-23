@@ -77,3 +77,22 @@ def test_the_second_opinions_shapes_are_valid_json(kind):
     result = {"kind": kind, "question": "Is it timely?", "levels": ["a", "b", "c", "d", "e"]}
     verdict = judge_service.Verdict(shown="{}", judged="A text.")
     _all_valid(judge_service._second_opinion_messages(verdict, result)[0]["content"])
+
+
+def test_the_selection_rewrite_prompt_fills_every_place_and_marks_the_selection():
+    """Rewriting selected words reuses the part rewrite's messages, with a prompt of its
+    own that marks the selection in place and says what to do with it."""
+    from string import Template
+
+    from rudcon import pieces
+
+    template = Template((PROMPTS / "adapt_selection.txt").read_text(encoding="utf-8"))
+    filled = template.substitute(
+        draft="DRAFT", which="the post", marked="Before [[these words]] after.",
+        selected="these words", how=pieces.selection_how("note", "Name the bot."),
+    )  # fmt: skip
+    assert "$" not in filled
+    assert "Before [[these words]] after." in filled
+    assert "Change them as the author asks: Name the bot." in filled
+    for how in pieces.SELECTION_HOW:
+        assert pieces.selection_how(how, "") == pieces.SELECTION_HOW[how]

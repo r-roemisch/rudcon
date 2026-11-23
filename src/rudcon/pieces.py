@@ -536,6 +536,76 @@ def parse_options(text: str, current: str) -> list[str]:
 async def part_options(piece_id: int, part_key: str, post: int | None = None) -> list[str]:
     """Three versions of one part of a draft, or of one post of a thread, for the Author to
     choose from. Nothing is stored: the chosen one is saved like any edit."""
+
+    def ask(part: Part, which: str, current: str, fence: Fence, draft: str) -> tuple[str, str]:
+        limit = (
+            f" Each at most {part.limit:,} {lengths.UNIT_WORDS[part.unit]}." if part.limit else ""
+        )
+        keys = f'- "options": a list of {OPTIONS} strings, each a new version of {which}.{limit}'
+        return keys, prompt("adapt_part").substitute(
+            draft=draft, which=which, current=fence.wrap(f"the current {which}", current)
+        )
+
+    return await _options(piece_id, part_key, post, ask, current_of=lambda text: text)
+
+
+# What the Author can ask of selected words, besides a note of their own.
+SELECTION_HOW = {
+    "shorter": "Make them shorter: say the same in fewer words.",
+    "sharper": "Make them sharper: more direct and pointed, without filler.",
+    "concrete": "Make them more concrete: a specific example, number or detail from the Core "
+    "text in place of a general claim.",
+}
+MAX_SELECTION_NOTE = 1000
+
+
+def selection_how(how: str, note: str) -> str:
+    """What the Model is asked to do with the selected words. Raises RudconError."""
+    if how in SELECTION_HOW:
+        return SELECTION_HOW[how]
+    if how == "note" and note.strip():
+        return "Change them as the author asks: " + note.strip()[:MAX_SELECTION_NOTE]
+    raise RudconError("Choose Shorter, Sharper, More concrete, or write what to change.",
+                      code="invalid_input", status=422)  # fmt: skip
+
+
+async def selection_options(
+    piece_id: int, part_key: str, post: int | None, start: int, end: int, how: str, note: str = ""
+) -> list[str]:
+    """Three new versions of words the Author selected in one part, for those words only, to
+    choose from (docs/SPEC.md, section 4.9). Nothing is stored: the chosen one takes the
+    selected words' place and is saved like any edit."""
+    instruction = selection_how(how, note)
+
+    def selected_in(current: str) -> str:
+        if not 0 <= start < end <= len(current) or not current[start:end].strip():
+            raise RudconError("Select some words in the part first; the selection is no longer "
+                              "there.", code="invalid_input", status=422)  # fmt: skip
+        return current[start:end]
+
+    def ask(part: Part, which: str, current: str, fence: Fence, draft: str) -> tuple[str, str]:
+        selected = selected_in(current)
+        limit = ""
+        if part.limit:
+            limit = (f" With a version in place, {which} must stay within {part.limit:,} "
+                     f"{lengths.UNIT_WORDS[part.unit]}.")  # fmt: skip
+        keys = (f'- "options": a list of {OPTIONS} strings, each a new version of the selected '
+                f"words only, not of {which}.{limit}")  # fmt: skip
+        marked = current[:start] + "[[" + selected + "]]" + current[end:]
+        return keys, prompt("adapt_selection").substitute(
+            draft=draft,
+            which=which,
+            marked=fence.wrap(f"{which}, with the selection marked", marked),
+            selected=fence.wrap("the selected words", selected),
+            how=instruction,
+        )
+
+    return await _options(piece_id, part_key, post, ask, current_of=selected_in)
+
+
+async def _options(piece_id: int, part_key: str, post: int | None, ask, current_of) -> list[str]:
+    """New versions to choose from, for a part or for words in it: `ask` gives what to
+    answer with and what to write; `current_of` the words the versions replace."""
     with running.job("part options", piece_id, refuse="A part of this Piece is being "
                      "rewritten already. Its versions appear when they are ready."):  # fmt: skip
         if running.is_running("draft", piece_id):
@@ -549,28 +619,21 @@ async def part_options(piece_id: int, part_key: str, post: int | None = None) ->
             channel, fmt = channel_format(piece)
             fields = fields_of(piece)
             part, which = _rewritable(fmt, part_key, post, fields)
-            current = _current(part, post, fields)
+            whole = _current(part, post, fields)
+            current = current_of(whole)
             core = db.scalar(select(CoreText).where(CoreText.idea_id == piece.idea_id))
             idea = db.get(Idea, piece.idea_id)
-            limit = ""
-            if part.limit:
-                limit = f" Each at most {part.limit:,} {lengths.UNIT_WORDS[part.unit]}."
             fence = Fence()
+            shown = {k: v for k, v in fields.items() if k in _model_keys(fmt)}
+            draft = fence.wrap("the draft", json.dumps(shown, ensure_ascii=False, indent=2))
+            keys, request = ask(part, which, whole, fence, draft)
             asked = messages(
                 channel, fmt, idea_title=idea.title if idea else "",
                 core_text=core.text if core else "",
                 voice=settings_store.get(db, VOICE_KEY) or "", rules=rules_for(db, fmt),
-                lessons=lesson_rules.active(db, channel.key),
-                answer_keys=f'- "options": a list of {OPTIONS} strings, each a new version of '
-                            f"{which}.{limit}",
-                fence=fence,
+                lessons=lesson_rules.active(db, channel.key), answer_keys=keys, fence=fence,
             )  # fmt: skip
-            shown = {k: v for k, v in fields.items() if k in _model_keys(fmt)}
-            asked[1]["content"] += "\n" + prompt("adapt_part").substitute(
-                draft=fence.wrap("the draft", json.dumps(shown, ensure_ascii=False, indent=2)),
-                which=which,
-                current=fence.wrap(f"the current {which}", current),
-            )
+            asked[1]["content"] += "\n" + request
 
         purpose = f"rewrite {fmt.key} {part.key}"
         answer = await language.complete("adapt", asked, purpose=purpose, json_mode=True)

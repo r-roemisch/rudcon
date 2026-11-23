@@ -699,6 +699,29 @@ def test_while_one_part_is_rewritten_the_others_can_still_be_typed_in(page, rudc
     expect(title).to_have_value("A title typed meanwhile")
 
 
+def test_words_selected_in_the_preview_are_rewritten_alone(page, rudcon):
+    card = _open_piece(page, "x", RED_TEAM)
+    post = card.get_by_label("The post, as X will show it")
+    before = post.input_value()
+    cut = before.index(" ", 20)
+    post.evaluate(
+        """(el, end) => {
+            el.focus();
+            el.setSelectionRange(0, end);
+            el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        }""",
+        cut,
+    )
+    bar = page.get_by_role("group", name="Rewrite the selected words")
+    _button(page, "Shorter", bar).click()
+    choices = page.get_by_role("group", name="New versions of the selected words")
+    expect(choices.locator(".rewrite-option")).to_have_count(3)
+    assert post.input_value() == before, "nothing changes until a version is chosen"
+    _button(page, "Use this", choices.locator(".rewrite-option").nth(2)).click()
+    expect(post).to_have_value(OPTIONS[2] + before[cut:])  # only the selected words changed
+    expect(page.locator(".pp-status .save-state")).to_have_text("Saved")
+
+
 def test_a_threads_posts_are_added_and_removed_in_the_preview(page, rudcon):
     idea = rudcon.idea(RED_TEAM)
     thread = {"targets": [{"channel": "x", "format": "x_thread"}]}
