@@ -1,0 +1,60 @@
+{
+ "ran_at": "2026-11-23T00:31:43",
+ "moves": [
+  {
+   "move": "1. A Suggestion becomes an Idea",
+   "clicks": 2,
+   "limit": 3
+  },
+  {
+   "move": "2. An Idea is opened on Deciding: a Suggestion just accepted",
+   "clicks": 3,
+   "limit": 3
+  },
+  {
+   "move": "2. An Idea is opened on Deciding: an Idea just captured",
+   "clicks": 2,
+   "limit": 3
+  },
+  {
+   "move": "2. An Idea is opened on Deciding: from Ideas",
+   "clicks": 3,
+   "limit": 3
+  },
+  {
+   "move": "3. Go opens the Core text",
+   "clicks": 1,
+   "limit": 3
+  },
+  {
+   "move": "4. The finished Core text is sent to Channels",
+   "clicks": 2,
+   "limit": 2
+  },
+  {
+   "move": "5. A Piece is approved",
+   "clicks": 2,
+   "limit": 3
+  },
+  {
+   "move": "6. An approved Piece is marked published",
+   "clicks": 1,
+   "limit": 1
+  },
+  {
+   "move": "6. An approved Piece waiting for Hand-off is marked published",
+   "clicks": 1,
+   "limit": 3
+  },
+  {
+   "move": "Next Piece, after Mark published",
+   "clicks": 1,
+   "limit": 1
+  },
+  {
+   "move": "Next Piece, through every Piece waiting on every Channel",
+   "clicks": 1,
+   "limit": 1
+  }
+ ]
+}
