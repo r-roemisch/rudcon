@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from math import ceil
 from statistics import mean
 
 WHAT = {
@@ -64,6 +65,9 @@ class Part:
     unchecked: int = 0
     note: str = ""
     headline_model: str | None = None
+    # Whether that Model is the one Rudcon has set today, and whether others ran the part.
+    headline_today: bool = True
+    others: bool = False
 
 
 def pct(value: float | None) -> str:
@@ -96,9 +100,12 @@ def by_model(rows: list[dict]) -> dict[str | None, list[dict]]:
     return grouped
 
 
-def headline(models: list[str], today: str | None) -> str | None:
-    if today in models:
-        return today
+def headline(models: list[str], today: str | None, then: str | None = None) -> str | None:
+    """The Model a part is shown for: today's when it ran on it; otherwise the one Rudcon
+    had set for the task when the part last ran; otherwise the first."""
+    for wanted in (today, then):
+        if wanted in models:
+            return wanted
     return models[0] if models else None
 
 
@@ -227,7 +234,8 @@ def score_d(rows: list[dict]) -> list[Score]:
             value,
             0.75,
             f"{right} of {len(ok)}" if ok else "–",
-            "30 of 40",
+            # Three in four of the texts read, so 30 of 40 when all 40 are read.
+            f"{ceil(0.75 * len(ok))} of {len(ok)}" if ok else "75%",
             None if value is None else value >= 0.75,
         )
     ]

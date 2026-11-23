@@ -206,6 +206,12 @@ async def decide(state: TurnState) -> dict:
     return {"action": action, "steps": state.get("steps", 0) + 1}
 
 
+def searches_the_web_next(state: TurnState) -> bool:
+    """Whether `act`, run from this state, is the web search: the step that waits for the
+    Author's confirmation before anything is paid for."""
+    return str((state.get("action") or {}).get("use")) == "web_search"
+
+
 def route(state: TurnState) -> str:
     action = state.get("action") or {}
     if "answer" in action or "use" not in action:

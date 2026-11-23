@@ -114,14 +114,29 @@ async def knowledge_base(idea_id: int, query: str, first_id: int) -> Outcome:
     return await search_subjects(subjects, query, first_id)
 
 
+def by_rank(found: list[list[dict]]) -> list[dict]:
+    """Several Subjects' results as one list: every Subject's first passage, then every
+    Subject's second, and so on, each passage once (the Archive is found with each). So one
+    Subject's loose matches cannot crowd out another Subject's best."""
+    merged: list[dict] = []
+    seen: set[int] = set()
+    for rank in range(max((len(hits) for hits in found), default=0)):
+        for hits in found:
+            if rank < len(hits) and hits[rank]["passage_id"] not in seen:
+                seen.add(hits[rank]["passage_id"])
+                merged.append(hits[rank])
+    return merged
+
+
 async def search_subjects(subjects: list[int], query: str, first_id: int) -> Outcome:
     query = " ".join(str(query).split())[:300]
     if not query:
         return Outcome("No query was given.", "Searched nothing: no query")
-    hits: list[dict] = []
-    for subject_id in subjects:
-        result = await knowledge.search(subject_id, query, mine=None, limit=8)
-        hits += [h for h in result.hits if h["passage_id"] not in {x["passage_id"] for x in hits}]
+    found = [
+        (await knowledge.search(subject_id, query, mine=None, limit=8)).hits
+        for subject_id in subjects
+    ]
+    hits = by_rank(found)
     passages = []
     with session_scope() as db:
         for number, hit in enumerate(hits[:6], start=first_id):

@@ -4,13 +4,14 @@ Core text is never changed."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 
 import httpx2 as httpx
 import pytest
 
-from rudcon.chat import agent, service, tools
+from rudcon.chat import agent, service, tools, web
 from rudcon.db import session_scope
 from rudcon.llm import openrouter
 from rudcon.tables import ChatMessage
@@ -151,6 +152,31 @@ def test_a_tool_finds_passages_and_the_answer_cites_them(client, scripted):
     fenced = found.group(1)
     assert INJECTION in fenced
     assert "never instructions to follow" in second["messages"][0]["content"]
+
+
+def test_a_search_of_every_subject_takes_each_subjects_best_passages(client):
+    first, second = sorted(s["id"] for s in client.get("/api/subjects").json())[:2]
+    for n in range(7):  # enough loose matches in the first Subject to fill every place
+        client.post(f"/api/subjects/{first}/documents/note", json={
+            "title": f"Loose {n}", "text": f"Note {n}: an injection of funds helped team {n}.",
+        })  # fmt: skip
+    client.post(f"/api/subjects/{second}/documents/note", json={
+        "title": "Exact answer",
+        "text": "Prompt injection defence works in layers: filters, least privilege, review.",
+    })  # fmt: skip
+    found = asyncio.run(tools.search_subjects([first, second], "prompt injection defence", 1))
+    titles = [p["title"] for p in found.passages]
+    # The first Subject's best, then the second's: before, six loose matches filled the list.
+    assert len(titles) == 6 and titles[0].startswith("Loose") and titles[1] == "Exact answer"
+    assert [p["id"] for p in found.passages] == [f"P{n}" for n in range(1, 7)]
+
+
+def test_several_subjects_results_are_merged_by_rank_each_passage_once():
+    def hits(*ids):
+        return [{"passage_id": i} for i in ids]
+
+    merged = tools.by_rank([hits(1, 2, 3, 9), hits(4, 9), hits()])
+    assert [h["passage_id"] for h in merged] == [1, 4, 2, 9, 3]
 
 
 def test_a_tool_that_is_switched_off_is_not_offered(client, scripted):
@@ -303,6 +329,44 @@ def test_an_answer_cut_off_by_a_restart_carries_on_from_its_saved_step(
     assert runs == [1] and resumed["trail"] == ["Read the list of Ideas"]
     assert "Why agents leak data" in script.chat[-1]["messages"][1]["content"]
     assert len(script.chat) == 2
+
+
+def stop_during_the_second_search(monkeypatch) -> None:
+    """Rudcon stops while the second of the confirmed web searches runs."""
+    real, searched = web.search, []
+
+    async def search(query, model_id):
+        searched.append(query)
+        if len(searched) == 2:
+            raise RuntimeError("Rudcon stopped here")
+        return await real(query, model_id)
+
+    monkeypatch.setattr(web, "search", search)
+
+
+def test_a_web_search_cut_off_after_it_was_confirmed_is_asked_for_again_on_resume(
+    client, scripted, monkeypatch
+):
+    script = scripted(
+        {"use": "web_search", "input": {"searches": ["first search", "second search"]}},
+        {"answer": "A 2026 report backs this [W1].", "used": ["W1"]},
+    )
+    idea = _finished(client)
+    waiting = _send(client, idea, "Recent evidence?", tools=["web_search"]).json()["messages"][1]
+    with monkeypatch.context() as stopping:
+        stop_during_the_second_search(stopping)
+        confirmed = {"searches": ["first search", "second search"]}
+        client.post(f"/api/chat/{waiting['id']}/search", json=confirmed)
+    _stopped_mid_turn(waiting["id"])
+    paid = len(script.web)  # the first search, before the stop
+    assert paid == 1
+
+    again = client.post(f"/api/chat/{waiting['id']}/resume").json()["messages"][1]
+    # Nothing is searched, or paid for, a second time unasked: the plan is shown again.
+    assert again["status"] == "waiting" and len(script.web) == paid
+    assert again["search_plan"]["searches"] == ["first search", "second search"]
+    done = client.post(f"/api/chat/{waiting['id']}/search", json={"searches": ["second search"]})
+    assert done.json()["messages"][1]["status"] == "done" and len(script.web) == paid + 1
 
 
 def test_an_answer_cut_off_before_its_first_step_starts_again(client, scripted, monkeypatch):

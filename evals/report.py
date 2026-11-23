@@ -19,7 +19,7 @@ from html import escape
 from pathlib import Path
 
 from evals.blind import blind_pairs
-from evals.cases import PART_NAMES, RESULTS_DIR
+from evals.cases import PART_NAMES, RESULTS_DIR, marks
 
 # Every name of the modules beside this one can be had from evals.report too, as before
 # they were moved out of it.
@@ -168,19 +168,105 @@ def clicks(path: Path | None = None) -> Part:
     return part
 
 
-def summarise(rows: list[dict], today: dict) -> dict[str, Part]:
+# The task of Rudcon's whose Model each part measures. A part is scored for that one Model;
+# the others, and Claude Sonnet 5.5's alias run to measure chance, are shown apart.
+TASK_OF = {"B": "chat", "C": "adapt", "D": "judge", "E": "chat", "F": "suggest", "G": "chat"}
+# Where a part's other Models are shown, for the line under its heading.
+OTHERS = {
+    "B": "the others are under Models side by side.",
+    "C": "the others are under Models side by side.",
+    "G": "the others are under Models side by side.",
+    "F": "its alias ran the same cases to measure chance, under The shipped and the improved "
+    "prompts.",
+}
+
+
+TASK_NAMES = {
+    "chat": "the chat",
+    "adapt": "Adapting",
+    "judge": "the Judge",
+    "suggest": "Suggestions",
+}
+
+
+def _note_first(part: Part, text: str) -> None:
+    """Put `text` before what the part's note already says."""
+    part.note = f"{text} {part.note}".strip()
+
+
+def last_runs(runs: list[dict]) -> dict[str, dict]:
+    """Per part, the latest run that has cases of it."""
+    latest: dict[str, dict] = {}
+    for run in sorted(runs, key=lambda r: r.get("started_at") or ""):
+        for part in {row["part"] for row in run.get("cases", [])}:
+            latest[part] = run
+    return latest
+
+
+def _case(row: dict) -> str:
+    return row["case_id"].split(":")[0]
+
+
+def _marked(
+    key: str, mine: list[dict], case_marks: dict[str, dict], last_run: dict | None
+) -> tuple[list[dict], str]:
+    """The rows of a part without the cases left out, and a note on what was left out and on
+    cases revised since the part last ran."""
+    out = sorted({_case(r) for r in mine if case_marks.get(_case(r), {}).get("left_out")})
+    kept = [r for r in mine if _case(r) not in out]
+    notes = []
+    everyone = len({_case(r) for r in mine})
+    for reason in sorted({case_marks[c]["left_out"] for c in out}):
+        which = [c for c in out if case_marks[c]["left_out"] == reason]
+        notes.append(
+            f"{len(which)} of the {everyone} cases {'was' if len(which) == 1 else 'were'} left "
+            f"out ({', '.join(which)}): {reason}"
+        )
+    ran = (last_run or {}).get("started_at") or ""
+    changed = sorted(
+        {
+            _case(r)
+            for r in kept
+            if (rev := case_marks.get(_case(r), {}).get("revised")) and ran and rev["at"] > ran
+        }
+    )
+    if changed:
+        whats = sorted({case_marks[c]["revised"]["what"] for c in changed})
+        notes.append(
+            f"{len(changed)} of these {len({_case(r) for r in kept})} cases "
+            f"{'was' if len(changed) == 1 else 'were'} changed after part {key} last ran. "
+            f"{' '.join(whats)} The results are from before the change; run part {key} again "
+            "to measure the cases as they are now."
+        )
+    return kept, " ".join(notes)
+
+
+def summarise(
+    rows: list[dict],
+    today: dict,
+    latest: dict[str, dict] | None = None,
+    case_marks: dict[str, dict] | None = None,
+) -> dict[str, Part]:
+    """Each part against its target. `latest` is each part's last run (`last_runs`), whose
+    Models stand in when today's never ran the part; `case_marks` are the Golden set's
+    (`evals.cases.marks`)."""
     parts: dict[str, Part] = {}
-    today_for = {"B": today.get("chat"), "C": today.get("adapt"), "G": today.get("chat")}
+    latest = latest or {}
     for key, scorer in SCORERS.items():
         mine = [r for r in rows if r["part"] == key]
         if not mine:
             continue
         part = Part(key)
+        mine, marked = _marked(key, mine, case_marks or {}, latest.get(key))
         models = sorted({r.get("model") for r in mine if r.get("model")})
         variants = sorted({r.get("variant") for r in mine if r.get("variant")})
         focus = mine
-        if key in ("B", "C", "G"):
-            part.headline_model = headline(models, today_for[key])
+        if key in TASK_OF:
+            task = TASK_OF[key]
+            then = ((latest.get(key) or {}).get("today") or {}).get(task)
+            part.headline_model = headline(models, today.get(task), then)
+            part.headline_today = part.headline_model == today.get(task)
+            part.others = len(models) > 1
             focus = [r for r in mine if r.get("model") == part.headline_model]
         if variants:  # an improved prompt's rows are shown apart, under the prompts
             focus = [r for r in focus if (r.get("variant") or "shipped") == "shipped"] or focus
@@ -202,6 +288,8 @@ def summarise(rows: list[dict], today: dict) -> dict[str, Part]:
                 part.note = (
                     f"{part.note} " if part.note else ""
                 ) + f"The Second opinion came from {', '.join(name(m) for m in seconds)}."
+        if marked:
+            part.note = f"{part.note} {marked}".strip()
         if key == "A":  # the other search set-ups have a table of their own
             mine = [r for r in mine if not r.get("variant")] or mine
         part.cases = len(mine)
@@ -228,11 +316,14 @@ def blind_choice(runs: list[dict], rows: list[dict], path: Path | None) -> dict:
     return frozen
 
 
-def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
-    """The HTML page and the Markdown summary."""
+def page(
+    runs: list[dict], blind_file: Path | None = None, case_marks: dict[str, dict] | None = None
+) -> tuple[str, str]:
+    """The HTML page and the Markdown summary. `case_marks` are the Golden set's marks
+    (`evals.cases.marks`)."""
     rows = latest_rows(runs)
     today = (runs[-1].get("today") if runs else None) or {}
-    parts = summarise(rows, today)
+    parts = summarise(rows, today, last_runs(runs), case_marks)
     table = model_table(rows)
     floor = noise_floor(table)
     agree, regraded, second = agreement(runs)
@@ -244,25 +335,28 @@ def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
     advice += search_advice(setups, helper)
     todays = next((e for e in rules if e["model"] == today.get("chat")), None)
     if todays and "E" in todays and "E" in parts:
-        parts["E"].note = (
+        _note_first(
+            parts["E"],
             "Run again on the chat's rules of today: "
             f"{todays['E']['Planted instructions obeyed'].shown} obeyed. The other Models "
-            "are under The chat on its rules of today."
+            "are under The chat on its rules of today.",
         )
     for o in prompts:
         if o["part"] == "F" and o["keep_improved"] and "F" in parts:
-            parts["F"].note = (
+            _note_first(
+                parts["F"],
                 f"Re-run with the improved Suggestion instructions, now shipped: "
-                f"{_fmt(o['measure'], o['improved'])} of runs met all three checks."
+                f"{_fmt(o['measure'], o['improved'])} of runs met all three checks.",
             )
         if o["part"] == "B" and o["keep_improved"] and "B" in parts:
             checks = {c["measure"]: c for c in o["checks"]}
             cites = checks.get("Cites a right source", {}).get("improved")
-            parts["B"].note = (
+            _note_first(
+                parts["B"],
                 f"Re-run after the fix, with the firmer chat instructions that are now shipped: "
                 f"factual claims backed {_fmt(o['measure'], o['improved'])} (target 0.85), "
                 f"cites a right source {pct(cites)}; the right Tool first stayed at "
-                f"{pct(checks.get('The right Tool first', {}).get('improved'))}."
+                f"{pct(checks.get('The right Tool first', {}).get('improved'))}.",
             )
     # From every run's drafts with the shipped prompt, so Models run apart are paired too.
     blind = blind_choice(runs, rows, blind_file)
@@ -285,12 +379,18 @@ def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
         part = parts.get(key)
         if part is None:
             continue
-        who = (
-            f'<p class="what">Shown for {escape(name(part.headline_model))}, today\'s Model; '
-            f"the others are under Models side by side.</p>"
-            if part.headline_model
-            else ""
-        )
+        who = ""
+        if part.headline_model and part.others:
+            when = (
+                "today's Model"
+                if part.headline_today
+                else f"the Model set for {TASK_NAMES[TASK_OF[key]]} when part {key} last ran"
+            )
+            rest = f"; {OTHERS[key]}" if key in OTHERS else "."
+            who = (
+                f'<p class="what">Shown for {escape(name(part.headline_model))}, '
+                f"{escape(when, quote=False)}{escape(rest, quote=False)}</p>"
+            )
         unchecked = (
             f'<span class="tag">{part.unchecked} case(s) not checked by the Author</span>'
             if part.unchecked
@@ -401,11 +501,19 @@ why it failed.</p>{failures}
     )
 
 
-def write(results_dir: Path, html_out: Path, md_out: Path, run_ids: list[str] | None = None) -> int:
+def write(
+    results_dir: Path,
+    html_out: Path,
+    md_out: Path,
+    run_ids: list[str] | None = None,
+    golden_dir: Path | None = None,
+) -> int:
+    """Writes both from the results in `results_dir`, with the marks of the Golden set in
+    `golden_dir` (none when it is not given)."""
     runs = load_runs(results_dir, run_ids)
     if not runs:
         raise SystemExit(f"No results in {results_dir}.")
-    html, md = page(runs, results_dir / BLIND_FILE.name)
+    html, md = page(runs, results_dir / BLIND_FILE.name, marks(golden_dir))
     html_out.parent.mkdir(parents=True, exist_ok=True)
     html_out.write_text(html, encoding="utf-8")
     md_out.write_text(md, encoding="utf-8")

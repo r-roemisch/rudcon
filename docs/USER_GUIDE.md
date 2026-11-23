@@ -632,7 +632,7 @@ When the chat wants to search the web, it stops and shows the searches it plans 
 
 ### When something goes wrong
 
-If Rudcon stops while an answer is being written, the answer says so: **Resume** carries on from the last step it finished, **Discard** removes it. A failed answer (for example when the monthly cap is reached) says why, with **Try again**.
+If Rudcon stops while an answer is being written, the answer says so: **Resume** carries on from the last step it finished, **Discard** removes it. A failed answer (for example when the monthly cap is reached) says why, with **Try again**. If it stopped during web searches you had confirmed, Resume and Try again show you the searches again instead of running them: those that ran before the stop would be paid for again, so you choose.
 
 ### What it costs, and what leaves your machine
 

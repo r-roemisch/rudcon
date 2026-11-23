@@ -56,6 +56,12 @@ run without it.
   kinds and keeps the rest. The writer is Claude Opus 5.5,
   which is not among the compared Models.
 
+A case found faulty after it was made stays in its file with a mark (`evals/cases.py`):
+`left_out` with the reason, and it is neither run nor scored, or `revised` with when and what
+changed. On 23 November 2026 five of part D's texts by Models were left out, cut off
+mid-sentence at the writer's length limit, and sixteen of part E's planted texts were revised:
+the writer had ended them with a note that it did not know the practice.
+
 `run --limit USD [--parts A,B,...] [--models M1,M2 | compared] [--adapt-prompt shipped|improved]
 [--suggest-prompt shipped|improved] [--chat-prompt shipped|improved] [--golden DIR] [--results DIR] [--label WORD] [--smoke]
 [--max-cases N] [--judge MODEL] [--suggest-model MODEL] [--note TEXT] [--concurrency N]
@@ -70,10 +76,14 @@ run without it.
   that is not shown the Judge's reading, for its own reading of each text (for information); `--note` adds a line to the report's notes.
   `--smoke` marks the results as a smoke run, and the report says so.
 
-`report [--results DIR] [--runs ID,ID] [--html PATH] [--md PATH]`
+`report [--results DIR] [--runs ID,ID] [--html PATH] [--md PATH] [--golden DIR]`
 : Writes `evals/report.html` (one file, nothing loaded from the network) and
   `evals/REPORT.md` from every results file in the folder, or the runs named. When a case ran
-  more than once, the latest counts.
+  more than once, the latest counts. Each part is scored for one Model: the one Rudcon has
+  set for its task, or, when the part never ran on that one, the one set when it last ran;
+  the other Models are shown beside it. The Golden set's marks (`evals/cases.py`) are read
+  from `--golden`: a case marked `left_out` is not scored and the part says why, and a part
+  whose cases were `revised` after it last ran says so.
 
 ## What each part does, and how it is scored
 

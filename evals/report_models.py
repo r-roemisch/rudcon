@@ -152,7 +152,8 @@ def _prompt_value(rows: list[dict], part: str, model: str, variant: str, measure
 
 def agreement_by_model(runs: list[dict]) -> list[dict]:
     """Per Model: how often the second grader agreed, and by how much the main grader's
-    scores of its answers and drafts were higher on average (a lean toward a maker)."""
+    scores of its answers and drafts were higher on average (a lean toward a maker). Under
+    "parts", the same agreement for each part apart, as {part: (agreed, graded twice)}."""
     rows: dict[str, list[dict]] = defaultdict(list)
     for run in runs:
         for g in run.get("second_grading", []):
@@ -167,12 +168,16 @@ def agreement_by_model(runs: list[dict]) -> list[dict]:
             and isinstance(g.get("second"), int | float)
             and not isinstance(g["second"], bool)
         ]
+        parts: dict[str, list[bool]] = defaultdict(list)
+        for g in items:
+            parts[g.get("part") or ""].append(bool(g["agree"]))
         table.append(
             {
                 "model": model,
                 "agree": sum(1 for g in items if g["agree"]),
                 "n": len(items),
                 "lean": mean(gaps) if gaps else None,
+                "parts": {part: (sum(seen), len(seen)) for part, seen in parts.items()},
             }
         )
     order = list(MODEL_NAMES)

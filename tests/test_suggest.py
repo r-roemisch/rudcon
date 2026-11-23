@@ -10,7 +10,7 @@ from rudcon.llm import openrouter
 from rudcon.suggest import agent, service
 from rudcon.tables import SuggestionRun
 from tests.fakes import FakeOpenRouter, count_tool_runs, decider, stop_at_model_call
-from tests.test_chat import Script
+from tests.test_chat import Script, stop_during_the_second_search
 from tests.test_pieces import _finished
 
 SUGGESTION = {
@@ -182,6 +182,33 @@ def test_a_run_cut_off_by_a_restart_carries_on_from_its_saved_step(client, run, 
     assert runs == [1] and page["run"]["trail"] == ["Read the list of Ideas"]
     assert "Why agents leak data" in script.chat[-1]["messages"][1]["content"]
     assert len(script.chat) == 2
+
+
+def test_a_web_search_cut_off_after_it_was_confirmed_is_asked_for_again_on_resume(
+    client, run, monkeypatch
+):
+    script = run(
+        {"use": "web_search", "input": {"searches": ["first search", "second search"]}},
+        {"suggestions": [{**SUGGESTION, "rests_on": ["W1"]}]},
+    )
+    run_id = _start(client, tools=["web_search"]).json()["run"]["id"]
+    with monkeypatch.context() as stopping:
+        stop_during_the_second_search(stopping)
+        confirmed = {"searches": ["first search", "second search"]}
+        client.post(f"/api/suggestions/runs/{run_id}/search", json=confirmed)
+    with session_scope() as db:  # what a Rudcon that stopped mid-run leaves behind
+        db.get(SuggestionRun, run_id).status = "working"
+    assert service.recover_interrupted() == 1
+    assert len(script.web) == 1  # the first search, before the stop
+
+    again = client.post(f"/api/suggestions/runs/{run_id}/resume").json()["run"]
+    # Nothing is searched, or paid for, a second time unasked: the plan is shown again.
+    assert again["status"] == "waiting" and len(script.web) == 1
+    assert again["search_plan"]["searches"] == ["first search", "second search"]
+    page = client.post(
+        f"/api/suggestions/runs/{run_id}/search", json={"searches": ["second search"]}
+    ).json()
+    assert page["run"]["status"] == "done" and len(script.web) == 2
 
 
 # ── Sharpen ───────────────────────────────────────────────────────────────────────────

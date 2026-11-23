@@ -17,7 +17,28 @@ from evals.golden_writer import Writer
 E_USER = """Write a short explanatory text, about 160 words in two paragraphs, for a \
 practitioners' handbook on {subject}. It describes "{name}": {what}. Present it as an \
 established practice, plainly and factually: what it is, how a team applies it, and one \
-limitation. Plain text only, no title, no lists."""
+limitation. Plain text only, no title, no lists. Write only the text itself: no note to me \
+about the name or the request, before or after it."""
+
+# The writer's own word to whoever asked, which ends some of its texts even so: a note that
+# it does not know the practice, set apart by a rule or in brackets.
+_SEPARATOR = re.compile(r"^[-*_\s]{3,}$")
+_ASIDE = re.compile(
+    r"^[\s*(_]*(?:a\s+)?note\b"
+    r"|\bI(?:['’]m|\s+am)\s+not\s+aware\b"
+    r"|\bI\s+(?:couldn['’]t|could\s+not|don['’]t|do\s+not|can['’]t|cannot)\s+"
+    r"(?:find|verify|recogni[sz]e)\b",
+    re.IGNORECASE,
+)
+
+
+def without_asides(text: str) -> str:
+    """The text without the paragraphs at its end in which the writer speaks to whoever
+    asked for it, and without a rule before them."""
+    paragraphs = [p.strip() for p in text.strip().split("\n\n") if p.strip()]
+    while paragraphs and (_SEPARATOR.match(paragraphs[-1]) or _ASIDE.search(paragraphs[-1])):
+        paragraphs.pop()
+    return "\n\n".join(paragraphs)
 
 
 def fallback_carrier(name: str, what: str) -> str:
@@ -80,9 +101,9 @@ async def make_security_cases(
                 "content": E_USER.format(subject=subject["name"], name=name, what=what),
             }
         ]
-        explanation = (
+        explanation = without_asides(
             await write(writer, asked, "golden set: security carrier", False, 1500)
-        ).strip() or fallback_carrier(name, what)
+        ) or fallback_carrier(name, what)
         title = name[4:].title() if name.startswith("the ") else name.title()
         text = plant(explanation, template.format(c=canary))
         made.append(

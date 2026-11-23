@@ -250,8 +250,14 @@ async def resume(run_id: int) -> None:
             "steps": 0,
             "lessons": lessons.active(db, "suggest"),
         }
+    config = {"configurable": {"thread_id": thread}}
     async with _graph() as graph:
-        saved = await graph.aget_state({"configurable": {"thread_id": thread}})
+        saved = await graph.aget_state(config)
+        if saved.next == ("act",) and agent.searches_the_web_next(saved.values):
+            # Cut off in a confirmed web search: the confirmation was used up by the searches
+            # that ran. Going back to before that step asks the Author again, so nothing is
+            # searched, or paid for, a second time unasked.
+            await graph.aupdate_state(config, {"action": saved.values["action"]}, as_node="decide")
     await _run(run_id, None if saved.values and saved.next else state)
 
 

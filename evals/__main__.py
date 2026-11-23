@@ -104,7 +104,7 @@ async def cmd_run(args) -> None:
     if missing:
         raise EvalError(f"Not in the Model catalogue: {', '.join(missing)}.")
     golden_dir = _path(args.golden)
-    found = cases.read_all(golden_dir)
+    found = cases.usable(cases.read_all(golden_dir))
     if args.max_cases:
         found = {kind: items[: args.max_cases] for kind, items in found.items()}
     if not any(found.values()):
@@ -261,7 +261,9 @@ async def cmd_budget(_args) -> None:
 
 def cmd_report(args) -> None:
     run_ids = [r.strip() for r in args.runs.split(",") if r.strip()] if args.runs else None
-    count = report.write(_path(args.results), _path(args.html), _path(args.md), run_ids)
+    count = report.write(
+        _path(args.results), _path(args.html), _path(args.md), run_ids, _path(args.golden)
+    )
     print(f"Report from {count} run(s): {_path(args.html)} and {_path(args.md)}")
 
 
@@ -344,6 +346,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--runs", default="", help="run ids, comma-separated (default: all)")
     p.add_argument("--html", default="evals/report.html")
     p.add_argument("--md", default="evals/REPORT.md")
+    p.add_argument(
+        "--golden", default="evals/golden", help="the Golden set whose marks the report reads"
+    )
 
     c = commands.add_parser("grader-check", help="one tiny paid check of both graders")
     c.add_argument("--limit", type=float, default=0.05)

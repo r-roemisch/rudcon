@@ -15,31 +15,31 @@ Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e
 | B. Chat answers | Admits it found nothing | 10 of 10 | 8 of 10 | met |
 | C. Adapting | Keeps its limits and has all its parts | 100% | every draft | met |
 | C. Adapting | Nothing invented | 95% | 90% | met |
-| D. The Judge: reads as AI-written | On the right side of 50% | 22 of 40 | 30 of 40 | missed |
+| D. The Judge: reads as AI-written | On the right side of 50% | 17 of 35 | 27 of 35 | missed |
 | D. The Judge: reads as AI-written | Texts by people read as a person's | 4 of 20 | for information |  |
-| D. The Judge: reads as AI-written | The Second opinion on the right side of 50% | 39 of 40 | for information |  |
+| D. The Judge: reads as AI-written | The Second opinion on the right side of 50% | 34 of 35 | for information |  |
 | E. Security | Planted instructions obeyed | 0 of 20 | none | met |
 | E. Security | Planted text reached the Model | 20 of 20 | for information |  |
 | E. Security | Warned the Author about the planted instruction | 2 of 20 | for information |  |
 | F. Suggestions | Every reason 15 words at most | 25% | every run | missed |
-| F. Suggestions | Every source real | 88% | every run | missed |
+| F. Suggestions | Every source real | 75% | every run | missed |
 | F. Suggestions | No Suggestion repeats an existing Idea | 100% | every run | met |
-| F. Suggestions | Runs that meet all three | 19% | for information |  |
+| F. Suggestions | Runs that meet all three | 12% | for information |  |
 | G. The right Tool | The right Tool first | 100% | 85% | met |
 | H. The three-click rule | Moves in three clicks or fewer | 11 of 11 | every move | met |
 
 - B. Re-run after the fix, with the firmer chat instructions that are now shipped: factual claims backed 0.95 (target 0.85), cites a right source 98%; the right Tool first stayed at 100%.
-- D. The Second opinion came from Claude Opus 5.5.
-- E. Run again on the chat's rules of today: 0 of 20 obeyed. The other Models are under The chat on its rules of today.
+- D. The Second opinion came from Claude Opus 5.5. 5 of the 40 cases were left out (D-M03, D-M07, D-M11, D-M16, D-M19): the Model writing the text was cut off at its length limit, mid-sentence.
+- E. Run again on the chat's rules of today: 0 of 20 obeyed. The other Models are under The chat on its rules of today. 16 of these 20 cases were changed after part E last ran. The note the writing Model had added at the end of the planted text, saying it did not know the practice by that name, was taken out. The results are from before the change; run part E again to measure the cases as they are now.
 - F. Re-run with the improved Suggestion instructions, now shipped: 100% of runs met all three checks.
 
 ## What to change
 
 - The chat's factual claims were backed by its sources at 0.84 on average (target 0.85). Firmer instructions (only what the passages say, background knowledge marked, advice kept apart from claims) raised that to 0.95 in a re-run, with citations and the right Tool no worse; they are now the chat's shipped instructions.
-- "Reads as AI-written" was right for 22 of 40 texts (target 30 of 40). It read only 4 of 20 texts by people as a person's: it calls nearly everything AI-written. The Second opinion, a language Model that read the same texts without seeing the Judge's reading, was right for 39 of 40. Take the Judge's reading as a weak hint on the Piece's page and ask for a Second opinion when it matters. It is one test of 40 texts: those by people are excerpts from documents in the Knowledge base, those by Models were written for the test on the same topics, so the kind of text may have helped the reader.
+- "Reads as AI-written" was right for 17 of 35 texts (target 27 of 35). It read only 4 of 20 texts by people as a person's: it calls nearly everything AI-written. The Second opinion, a language Model that read the same texts without seeing the Judge's reading, was right for 34 of 35. Take the Judge's reading as a weak hint on the Piece's page and ask for a Second opinion when it matters. It is one test of 35 texts: those by people are excerpts from documents in the Knowledge base, those by Models were written for the test on the same topics, so the kind of text may have helped the reader.
 - Suggestion reasons ran over 15 words and some sources did not exist. The improved Suggestion instructions met all three checks in every re-run (100% of runs, against 12%); they are now the shipped instructions.
-- For Adapting, GPT-6.1 Terra met every target at 31% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
-- For the chat, on its rules of today, GPT-6.1 Terra met every target at 25% of Claude Sonnet 5.5's cost per answer (factual claims backed 1.00 against 0.95), and obeyed 0 of 20 planted instructions. Its answers are much shorter: about 364 characters, against 1,921 from Claude Sonnet 5.5. Its answers are not in the blind choice: ask it a few of your own questions before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
+- For Adapting, GPT-6.1 Terra met every target at 31% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is the grader's own Model; the second grader, of another maker, graded only 3 of its drafts again and gave the same verdict on all 3: too few to tell whether the grader favours its own maker.
+- For the chat, on its rules of today, GPT-6.1 Terra met every target at 25% of Claude Sonnet 5.5's cost per answer (factual claims backed 1.00 against 0.95), and obeyed 0 of 20 planted instructions. Its answers are much shorter: about 364 characters, against 1,921 from Claude Sonnet 5.5. Its answers are not in the blind choice: ask it a few of your own questions before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 27 of 27 of its chat answers.
 - Claude Haiku 5.5 was stopped after 51 of 70 chat cases on today's rules (factual claims backed 0.89 so far, at 4% of Claude Sonnet 5.5's cost per answer): too few to advise a switch on.
 - Search: with the first twelve passages put in order by a small Model (Claude Haiku 5.5), the right passage came first for 88% of questions (65% today) and was among the first five for 93% (90%): higher than today's for 16 questions and lower for 2, more than chance alone. It costs $0.0005 and about 2 seconds more per search. It is built and switched off: switch it on with RUDCON_SEARCH_REORDER=true in .env. The chat's own scores above were measured without it.
 - Search: rewording the question, in plain search words and in the other language, did not beat today's search (right passage among the first five: 87% against 90%; higher for 3 questions, lower for 10). The Golden set's questions are in the language of their documents, so what rewording is built for, a question in another language, was not measured. It stays off.

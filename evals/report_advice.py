@@ -89,14 +89,15 @@ def to_change(
             else ""
         )
         advice.append(
-            f'"Reads as AI-written" was right for {s.shown} texts (target 30 of 40).{lean} '
+            f'"Reads as AI-written" was right for {s.shown} texts (target {s.target_shown}).{lean} '
             + (
                 "The Second opinion, a language Model that read the same texts without "
                 f"seeing the Judge's reading, was right for {second.shown}. Take the Judge's "
                 "reading as a weak hint on the Piece's page and ask for a Second opinion "
-                "when it matters. It is one test of 40 texts: those by people are excerpts "
-                "from documents in the Knowledge base, those by Models were written for the "
-                "test on the same topics, so the kind of text may have helped the reader."
+                f"when it matters. It is one test of {parts['D'].cases} texts: those by people "
+                "are excerpts from documents in the Knowledge base, those by Models were "
+                "written for the test on the same topics, so the kind of text may have helped "
+                "the reader."
                 if second
                 else "Treat it as a weak hint on the Piece's page, or try the other decision Model."
             )
@@ -149,22 +150,40 @@ def meets(entry: dict, part: str) -> bool:
     return bool(scores) and all(s.met is not False for s in scores.values())
 
 
-def _grader_caveat(model: str, agreed: list[dict] | None) -> str:
+# What a part's cases are, in the caveat below.
+GRADED = {"B": "chat answers", "C": "drafts"}
+# Fewer cases graded twice than this cannot show whether the grader favours its own maker.
+ENOUGH_GRADED = 10
+
+
+def _grader_caveat(model: str, agreed: list[dict] | None, part: str) -> str:
+    """For a Model of the grader's maker: how far the second grader agreed on its cases of
+    the part the advice is about, its drafts (C) or its chat answers (B)."""
     if model.split("/")[0] != GRADER_MAKER:
         return ""
     seen = next((a for a in agreed or [] if a["model"] == model), None)
+    same, n = (seen or {}).get("parts", {}).get(part, (0, 0))
     whose = (
         "It is the grader's own Model"
         if model == GRADER
         else "It is of the same maker as the grader, GPT-6.1 Terra"
     )
+    what = GRADED[part]
+    if not n:
+        return (
+            f" {whose}, so see how far the second grader agrees on its {what} before "
+            "trusting the lead."
+        )
+    if n < ENOUGH_GRADED:
+        return (
+            f" {whose}; the second grader, of another maker, graded only {n} of its {what} "
+            f"again and gave the same verdict on {'all ' if same == n else ''}{same}: too few "
+            "to tell whether the grader "
+            "favours its own maker."
+        )
     return (
-        f" {whose}; the second grader, "
-        f"of another maker, gave the same verdict on {seen['agree']} of "
-        f"{seen['n']} of its cases."
-        if seen
-        else f" {whose}, so see how far "
-        "the second grader agrees on its cases before trusting the lead."
+        f" {whose}; the second grader, of another maker, gave the same verdict on {same} of "
+        f"{n} of its {what}."
     )
 
 
@@ -220,7 +239,7 @@ def chat_advice(rules: list[dict], agreed: list[dict] | None = None) -> list[str
         f"{_shown(today, 'B', CLAIMS)}){security}.{_shorter(best, today)} Its answers are "
         "not in the blind choice: "
         "ask it a few of your own questions before switching on the Models page."
-        f"{_grader_caveat(best['model'], agreed)}",
+        f"{_grader_caveat(best['model'], agreed, 'B')}",
         *cut,
     ]
 
@@ -241,7 +260,7 @@ def model_advice(
         cheapest = min(good, key=lambda e: e[f"{part}_cost"])
         if cheapest["model"] != TODAY_SONNET and today[f"{part}_cost"]:
             ratio = cheapest[f"{part}_cost"] / today[f"{part}_cost"]
-            caveat = _grader_caveat(cheapest["model"], agreed)
+            caveat = _grader_caveat(cheapest["model"], agreed, part)
             advice.append(
                 f"For {task}, {name(cheapest['model'])} met every target at "
                 f"{ratio:.0%} of Claude Sonnet 5.5's cost per case. Check its drafts "

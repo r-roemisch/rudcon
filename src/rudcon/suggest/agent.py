@@ -173,11 +173,23 @@ def route(state: RunState) -> str:
     return "finish"
 
 
-async def act(state: RunState) -> dict:
+def _next_use(state: RunState) -> dict:
+    """The Tool use `act` carries out: the Model's, or the ticked web search still owed."""
     action = state["action"]
     if "use" not in action and _web_owed(state):
         # Suggestions written before the ticked web search: plan the searches first.
         action = {"use": "web_search", "input": {"searches": action.get("searches") or []}}
+    return action
+
+
+def searches_the_web_next(state: RunState) -> bool:
+    """Whether `act`, run from this state, is the web search: the step that waits for the
+    Author's confirmation before anything is paid for."""
+    return str(_next_use(state).get("use")) == "web_search"
+
+
+async def act(state: RunState) -> dict:
+    action = _next_use(state)
     key = str(action.get("use"))
     given = action.get("input") if isinstance(action.get("input"), dict) else {}
     outcomes = list(state.get("outcomes", []))

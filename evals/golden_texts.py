@@ -176,6 +176,11 @@ def human_texts(n: int, rng: random.Random) -> tuple[list[dict], str]:
     return texts[:n], " ".join(note_parts)
 
 
+def ends_a_sentence(text: str) -> bool:
+    """Whether the text's last sentence is finished, as a whole text's is."""
+    return text.rstrip().endswith((".", "!", "?", '"', "”", "'", "’", ")"))
+
+
 async def make_judge_texts(
     pairs: int, write: Writer, rng: random.Random, log: Callable[[str], None]
 ) -> tuple[list[dict], str]:
@@ -194,6 +199,9 @@ async def make_judge_texts(
         ]
         text = (await write(model, asked, "golden set: text by a Model", False, 2500)).strip()
         if not text:
+            continue
+        if not ends_a_sentence(text):  # cut off without the gateway saying so
+            log(f"D  pair {number}: {model}'s text stops mid-sentence; the pair is left out")
             continue
         made += [
             human,
