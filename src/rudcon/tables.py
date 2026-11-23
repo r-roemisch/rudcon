@@ -66,6 +66,9 @@ class ModelCall(Base):
     # The request that caused the call (rudcon.request_id), "" for work Rudcon started by
     # itself. The same id is on the request's log lines.
     request_id: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    # The version of the task's instructions the call was made with
+    # (rudcon.prompt_versions), "" for a task without instructions.
+    prompts: Mapped[str] = mapped_column(String(12), default="", server_default="")
 
 
 class Subject(Base):
@@ -350,6 +353,11 @@ class PieceVersion(Base):
     made_by: Mapped[str] = mapped_column(String(20))
     # The Author's note for a redraft, if there was one.
     note: Mapped[str] = mapped_column(Text, default="")
+    # The Model that wrote it and the version of the drafting instructions it was given
+    # (rudcon.prompt_versions); both "" for a version the Author started by hand, or one
+    # made before this was recorded.
+    model: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    prompts: Mapped[str] = mapped_column(String(12), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

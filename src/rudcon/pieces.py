@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rudcon import examples as examples_module
-from rudcon import feedback, lengths, running, settings_store
+from rudcon import feedback, lengths, prompt_versions, running, settings_store
 from rudcon import lessons as lesson_rules
 from rudcon.channels import Channel, Format, Part, find_format
 from rudcon.config import get_settings
@@ -751,12 +751,21 @@ def _versions(db: Session, piece: Piece) -> list[PieceVersion]:
     )
 
 
-def _new_version(db: Session, piece: Piece, fields: dict, made_by: str, note: str = "") -> None:
-    """A new version, after all the others; the Piece shows it."""
+def _new_version(
+    db: Session, piece: Piece, fields: dict, made_by: str, note: str = "", *,
+    just_drafted: bool = True,
+) -> None:  # fmt: skip
+    """A new version, after all the others; the Piece shows it. A version a Model just
+    wrote records the instructions it was given; `just_drafted` is False for a draft from
+    before versions were kept, whose instructions are not known."""
     numbers = [v.number for v in _versions(db, piece)]
     number = max(numbers, default=0) + 1
+    by_model = made_by != "author"
     db.add(PieceVersion(piece_id=piece.id, number=number, made_by=made_by, note=note,
-                        fields=json.dumps(fields, ensure_ascii=False)))  # fmt: skip
+                        fields=json.dumps(fields, ensure_ascii=False),
+                        model=(piece.drafted_by or "") if by_model else "",
+                        prompts=prompt_versions.of("adapt") if by_model and just_drafted
+                        else ""))  # fmt: skip
     piece.version = number
     db.flush()
 
@@ -768,14 +777,22 @@ def _keep_shown(db: Session, piece: Piece, fields: dict) -> None:
     if shown is not None:
         shown.fields = json.dumps(fields, ensure_ascii=False)
     elif piece.drafted_at:
-        _new_version(db, piece, fields, "model" if piece.drafted_by else "author")
+        _new_version(db, piece, fields, "model" if piece.drafted_by else "author",
+                     just_drafted=False)  # fmt: skip
 
 
 def versions_view(db: Session, piece: Piece) -> dict:
     return {
         "shown": piece.version,
         "list": [
-            {"number": v.number, "made_by": v.made_by, "note": v.note, "at": _iso(v.created_at)}
+            {
+                "number": v.number,
+                "made_by": v.made_by,
+                "note": v.note,
+                "at": _iso(v.created_at),
+                "model": v.model,
+                "prompts": v.prompts,
+            }
             for v in _versions(db, piece)
         ],
     }

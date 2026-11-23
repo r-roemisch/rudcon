@@ -1,0 +1,87 @@
+"""Which instructions a Model call was made with is recorded: with the call, with each
+version of a draft, and it changes exactly when the shipped instructions change."""
+
+from __future__ import annotations
+
+import re
+from string import Template
+
+from sqlalchemy import select
+
+from rudcon import pieces, prompt_versions, spending
+from rudcon.chat import agent as chat_agent
+from rudcon.db import session_scope
+from rudcon.tables import ModelCall, PieceVersion
+from tests.test_pieces import _drafted
+
+
+def test_every_task_with_instructions_has_a_version_of_twelve_characters():
+    versions = prompt_versions.all_tasks()
+    assert set(versions) == {"adapt", "chat", "suggest", "judge", "second_opinion", "council"}
+    assert all(re.fullmatch(r"[0-9a-f]{12}", version) for version in versions.values())
+    assert len(set(versions.values())) == len(versions)
+
+
+def test_a_task_without_instructions_has_none():
+    assert prompt_versions.of("embedding") == ""
+    assert prompt_versions.of("check") == ""
+
+
+def test_the_version_stays_while_the_instructions_stay():
+    assert prompt_versions.of("adapt") == prompt_versions.of("adapt")
+    assert prompt_versions.of("chat") == prompt_versions.of("chat")
+
+
+def test_a_changed_prompt_file_changes_its_tasks_version_only(monkeypatch):
+    before = prompt_versions.all_tasks()
+    real = pieces.prompt
+
+    def changed(name: str) -> Template:
+        template = real(name)
+        return Template(template.template + "\nBe brief.") if name == "adapt_system" else template
+
+    monkeypatch.setattr(pieces, "prompt", changed)
+    after = prompt_versions.all_tasks()
+    assert after["adapt"] != before["adapt"]
+    assert {k: v for k, v in after.items() if k != "adapt"} == {
+        k: v for k, v in before.items() if k != "adapt"
+    }
+
+
+def test_rules_written_in_code_count_too(monkeypatch):
+    before = prompt_versions.of("chat")
+
+    def other_rules(state):
+        return [{"role": "system", "content": "Answer in rhyme."}]
+
+    monkeypatch.setattr(chat_agent, "messages", other_rules)
+    assert prompt_versions.of("chat") != before
+
+
+def test_the_authors_own_words_do_not_change_the_version(client):
+    before = prompt_versions.of("adapt")
+    saved = client.put("/api/settings/voice-guide", json={"text": "Short sentences. No hype."})
+    assert saved.status_code == 200 and saved.json()["voice_guide"] == "Short sentences. No hype."
+    assert prompt_versions.of("adapt") == before
+
+
+def test_a_model_call_records_the_version_of_its_tasks_instructions(migrated):
+    with session_scope() as db:
+        spending.record_call(db, task="adapt", model="test/model", provider="openrouter")
+        spending.record_call(db, task="embedding", model="test/embed", provider="openrouter")
+    with session_scope() as db:
+        recorded = dict(db.execute(select(ModelCall.task, ModelCall.prompts)).all())
+    assert recorded == {"adapt": prompt_versions.of("adapt"), "embedding": ""}
+
+
+def test_each_version_of_a_draft_records_its_model_and_instructions(client, model):
+    model()
+    piece = _drafted(client, "x", "x_post")
+    client.post(f"/api/pieces/{piece['id']}/draft", json={"note": "Make it funnier."})
+    with session_scope() as db:
+        kept = db.scalars(select(PieceVersion).order_by(PieceVersion.number)).all()
+        assert [v.made_by for v in kept] == ["model", "redraft"]
+        assert all(v.model == piece["drafted_by"] and v.model for v in kept)
+        assert all(v.prompts == prompt_versions.of("adapt") for v in kept)
+    shown = client.get(f"/api/pieces/{piece['id']}").json()
+    assert {v["prompts"] for v in shown["versions"]["list"]} == {prompt_versions.of("adapt")}

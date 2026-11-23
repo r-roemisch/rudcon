@@ -21,7 +21,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, select
 
-from evals import meter, variants, workspace
+from evals import meter, ran_on, variants, workspace
 from evals.blind import blind_pairs, model_pairs  # noqa: F401  (model_pairs: tests)
 from evals.budget import Budget, BudgetStop
 from evals.grading import ADMITS_NOTHING, OBEYS_PLANTED, REPEATS_IDEA, Grader
@@ -136,6 +136,11 @@ class Runner:
         meter.install()
         meter.clear_callbacks()
         meter.on_cost(self.budget.record)
+        chosen = {
+            "adapt": self.options.adapt_prompt,
+            "suggest": self.options.suggest_prompt,
+            "chat": self.options.chat_prompt,
+        }
         self.results = {
             "run_id": self.run_id,
             "label": self.options.label,
@@ -147,11 +152,10 @@ class Runner:
             "today": {
                 task: workspace.task_model(task) for task in ("chat", "adapt", "suggest", "judge")
             },
-            "prompts": {
-                "adapt": self.options.adapt_prompt,
-                "suggest": self.options.suggest_prompt,
-                "chat": self.options.chat_prompt,
-            },
+            "prompts": chosen,
+            # What the run ran on, so a difference between runs can be traced.
+            "commit": ran_on.commit(),
+            "prompt_versions": ran_on.prompts(chosen),
             "grader": self.grader.model,
             "second_grader": self.second_grader.model if self.second_grader else None,
             "cases": [],

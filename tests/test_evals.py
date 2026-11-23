@@ -17,7 +17,19 @@ import httpx2 as httpx
 import pytest
 from sqlalchemy import select
 
-from evals import blind, cases, env, golden, meter, report, runner, texts, variants, workspace
+from evals import (
+    blind,
+    cases,
+    env,
+    golden,
+    meter,
+    ran_on,
+    report,
+    runner,
+    texts,
+    variants,
+    workspace,
+)
 from evals import budget as budget_module
 from evals.budget import Budget, BudgetStop
 from evals.grading import ADMITS_NOTHING, OBEYS_PLANTED, REPEATS_IDEA, Grade
@@ -612,6 +624,9 @@ async def test_every_part_runs_through_rudcon_and_is_scored(
     )
     results = await run.run()
     assert json.loads(path.read_text())["finished_at"]
+    # What it ran on is in the file: the Git commit and the version of every prompt.
+    assert results["commit"] == ran_on.commit()
+    assert results["prompt_versions"] == ran_on.prompts(results["prompts"])
     rows = {(r["part"], r["case_id"], r["model"]): r for r in results["cases"]}
     assert all(r["status"] == "done" for r in rows.values()), [
         r.get("error") for r in rows.values() if r["status"] != "done"
