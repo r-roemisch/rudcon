@@ -130,6 +130,9 @@ def markdown(runs, parts, table, floor, agree, advice, smoke, rules=()) -> str:
     notes = list(dict.fromkeys(n for r in runs for n in r.get("notes", [])))
     if notes:
         lines += ["", "## Notes", ""] + [f"- {n}" for n in notes]
+    # The round on the Author's own key is counted apart from the temporary key's money.
+    own = [r for r in runs if (r.get("budget") or {}).get("own_key")]
+    runs = [r for r in runs if r not in own]
     spent = sum(run_cost(r, runs) for r in runs)
     total = max(((r.get("budget") or {}).get("evaluation_total_usd", 0) for r in runs), default=0)
     ceiling = max(((r.get("budget") or {}).get("ceiling_usd", 0) for r in runs), default=0)
@@ -144,4 +147,13 @@ def markdown(runs, parts, table, floor, agree, advice, smoke, rules=()) -> str:
         f"These runs cost ${spent:.2f} in all. With the Golden set, the smoke run and "
         f"the checks, the Evaluation had spent ${total:.2f} by the last run, of {of}.",
     ]
+    if own:
+        round_spent = max(r["budget"]["evaluation_total_usd"] for r in own)
+        round_ceiling = max(r["budget"]["ceiling_usd"] for r in own)
+        lines += [
+            "",
+            f"The search set-ups were measured after the temporary key had ended, with the "
+            f"Author's own key: ${round_spent:.2f} of the ${round_ceiling:.2f} the Author "
+            "allowed for that one measurement on 23 November 2026.",
+        ]
     return "\n".join(lines) + "\n"

@@ -29,6 +29,9 @@ TASK = "search"
 REORDER_FIRST = 12
 PASSAGE_CHARS = 900
 WORDING_CHARS = 300
+# Room for the answer. Both answers are a line or two, but a small Model that thinks first
+# spends part of its room on that: with 400 it ran out before answering in the first trial.
+ANSWER_TOKENS = 2000
 
 
 def _spec():
@@ -72,7 +75,7 @@ async def reword(query: str) -> list[str]:
     """Up to two more wordings of the question to search with, never the question itself."""
     answer = await language.call(
         _spec(), reword_messages(query, Fence()), task=TASK, purpose="search: reword",
-        json_mode=True, max_tokens=300,
+        json_mode=True, max_tokens=ANSWER_TOKENS,
     )  # fmt: skip
     parsed = _json(answer.text)
     wordings: list[str] = []
@@ -113,7 +116,7 @@ async def reorder(query: str, passages: list[tuple[str, str]]) -> list[int]:
     A name it made up or repeated is dropped; one it left out is not in the list."""
     answer = await language.call(
         _spec(), reorder_messages(query, passages, Fence()), task=TASK,
-        purpose="search: reorder", json_mode=True, max_tokens=400,
+        purpose="search: reorder", json_mode=True, max_tokens=ANSWER_TOKENS,
     )  # fmt: skip
     named = _json(answer.text).get("order")
     if not isinstance(named, list):

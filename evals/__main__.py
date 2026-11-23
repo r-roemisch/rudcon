@@ -10,7 +10,7 @@ from pathlib import Path
 from evals import budget as budget_module
 from evals import cases, golden, meter, report, runner, workspace
 from evals.budget import Budget, BudgetStop
-from evals.env import EvalError, read_temp_key
+from evals.env import EvalError, read_own_key, read_temp_key
 from rudcon.config import PROJECT_ROOT
 from rudcon.llm.catalogue import load
 from rudcon.logs import redact
@@ -25,6 +25,13 @@ def _models(text: str) -> tuple[str, ...]:
     if text == "compared":
         return runner.COMPARED
     return tuple(m.strip() for m in text.split(",") if m.strip())
+
+
+OWN_ROUND_NOTE = (
+    "Paid with the Author's own key. The temporary key ended on 23 November 2026 at 13:33 "
+    "CET; at 14:35 the Author allowed up to $0.50 of their own key for this one "
+    "measurement, the search set-ups of part A, which were built after the key had ended."
+)
 
 
 def _parts(text: str) -> tuple[str, ...]:
@@ -84,7 +91,13 @@ async def cmd_golden(args) -> None:
 async def cmd_run(args) -> None:
     from evals import scoring  # needs the `eval` extra (Ragas)
 
-    key = read_temp_key()
+    parts = _parts(args.parts)
+    if args.own_key and any(part not in budget_module.OWN_ROUND_PARTS for part in parts):
+        raise EvalError(
+            "The Author's own key pays for part A only, the search set-ups (allowed on "
+            f"23 November 2026, up to ${budget_module.OWN_ROUND_USD:.2f}). Run it with --parts A."
+        )
+    key = read_own_key() if args.own_key else read_temp_key()
     models = _models(args.models)
     catalogue_ids = set(load().models) | {workspace.SONNET_ALIAS}
     missing = [m for m in models if m not in catalogue_ids]
@@ -96,7 +109,10 @@ async def cmd_run(args) -> None:
         found = {kind: items[: args.max_cases] for kind, items in found.items()}
     if not any(found.values()):
         raise EvalError(f"There is no Golden set in {golden_dir}; make one with `golden` first.")
-    budget = await Budget.open(key, args.limit)
+    if args.own_key:
+        budget = await Budget.open_own_round(key, args.limit)
+    else:
+        budget = await Budget.open(key, args.limit)
     label = args.label or ("smoke" if args.smoke else "run")
     run_id = f"{workspace.stamp()}-{label}"
     workspace.open_copy(run_id, key)
@@ -107,19 +123,21 @@ async def cmd_run(args) -> None:
     second = scoring.make_grader(
         runner.SECOND_GRADER, key, accepts_temperature=spec[runner.SECOND_GRADER].temperature
     )
+    notes = tuple(args.note) + ((OWN_ROUND_NOTE,) if args.own_key else ())
     options = runner.Options(
-        parts=_parts(args.parts),
+        parts=parts,
         models=models,
         adapt_prompt=args.adapt_prompt,
         suggest_prompt=args.suggest_prompt,
         chat_prompt=args.chat_prompt,
         concurrency=args.concurrency,
-        second_grading=args.second_grading,
+        # Part A is scored by code alone: the round on the Author's own key grades nothing.
+        second_grading=0 if args.own_key else args.second_grading,
         judge=args.judge,
         suggest_model=args.suggest_model,
         second_opinion=args.second_opinion,
         search_setups=_setups(args.search_setups),
-        notes=tuple(args.note),
+        notes=notes,
         label=label,
         smoke=args.smoke,
     )
@@ -133,12 +151,13 @@ async def cmd_run(args) -> None:
     )
     results = await run.run()
     cost = results["budget"]
+    what = budget.what[0].lower() + budget.what[1:]
     print(f"\nResults: {results_path}")
     if results["stopped"]:
         print(f"Stopped early: {results['stopped']}")
     print(
-        f"Spent ${cost['spent_usd']:.4f} of ${cost['limit_usd']:.2f}; the Evaluation in all: "
-        f"${cost['evaluation_total_usd']:.4f} of ${cost['ceiling_usd']:.2f}."
+        f"Spent ${cost['spent_usd']:.4f} of ${cost['limit_usd']:.2f}; {what} in "
+        f"all: ${cost['evaluation_total_usd']:.4f} of ${cost['ceiling_usd']:.2f}."
     )
 
 
@@ -285,6 +304,11 @@ def parser() -> argparse.ArgumentParser:
         default="today",
         help="part A once per search set-up named: " + ", ".join(runner.SEARCH_SETUPS),
     )
+    r.add_argument(
+        "--own-key",
+        action="store_true",
+        help="pay with the Author's own key: part A only, the round allowed on 23 November 2026",
+    )
     r.add_argument("--golden", default="evals/golden", help="the Golden set to run")
     r.add_argument("--results", default="evals/results", help="where the results file goes")
     r.add_argument("--label", default="", help="a word for the run's name")
@@ -352,10 +376,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
     except Exception as error:  # never show the key, whatever failed
-        try:
-            secrets = [read_temp_key()]
-        except EvalError:
-            secrets = []
+        secrets = []
+        for read in (read_temp_key, read_own_key):
+            try:
+                secrets.append(read())
+            except EvalError:
+                pass
         print(f"Failed: {redact(f'{type(error).__name__}: {error}', secrets)}", file=sys.stderr)
         return 2
     return 0

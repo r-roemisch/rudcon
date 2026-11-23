@@ -1228,3 +1228,101 @@ def test_an_unknown_search_setup_is_refused_by_name():
     assert _setups("today, Reworded") == ("today", "reworded")
     with pytest.raises(EvalError, match="Unknown search set-up.*sideways.*the set-ups are today"):
         _setups("today,sideways")
+
+
+# ── The round on the Author's own key ─────────────────────────────────────────────────
+
+AFTER_THE_KEY_ENDED = datetime(2026, 11, 23, 13, 35, tzinfo=UTC)  # 14:35 CET
+
+
+def test_the_authors_own_key_is_read_only_when_asked_for_by_name(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "RUDCON_OPENROUTER_API_KEY=sk-or-v1-authorsownkeyauthorsownkey\n"
+        "TEMP_OPENROUTER_API_KEY=sk-or-v1-temporarytemporarytemp\n"
+    )
+    assert env.read_temp_key(env_file) == "sk-or-v1-temporarytemporarytemp"
+    assert env.read_own_key(env_file) == "sk-or-v1-authorsownkeyauthorsownkey"
+    env_file.write_text("TEMP_OPENROUTER_API_KEY=sk-or-v1-temporarytemporarytemp\n")
+    with pytest.raises(env.EvalError, match="RUDCON_OPENROUTER_API_KEY is not set"):
+        env.read_own_key(env_file)
+
+
+async def test_the_round_on_the_own_key_runs_after_the_temporary_key_ended(tmp_path, monkeypatch):
+    monkeypatch.setattr(budget_module, "_now", lambda: AFTER_THE_KEY_ENDED)
+    with pytest.raises(env.EvalError, match="ended"):
+        await Budget.open("k", 0.2, file=tmp_path / "b.json", transport=key_page(7.0))
+    file = tmp_path / "own.json"
+    guard = await Budget.open_own_round("k", 0.2, file=file, transport=key_page(7.0, 7.0, 7.03))
+    stored = json.loads(file.read_text())
+    assert (stored["baseline_usage"], stored["ceiling_usd"]) == (7.0, 0.5)
+    assert "Author's own OpenRouter key" in stored["note"]
+    await guard.check(0.01)  # no end time
+    closed = await guard.close()
+    assert closed["own_key"] is True and closed["ceiling_usd"] == 0.5
+    assert closed["spent_usd"] == pytest.approx(0.03)
+
+
+async def test_the_round_stops_at_its_own_fifty_cents(tmp_path):
+    assert budget_module.OWN_ROUND_USD == 0.5 and budget_module.OWN_ROUND_PARTS == ("A",)
+    file = tmp_path / "own.json"
+    first = await Budget.open_own_round("k", 0.5, file=file, transport=key_page(7.0))
+    first.record(0.3)
+    await first.close()
+    # Between the commands the Author used Rudcon for $2: that is not the round's spending.
+    later = await Budget.open_own_round("k", 0.5, file=file, transport=key_page(9.0, 9.15))
+    assert later.spent() == (0.0, pytest.approx(0.3))
+    with pytest.raises(BudgetStop, match="round on the Author's own key.*ceiling of \\$0.50"):
+        await later.check(0.1)  # 0.3 before, 0.15 now, 0.1 next
+    file.write_text(json.dumps({"baseline_usage": 7.0, "measured_usd": 0.5}))
+    with pytest.raises(env.EvalError, match="round on the Author's own key.*nothing more runs"):
+        await Budget.open_own_round("k", 0.5, file=file, transport=key_page(9.0))
+
+
+def test_the_own_key_pays_for_the_search_part_only(monkeypatch, capsys):
+    from evals import __main__ as command
+
+    def no_key() -> str:
+        raise AssertionError("no key is read before the parts are checked")
+
+    monkeypatch.setattr(command, "read_own_key", no_key)
+    monkeypatch.setattr(command, "read_temp_key", no_key)
+    code = command.main(["run", "--limit", "0.1", "--parts", "A,B", "--own-key"])
+    assert code == 1
+    assert "own key pays for part A only" in capsys.readouterr().err
+
+
+async def test_the_budget_line_still_answers_once_the_temporary_key_has_ended(tmp_path):
+    file, own = tmp_path / "b.json", tmp_path / "own.json"
+    file.write_text(json.dumps({"baseline_usage": 10.0, "measured_usd": 29.35}))
+    refused = httpx.MockTransport(lambda r: httpx.Response(401, json={}))
+    line = await budget_module.status("k", file, own_file=own, transport=refused)
+    # What the commands measured themselves lags; OpenRouter's last count is the figure.
+    assert "has spent $32.8853 of $51.29" in line and "temporary key has ended" in line
+    own.write_text(json.dumps({"baseline_usage": 7.0, "measured_usd": 0.04}))
+    lines = (await budget_module.status("k", file, own_file=own, transport=refused)).split("\n")
+    assert lines[1] == (
+        "The round on the Author's own key, for the search set-ups, has spent $0.0400 of $0.50."
+    )
+
+
+def test_the_report_counts_the_own_keys_round_apart():
+    run = {
+        "run_id": "t",
+        "started_at": "2026-11-23T01:00:00",
+        "finished_at": "2026-11-23T01:10:00",
+        "cases": [],
+        "budget": {"spent_usd": 2.0, "evaluation_total_usd": 32.82, "ceiling_usd": 51.29},
+    }
+    own = {
+        "run_id": "o",
+        "started_at": "2026-11-23T14:50:00",
+        "finished_at": "2026-11-23T14:55:00",
+        "cases": [],
+        "budget": {
+            "spent_usd": 0.04, "evaluation_total_usd": 0.04, "ceiling_usd": 0.5, "own_key": True,
+        },
+    }  # fmt: skip
+    costs = report.costs_html([run, own], [])
+    assert "<b>t</b>: $2.0000; the whole Evaluation had then spent $32.8200 of $51.29." in costs
+    assert "<b>o</b>: $0.0400; paid with the Author's own key, whose round had then spent" in costs

@@ -43,8 +43,13 @@ def costs_html(runs: list[dict], rows: list[dict]) -> str:
             if budget and ran_beside(run, runs)
             else ""
         )
+        whole = (
+            "paid with the Author's own key, whose round had then spent"
+            if budget.get("own_key")
+            else "the whole Evaluation had then spent"
+        )
         then = (
-            f"; the whole Evaluation had then spent ${budget['evaluation_total_usd']:.4f} of "
+            f"; {whole} ${budget['evaluation_total_usd']:.4f} of "
             f"${budget.get('ceiling_usd', 35):.2f}"
             if budget.get("evaluation_total_usd") is not None
             else ""
