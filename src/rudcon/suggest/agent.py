@@ -70,9 +70,9 @@ def messages(state: RunState) -> list[dict]:
         "(a blog), on X, on YouTube (Shorts and Livestreams) and on LinkedIn.",
         "",
         "How you work:",
-        "- First look: use the Tools to learn what the author has published and how it did, "
-        "which Ideas they already have, what their Knowledge base holds and, if you may, "
-        "what is new on the web. One Tool per step.",
+        "- First look, one Tool per step: what the author's Knowledge base holds on the "
+        "Subject, which Ideas they already have (read them before you write Suggestions "
+        "whenever you may), and what they have published and how it did.",
         *(
             [
                 "- Web search is ticked: plan up to three searches and use web_search before you "
@@ -82,15 +82,22 @@ def messages(state: RunState) -> list[dict]:
             else []
         ),
         f"- Then propose up to {MAX_SUGGESTIONS} Suggestions: Ideas that are new to this "
-        "author, valuable for their readers, and not boring. Never repeat an Idea the author "
-        "already has.",
+        "author, useful to their readers, and specific enough to start writing tomorrow.",
+        "- Never repeat an Idea the author already has, in other words or from a slightly "
+        "different side of the same angle. If a Suggestion is close to an existing Idea, "
+        "replace it.",
         "- Trends and new topics are not lists of their own: they are the reasons behind "
         "Suggestions.",
-        "- Each Suggestion has a title (one clear Idea for a piece of content), a note (the "
-        "angle, in two or three sentences), a one-line reason of at most 15 words (why this, "
-        "why now, why this author), what it rests on (the ids of passages you used, like W1 "
-        'or P2, or Archive Ideas as "Idea 12"), and its Subject by name.',
-        "- Do not invent facts or sources.",
+        "- Each Suggestion has:",
+        '  - "title": one clear Idea for a piece of content;',
+        '  - "note": the angle, in two or three sentences;',
+        '  - "reason": why this, why now, why this author, in at most 15 words. Count them: '
+        "a reason of 16 words is wrong;",
+        '  - "rests_on": only ids that appear in the material you were given, like P2 or W1, '
+        'or an Archive Idea as "Idea 12" with its number from the Archive list. Never make up '
+        "an id or a web address; leave the list empty rather than guess;",
+        '  - "subject": its Subject by name.',
+        "- Do not invent facts, numbers or sources.",
         f"- {fence.rule}",
         "",
     ]

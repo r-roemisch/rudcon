@@ -125,7 +125,7 @@ def test_suggestion_runs_do_not_judge(client, run):
     assert "verdict" not in item
     assert client.post(f"/api/suggestions/{item['id']}/judge", json={}).status_code == 404
     system = script.chat[0]["messages"][0]["content"]
-    assert "a one-line reason of at most 15 words" in system
+    assert "in at most 15 words. Count them" in system
 
 
 def test_suggestions_come_in_groups_by_run_and_an_older_group_can_be_set_aside(client, run):
