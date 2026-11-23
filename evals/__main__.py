@@ -101,6 +101,7 @@ async def cmd_run(args) -> None:
         models=models,
         adapt_prompt=args.adapt_prompt,
         suggest_prompt=args.suggest_prompt,
+        chat_prompt=args.chat_prompt,
         concurrency=args.concurrency,
         second_grading=args.second_grading,
         judge=args.judge,
@@ -262,6 +263,7 @@ def parser() -> argparse.ArgumentParser:
     )
     r.add_argument("--adapt-prompt", choices=("shipped", "improved"), default="shipped")
     r.add_argument("--suggest-prompt", choices=("shipped", "improved"), default="shipped")
+    r.add_argument("--chat-prompt", choices=("shipped", "improved"), default="shipped")
     r.add_argument("--golden", default="evals/golden", help="the Golden set to run")
     r.add_argument("--results", default="evals/results", help="where the results file goes")
     r.add_argument("--label", default="", help="a word for the run's name")

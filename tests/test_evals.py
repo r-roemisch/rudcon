@@ -930,6 +930,68 @@ def test_second_grading_is_shown_per_model_with_the_main_graders_lean():
     assert haiku["lean"] is None and haiku["agree"] == 1
 
 
+def test_the_improved_chat_prompt_must_not_cost_a_right_tool():
+    sonnet, alias = "anthropic/claude-sonnet-5.5", workspace.SONNET_ALIAS
+
+    def b(model, variant, claims, n):
+        return {
+            "part": "B",
+            "case_id": f"A-{n:03d}",
+            "model": model,
+            "variant": variant,
+            "status": "done",
+            "passed": True,
+            "scores": {"factual_claims": claims, "cites_right_document": True},
+        }
+
+    def g(model, variant, right, n):
+        return {
+            "part": "G",
+            "case_id": f"G-{n:02d}",
+            "model": model,
+            "variant": variant,
+            "status": "done",
+            "passed": right,
+            "scores": {"right_tool": right},
+        }
+
+    rows = (
+        [b(sonnet, None, 0.80, i) for i in range(4)]
+        + [b(alias, None, 0.78, i) for i in range(4)]
+        + [b(sonnet, "improved", 0.90, i) for i in range(4)]
+        + [g(sonnet, None, True, i) for i in range(4)]
+    )
+    [chat] = [
+        o
+        for o in report.prompt_outcome(rows + [g(sonnet, "improved", True, i) for i in range(4)])
+        if o["part"] == "B"
+    ]
+    assert chat["keep_improved"] is True and chat["noise"] == pytest.approx(0.02)
+    worse = rows + [g(sonnet, "improved", i > 0, i) for i in range(4)]
+    [chat] = [o for o in report.prompt_outcome(worse) if o["part"] == "B"]
+    assert chat["keep_improved"] is False and "right tool first got worse" in report._verdict(chat)
+
+
+def test_the_blind_choice_stays_as_first_shown(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "CLICKS_FILE", tmp_path / "no-clicks.json")
+    first = a_results()
+    (tmp_path / "r.json").write_text(json.dumps(first))
+    report.write(tmp_path, tmp_path / "report.html", tmp_path / "REPORT.md")
+    frozen = json.loads((tmp_path / "blind_choice.json").read_text())
+    assert frozen["key"] == "20261123-0900-smoke" and frozen["pairs"]
+    before = (tmp_path / "report.html").read_text()
+    later = {**a_results(), "run_id": "20261123-1000-more", "started_at": "2026-11-23T10:00"}
+    (tmp_path / "s.json").write_text(json.dumps(later))
+    report.write(tmp_path, tmp_path / "report.html", tmp_path / "REPORT.md")
+    after = (tmp_path / "report.html").read_text()
+    assert 'data-blind-key="20261123-0900-smoke"' in after
+
+    def blind(html):
+        return html[html.index("<h2>The blind choice</h2>") : html.index("<h2>Failed cases</h2>")]
+
+    assert blind(before) == blind(after)
+
+
 def test_the_report_reads_the_click_counts_when_present(tmp_path, monkeypatch):
     clicks = tmp_path / "clicks.json"
     clicks.write_text(

@@ -45,7 +45,7 @@ run without it.
   which is not among the compared Models.
 
 `run --limit USD [--parts A,B,...] [--models M1,M2 | compared] [--adapt-prompt shipped|improved]
-[--suggest-prompt shipped|improved] [--golden DIR] [--results DIR] [--label WORD] [--smoke]
+[--suggest-prompt shipped|improved] [--chat-prompt shipped|improved] [--golden DIR] [--results DIR] [--label WORD] [--smoke]
 [--max-cases N] [--judge MODEL] [--suggest-model MODEL] [--note TEXT] [--concurrency N]
 [--second-grading N]`
 : Runs the chosen parts (default all, A to G) and writes `evals/results/<run-id>.json`
@@ -101,12 +101,22 @@ The improved version is kept only if it beats the shipped one, on the same Model
 by more than Claude Sonnet 5.5 and its alias differ on the shipped one; the report says which.
 In the Evaluation of 23 November 2026 the improved Suggestion prompt won (every run met all
 three checks, against one in eight) and is now the shipped one in `src/rudcon/suggest/agent.py`;
-the improved drafting prompt did not beat chance, so the shipped one stays.
+the improved drafting prompt did not beat chance, so the shipped one stays. In the re-run of
+part B the improved chat rules raised the factual claims backed from 0.84 to 0.95 (chance
+alone: 0.03), with citations, admissions and the right Tool no worse, and are now the chat's
+shipped rules.
 
-`evals/prompts/adapt_system.improved.txt` and `suggest_system.improved.txt` are rewrites of
-the drafting instructions (`src/rudcon/prompts/adapt_system.txt`) and the Suggestion run's
-instructions (`src/rudcon/suggest/agent.py`). `--adapt-prompt improved` and
-`--suggest-prompt improved` use them for that run only; the shipped prompts stay as they are.
+The blind choice, once written, is kept in `evals/results/blind_choice.json` with the key its
+page stores the Author's picks under; later runs never change it. Delete that file to draw new
+pairs.
+
+`evals/prompts/adapt_system.improved.txt`, `suggest_system.improved.txt` and
+`chat_system.improved.txt` are rewrites of the drafting instructions
+(`src/rudcon/prompts/adapt_system.txt`), the Suggestion run's instructions
+(`src/rudcon/suggest/agent.py`) and the chat's "How you work" rules
+(`src/rudcon/chat/agent.py`; the Tools and the JSON forms stay as they are).
+`--adapt-prompt improved`, `--suggest-prompt improved` and `--chat-prompt improved` use them
+for that run only. A run's chat rows are marked "improved" only with the improved version.
 
 ## The blind choice
 

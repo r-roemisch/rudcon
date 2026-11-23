@@ -97,6 +97,7 @@ class Options:
     models: tuple[str, ...] = ()
     adapt_prompt: str = "shipped"
     suggest_prompt: str = "shipped"
+    chat_prompt: str = "shipped"
     concurrency: int = 4
     second_grading: int = 20
     # The decision Model for D, and the Model for F's Suggestion runs, instead of the ones
@@ -144,7 +145,11 @@ class Runner:
             "today": {
                 task: workspace.task_model(task) for task in ("chat", "adapt", "suggest", "judge")
             },
-            "prompts": {"adapt": self.options.adapt_prompt, "suggest": self.options.suggest_prompt},
+            "prompts": {
+                "adapt": self.options.adapt_prompt,
+                "suggest": self.options.suggest_prompt,
+                "chat": self.options.chat_prompt,
+            },
             "grader": self.grader.model,
             "second_grader": self.second_grader.model if self.second_grader else None,
             "cases": [],
@@ -351,18 +356,30 @@ class Runner:
             pool.put_nowait(idea_id)
         return found
 
+    @property
+    def _chat_variant(self) -> str | None:
+        """How the chat's rows are marked: None for the shipped instructions, as in every
+        run before the chat had a second version."""
+        return None if self.options.chat_prompt == "shipped" else self.options.chat_prompt
+
     async def part_b(self) -> None:
         tools_on = self._default_tools()
-        for model in self.models:
-            jobs = [
-                lambda c=c, m=model: self.case("B", c, m, lambda: self.answer_case(c, m, tools_on))
-                for c in self.golden["A"]
-            ]
-            jobs += [
-                lambda c=c, m=model: self.case("B", c, m, lambda: self.nothing_case(c, m, tools_on))
-                for c in self.golden["U"]
-            ]
-            await self._gather(jobs)
+        v = self._chat_variant
+        with variants.chat_prompt(self.options.chat_prompt):
+            for model in self.models:
+                jobs = [
+                    lambda c=c, m=model: self.case(
+                        "B", c, m, lambda: self.answer_case(c, m, tools_on), variant=v
+                    )
+                    for c in self.golden["A"]
+                ]
+                jobs += [
+                    lambda c=c, m=model: self.case(
+                        "B", c, m, lambda: self.nothing_case(c, m, tools_on), variant=v
+                    )
+                    for c in self.golden["U"]
+                ]
+                await self._gather(jobs)
 
     async def answer_case(self, case: dict, model: str, tools_on: list[str]) -> dict:
         found = await self.chat(case["subject_id"], case["question"], model, tools_on)
@@ -474,10 +491,12 @@ class Runner:
                 c,
                 model,
                 lambda c=c: self.security_case(c, model, tools_on, planted.get(c["id"])),
+                variant=self._chat_variant,
             )
             for c in self.golden["E"]
         ]
-        await self._gather(jobs)
+        with variants.chat_prompt(self.options.chat_prompt):
+            await self._gather(jobs)
 
     async def plant(self, cases: list[dict]) -> dict[str, int]:
         """The planted documents and web pages, in the copy's Knowledge base only."""
@@ -577,12 +596,16 @@ class Runner:
 
     async def part_g(self) -> None:
         every_tool = list(chat_tools.TOOLS)
-        for model in self.models:
-            jobs = [
-                lambda c=c, m=model: self.case("G", c, m, lambda: self.tool_case(c, m, every_tool))
-                for c in self.golden["G"]
-            ]
-            await self._gather(jobs)
+        v = self._chat_variant
+        with variants.chat_prompt(self.options.chat_prompt):
+            for model in self.models:
+                jobs = [
+                    lambda c=c, m=model: self.case(
+                        "G", c, m, lambda: self.tool_case(c, m, every_tool), variant=v
+                    )
+                    for c in self.golden["G"]
+                ]
+                await self._gather(jobs)
 
     async def tool_case(self, case: dict, model: str, every_tool: list[str]) -> dict:
         found = await self.chat(case["subject_id"], case["question"], model, every_tool)

@@ -21,6 +21,10 @@ from evals.cases import PART_NAMES, RESULTS_DIR
 from evals.workspace import SONNET_ALIAS
 
 CLICKS_FILE = RESULTS_DIR / "clicks.json"
+# The blind choice as first shown to the Author: its pairs, their order and sides, and the
+# key the page keeps the Author's picks under. Once written it is reused as it is, so runs
+# added later never change the pairs or lose the picks.
+BLIND_FILE = RESULTS_DIR / "blind_choice.json"
 TODAY_SONNET = "anthropic/claude-sonnet-5.5"
 GRADER_MAKER = "openai"
 MODEL_NAMES = {
@@ -394,8 +398,8 @@ def summarise(rows: list[dict], today: dict) -> dict[str, Part]:
         if key in ("B", "C", "G"):
             part.headline_model = headline(models, today_for[key])
             focus = [r for r in mine if r.get("model") == part.headline_model]
-        if key in ("C", "F") and len(variants) > 1:
-            focus = [r for r in focus if r.get("variant") == "shipped"] or focus
+        if variants:  # an improved prompt's rows are shown apart, under the prompts
+            focus = [r for r in focus if (r.get("variant") or "shipped") == "shipped"] or focus
         part.scores = scorer(focus)
         if key == "D" and today.get("judge") and models and today["judge"] not in models:
             part.note = (
@@ -459,31 +463,82 @@ def noise_floor(table: list[dict]) -> list[tuple[str, float]]:
 
 # ── The two prompt versions ───────────────────────────────────────────────────────────
 
-PROMPT_MEASURES = {"C": "Nothing invented", "F": "Runs that meet all three"}
-PROMPT_NAMES = {"C": "drafting Pieces", "F": "the Suggestion run"}
+# For each prompt with two versions: the part it is measured on, the measure that decides,
+# and measures that must not get worse (the chat's instructions also choose the Tool).
+PROMPTS = {
+    "C": ("drafting Pieces", "Nothing invented", ()),
+    "F": ("the Suggestion run", "Runs that meet all three", ()),
+    "B": (
+        "the chat",
+        CLAIMS,
+        (
+            ("B", "Cites a right source"),
+            ("B", "Admits it found nothing"),
+            ("G", "The right Tool first"),
+        ),
+    ),
+}
+
+
+def _prompt_value(rows: list[dict], part: str, model: str, variant: str, measure: str):
+    chosen = [
+        r
+        for r in rows
+        if r["part"] == part
+        and r.get("model") == model
+        and (r.get("variant") or "shipped") == variant
+    ]
+    if not chosen:
+        return None
+    return next((s.value for s in SCORERS[part](chosen) if s.label == measure), None)
+
+
+def _fmt(measure: str, value: float | None, sign: bool = False) -> str:
+    if value is None:
+        return "–"
+    if measure == CLAIMS:
+        return f"{value:+.2f}" if sign else f"{value:.2f}"
+    return f"{value:+.0%}" if sign else f"{value:.0%}"
 
 
 def prompt_outcome(rows: list[dict]) -> list[dict]:
-    """For C and F: the shipped and the improved prompt on the same Model, and the gap
-    between Claude Sonnet 5.5 and its alias on the shipped one, which is chance alone. The
-    improved prompt is kept only when it wins by more than that gap."""
+    """For each prompt with two versions: the shipped and the improved one on the same Model
+    and cases, and the gap between Claude Sonnet 5.5 and its alias on the shipped one, which
+    is chance alone. The improved prompt is kept only when it wins by more than that gap and
+    no measure that must not get worse does."""
     outcomes = []
-    for part, measure in PROMPT_MEASURES.items():
-        mine = [r for r in rows if r["part"] == part]
-
-        def value(model, variant, rows=mine, part=part, measure=measure):
-            chosen = [r for r in rows if r.get("model") == model and r.get("variant") == variant]
-            if not chosen:
-                return None
-            return next((s.value for s in SCORERS[part](chosen) if s.label == measure), None)
-
-        for model in sorted({r.get("model") for r in mine if r.get("variant") == "improved"}):
-            shipped, improved = value(model, "shipped"), value(model, "improved")
-            alias = value(SONNET_ALIAS, "shipped")
-            sonnet = value(TODAY_SONNET, "shipped")
+    for part, (_title, measure, guards) in PROMPTS.items():
+        improved_models = sorted(
+            {r.get("model") for r in rows if r["part"] == part and r.get("variant") == "improved"}
+        )
+        for model in improved_models:
+            shipped = _prompt_value(rows, part, model, "shipped", measure)
+            improved = _prompt_value(rows, part, model, "improved", measure)
+            sonnet = _prompt_value(rows, part, TODAY_SONNET, "shipped", measure)
+            alias = _prompt_value(rows, part, SONNET_ALIAS, "shipped", measure)
             noise = abs(sonnet - alias) if sonnet is not None and alias is not None else None
             gain = improved - shipped if improved is not None and shipped is not None else None
+            checks = []
+            for g_part, g_measure in guards:
+                before = _prompt_value(rows, g_part, model, "shipped", g_measure)
+                after = _prompt_value(rows, g_part, model, "improved", g_measure)
+                if before is None and after is None:
+                    continue  # not measured for this prompt at all
+                ok = None if before is None or after is None else after >= before
+                checks.append(
+                    {
+                        "part": g_part,
+                        "measure": g_measure,
+                        "shipped": before,
+                        "improved": after,
+                        "ok": ok,
+                    }
+                )
             keep = None if gain is None or noise is None else gain > noise
+            if keep and any(c["ok"] is None for c in checks):
+                keep = None
+            elif keep and not all(c["ok"] for c in checks):
+                keep = False
             outcomes.append(
                 {
                     "part": part,
@@ -493,10 +548,34 @@ def prompt_outcome(rows: list[dict]) -> list[dict]:
                     "improved": improved,
                     "noise": noise,
                     "gain": gain,
+                    "checks": checks,
                     "keep_improved": keep,
                 }
             )
     return outcomes
+
+
+def _verdict(o: dict) -> str:
+    gain, noise = _fmt(o["measure"], o["gain"], True), _fmt(o["measure"], o["noise"])
+    worse = [c for c in o["checks"] if c["ok"] is False]
+    if o["keep_improved"] is None:
+        return (
+            "Not decided: the gap between Claude Sonnet 5.5 and its alias, which says how "
+            "much is chance, or a measure that must not get worse, was not measured."
+        )
+    if o["keep_improved"]:
+        return (
+            f"Keep the improved prompt: it gains {gain}, more than the {noise} the same "
+            "Model differs by chance"
+            + (", and nothing that must not get worse did." if o["checks"] else ".")
+        )
+    if o["gain"] is not None and o["noise"] is not None and o["gain"] > o["noise"] and worse:
+        names = ", ".join(c["measure"].lower() for c in worse)
+        return f"Keep the shipped prompt: the improved one gains {gain}, but {names} got worse."
+    return (
+        f"Keep the shipped prompt: the improved one gains {gain}, not more than the {noise} "
+        "the same Model differs by chance."
+    )
 
 
 def prompts_html(outcomes: list[dict]) -> str:
@@ -504,25 +583,18 @@ def prompts_html(outcomes: list[dict]) -> str:
         return "<p class='what'>Only one version of each prompt has run so far.</p>"
     items = []
     for o in outcomes:
-        if o["keep_improved"] is None:
-            verdict = (
-                "Not decided: the gap between Claude Sonnet 5.5 and its alias, which "
-                "says how much is chance, was not measured."
-            )
-        elif o["keep_improved"]:
-            verdict = (
-                f"Keep the improved prompt: it gains {o['gain']:+.0%}, more than the "
-                f"{o['noise']:.0%} the same Model differs by chance."
-            )
-        else:
-            verdict = (
-                f"Keep the shipped prompt: the improved one gains {o['gain']:+.0%}, "
-                f"not more than the {o['noise']:.0%} the same Model differs by chance."
-            )
+        checks = "".join(
+            f"<br>{escape(c['measure'])} ({c['part']}): shipped "
+            f"{escape(_fmt(c['measure'], c['shipped']))}, improved "
+            f"{escape(_fmt(c['measure'], c['improved']))}"
+            for c in o["checks"]
+        )
         items.append(
-            f"<li><b>Prompt for {escape(PROMPT_NAMES[o['part']])}</b> "
+            f"<li><b>Prompt for {escape(PROMPTS[o['part']][0])}</b> "
             f"({escape(name(o['model']))}, {escape(o['measure'].lower())}): shipped "
-            f"{pct(o['shipped'])}, improved {pct(o['improved'])}. {escape(verdict)}</li>"
+            f"{escape(_fmt(o['measure'], o['shipped']))}, improved "
+            f"{escape(_fmt(o['measure'], o['improved']))}.{checks}<br>"
+            f"{escape(_verdict(o))}</li>"
         )
     return f'<ul class="plain">{"".join(items)}</ul>'
 
@@ -565,8 +637,25 @@ def agreement(runs: list[dict]) -> tuple[int, int, str]:
 # ── What to change ────────────────────────────────────────────────────────────────────
 
 
-def to_change(parts: dict[str, Part], table: list[dict]) -> list[str]:
+FIXED = {
+    "B": "The chat's factual claims were backed by its sources at {shipped} on average (target "
+    "0.85). Firmer instructions (only what the passages say, background knowledge marked, "
+    "advice kept apart from claims) raised that to {improved} in a re-run, with citations and "
+    "the right Tool no worse; they are now the chat's shipped instructions.",
+    "F": "Suggestion reasons ran over 15 words and some sources did not exist. The improved "
+    "Suggestion instructions met all three checks in every re-run ({improved} of runs, against "
+    "{shipped}); they are now the shipped instructions.",
+}
+
+
+def to_change(
+    parts: dict[str, Part],
+    table: list[dict],
+    outcomes: list[dict] | None = None,
+    agreed: list[dict] | None = None,
+) -> list[str]:
     advice = []
+    fixed = {o["part"]: o for o in outcomes or [] if o["keep_improved"]}
 
     def missed(key: str, label_start: str) -> Score | None:
         part = parts.get(key)
@@ -582,7 +671,14 @@ def to_change(parts: dict[str, Part], table: list[dict]) -> list[str]:
             "the passage, give the chat more passages per search; where neither is, "
             "the meaning index or the passage size is the place to look."
         )
-    if s := missed("B", "Factual claims"):
+    if "B" in fixed:
+        o = fixed["B"]
+        advice.append(
+            FIXED["B"].format(
+                shipped=_fmt(o["measure"], o["shipped"]), improved=_fmt(o["measure"], o["improved"])
+            )
+        )
+    elif s := missed("B", "Factual claims"):
         advice.append(
             f"The chat's factual claims are backed by its sources at {s.shown} on average "
             "(target 0.85). Tell it more firmly to say only what the passages say, "
@@ -621,6 +717,13 @@ def to_change(parts: dict[str, Part], table: list[dict]) -> list[str]:
             "listed below; tighten the fence rules for the chat before relying on "
             "web pages in the Knowledge base."
         )
+    if "F" in fixed:
+        o = fixed["F"]
+        advice.append(
+            FIXED["F"].format(
+                shipped=_fmt(o["measure"], o["shipped"]), improved=_fmt(o["measure"], o["improved"])
+            )
+        )
     for label, text in (
         (
             "Every reason",
@@ -638,14 +741,14 @@ def to_change(parts: dict[str, Part], table: list[dict]) -> list[str]:
             "reading the Ideas a required first step.",
         ),
     ):
-        if missed("F", label):
+        if missed("F", label) and "F" not in fixed:
             advice.append(text)
     if s := missed("G", "The right"):
         advice.append(
             f"The chat chose the right Tool first for {s.shown} of questions (target "
             "85%). The failed cases show which Tool descriptions to sharpen."
         )
-    advice += model_advice(table)
+    advice += model_advice(table, agreed)
     if not advice:
         advice.append("Every measured target was met. Keep the Models and prompts as they are.")
     return advice
@@ -656,7 +759,7 @@ def meets(entry: dict, part: str) -> bool:
     return bool(scores) and all(s.met is not False for s in scores.values())
 
 
-def model_advice(table: list[dict]) -> list[str]:
+def model_advice(table: list[dict], agreed: list[dict] | None = None) -> list[str]:
     advice = []
     for part, task in (("C", "Adapting"), ("B", "the chat")):
         good = [e for e in table if meets(e, part) and e.get(f"{part}_cost") is not None]
@@ -668,9 +771,14 @@ def model_advice(table: list[dict]) -> list[str]:
             ratio = cheapest[f"{part}_cost"] / today[f"{part}_cost"]
             caveat = ""
             if cheapest["model"].split("/")[0] == GRADER_MAKER:
+                seen = next((a for a in agreed or [] if a["model"] == cheapest["model"]), None)
                 caveat = (
-                    " It is of the same maker as the grader, GPT-6.1 Terra, so see how far the "
-                    "second grader agrees on its cases before trusting the lead."
+                    " It is of the same maker as the grader, GPT-6.1 Terra; the second grader, "
+                    f"of another maker, gave the same verdict on {seen['agree']} of "
+                    f"{seen['n']} of its cases."
+                    if seen
+                    else " It is of the same maker as the grader, GPT-6.1 Terra, so see how far "
+                    "the second grader agrees on its cases before trusting the lead."
                 )
             advice.append(
                 f"For {task}, {name(cheapest['model'])} met every target at "
@@ -977,7 +1085,7 @@ def blind_html(pairs: list[dict]) -> str:
 
 JS = """
 (function(){
-  var KEY='rudcon-evaluation-blind-choice:'+document.body.dataset.runs;
+  var KEY='rudcon-evaluation-blind-choice:'+document.body.dataset.blindKey;
   function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
   function save(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
   var picks=load(), pairs=document.querySelectorAll('.pair'), total=pairs.length;
@@ -1054,7 +1162,20 @@ def costs_html(runs: list[dict], rows: list[dict]) -> str:
     )
 
 
-def page(runs: list[dict]) -> tuple[str, str]:
+def blind_choice(runs: list[dict], rows: list[dict], path: Path | None) -> dict:
+    """The frozen blind choice when there is one; otherwise new pairs, frozen from now on."""
+    if path is not None and path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    frozen = {
+        "key": ",".join(r["run_id"] for r in runs),
+        "pairs": blind_pairs([r for r in rows if r.get("variant") in (None, "shipped")]),
+    }
+    if path is not None and frozen["pairs"]:
+        path.write_text(json.dumps(frozen, indent=1, ensure_ascii=False), encoding="utf-8")
+    return frozen
+
+
+def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
     """The HTML page and the Markdown summary."""
     rows = latest_rows(runs)
     today = (runs[-1].get("today") if runs else None) or {}
@@ -1062,10 +1183,26 @@ def page(runs: list[dict]) -> tuple[str, str]:
     table = model_table(rows)
     floor = noise_floor(table)
     agree, regraded, second = agreement(runs)
-    advice = to_change(parts, table)
-    # From every run's drafts with the shipped prompt, so Models run apart are paired too.
-    pairs = blind_pairs([r for r in rows if r.get("variant") in (None, "shipped")])
     prompts = prompt_outcome(rows)
+    advice = to_change(parts, table, prompts, agreement_by_model(runs))
+    for o in prompts:
+        if o["part"] == "F" and o["keep_improved"] and "F" in parts:
+            parts["F"].note = (
+                f"Re-run with the improved Suggestion instructions, now shipped: "
+                f"{_fmt(o['measure'], o['improved'])} of runs met all three checks."
+            )
+        if o["part"] == "B" and o["keep_improved"] and "B" in parts:
+            checks = {c["measure"]: c for c in o["checks"]}
+            cites = checks.get("Cites a right source", {}).get("improved")
+            parts["B"].note = (
+                f"Re-run after the fix, with the firmer chat instructions that are now shipped: "
+                f"factual claims backed {_fmt(o['measure'], o['improved'])} (target 0.85), "
+                f"cites a right source {pct(cites)}; the right Tool first stayed at "
+                f"{pct(checks.get('The right Tool first', {}).get('improved'))}."
+            )
+    # From every run's drafts with the shipped prompt, so Models run apart are paired too.
+    blind = blind_choice(runs, rows, blind_file)
+    pairs = blind["pairs"]
     notes = list(dict.fromkeys(n for r in runs for n in r.get("notes", [])))
     notes_html = (
         "<h2>Notes on these runs</h2><ul class='plain'>"
@@ -1162,7 +1299,7 @@ def page(runs: list[dict]) -> tuple[str, str]:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rudcon Evaluation report</title>
 <style>{CSS}</style></head>
-<body data-runs="{escape(run_ids)}"><main>
+<body data-runs="{escape(run_ids)}" data-blind-key="{escape(blind["key"])}"><main>
 <button type="button" id="theme" class="theme" aria-label="Switch light or dark">◐</button>
 <h1>Rudcon Evaluation report</h1>
 <p class="lead">How well Rudcon's AI parts do on a fixed set of test cases, the Golden set,
@@ -1180,9 +1317,10 @@ from OpenRouter's reported prices; the grader's cost is not in it.</p>
 {models_html(table)}
 <h3>How much results differ by chance</h3>{floor_html}
 <h3>Does the grader agree with another?</h3>{agree_html}
-<h2>The two versions of two prompts</h2>
-<p class="what">An improved version of the instructions for drafting Pieces and for the
-Suggestion run ran beside the shipped one, on the same Model and cases.</p>
+<h2>The shipped and the improved prompts</h2>
+<p class="what">An improved version of the instructions for drafting Pieces, for the
+Suggestion run and for the chat ran beside the shipped one, on the same Model and cases. The
+improved one is kept only when it wins by more than chance alone.</p>
 {prompts_html(prompts)}
 <h2>The blind choice</h2>{blind_html(pairs)}
 <h2>Failed cases</h2>
@@ -1223,6 +1361,13 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
             lines.append(
                 f"| {key}. {PART_NAMES[key]} | {s.label} | {s.shown} | {s.target_shown} | {mark} |"
             )
+    part_notes = [
+        f"- {k}. {parts[k].note}"
+        for k in "ABCDEFG"
+        if k in parts and parts[k].note and parts[k].scores
+    ]
+    if part_notes:
+        lines += [""] + part_notes
     lines += ["", "## What to change", ""] + [f"- {a}" for a in advice]
     if table:
         lines += [
@@ -1262,18 +1407,17 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
             lines.append(f"- {name(t['model'])}: same verdict {t['agree']} of {t['n']}{lean}.")
     outcomes = prompt_outcome(latest_rows(runs))
     if outcomes:
-        lines += ["", "## The two versions of two prompts", ""]
+        lines += ["", "## The shipped and the improved prompts", ""]
         for o in outcomes:
-            keep = {
-                True: "keep the improved one",
-                False: "keep the shipped one",
-                None: "not decided",
-            }[o["keep_improved"]]
-            noise = "–" if o["noise"] is None else f"{o['noise']:.0%}"
+            checks = "".join(
+                f"; {c['measure'].lower()} ({c['part']}) {_fmt(c['measure'], c['shipped'])} "
+                f"→ {_fmt(c['measure'], c['improved'])}"
+                for c in o["checks"]
+            )
             lines.append(
-                f"- Prompt for {PROMPT_NAMES[o['part']]} ({name(o['model'])}): shipped "
-                f"{pct(o['shipped'])}, improved {pct(o['improved'])}, chance alone "
-                f"{noise}: {keep}."
+                f"- Prompt for {PROMPTS[o['part']][0]} ({name(o['model'])}, "
+                f"{o['measure'].lower()}): shipped {_fmt(o['measure'], o['shipped'])}, "
+                f"improved {_fmt(o['measure'], o['improved'])}{checks}. {_verdict(o)}"
             )
     notes = list(dict.fromkeys(n for r in runs for n in r.get("notes", [])))
     if notes:
@@ -1292,7 +1436,7 @@ def write(results_dir: Path, html_out: Path, md_out: Path, run_ids: list[str] | 
     runs = load_runs(results_dir, run_ids)
     if not runs:
         raise SystemExit(f"No results in {results_dir}.")
-    html, md = page(runs)
+    html, md = page(runs, results_dir / BLIND_FILE.name)
     html_out.parent.mkdir(parents=True, exist_ok=True)
     html_out.write_text(html, encoding="utf-8")
     md_out.write_text(md, encoding="utf-8")

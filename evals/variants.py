@@ -1,4 +1,5 @@
-"""The two versions of two prompts (docs/SPEC.md, section 17, "Prompts").
+"""The shipped and the improved versions of three prompts (docs/SPEC.md, section 17,
+"Prompts"; the chat's added for the re-run of part B).
 
 `shipped` is what Rudcon uses today. `improved` is a rewrite in evals/prompts/, run against
 the Golden set so the better one can be kept later. The improved versions change only the
@@ -14,6 +15,7 @@ from pathlib import Path
 from string import Template
 
 from rudcon import pieces
+from rudcon.chat import agent as chat_agent
 from rudcon.suggest import agent as suggest_agent
 
 PROMPTS = Path(__file__).parent / "prompts"
@@ -103,3 +105,32 @@ def suggest_prompt(variant: str) -> Iterator[None]:
         yield
     finally:
         suggest_agent.messages = real
+
+
+# The chat's messages as Rudcon builds them, kept before any version replaces them.
+_SHIPPED_CHAT = chat_agent.messages
+
+
+def improved_chat_messages(state) -> list[dict]:
+    """The chat's messages with the improved "How you work" rules. Everything else, the
+    Tools, the JSON forms and the author's material, is exactly as Rudcon builds it."""
+    shipped = _SHIPPED_CHAT(state)
+    system = shipped[0]["content"]
+    rule = f"- {chat_agent._fence(state).rule}"
+    start, end = system.index("How you work:"), system.index(rule) + len(rule)
+    block = improved("chat_system").substitute(fence_rule=chat_agent._fence(state).rule).strip()
+    return [{**shipped[0], "content": system[:start] + block + system[end:]}, shipped[1]]
+
+
+@contextmanager
+def chat_prompt(variant: str) -> Iterator[None]:
+    """Chat turns with this version of the instructions in rudcon.chat.agent."""
+    if variant == "shipped":
+        yield
+        return
+    real = chat_agent.messages
+    chat_agent.messages = improved_chat_messages
+    try:
+        yield
+    finally:
+        chat_agent.messages = real
