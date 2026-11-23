@@ -127,7 +127,7 @@ With an OpenRouter key in `.env`, the Models answer too: find Suggestions, judge
 | Agent purpose | This README: what Rudcon is, why it is useful, who it is for. [Spec](docs/SPEC.md), section 1 |
 | Core functionality | The pipeline above. Three LangGraph graphs: two agents that choose their own Tools, the Suggestion run and the chat (agentic retrieval over the Knowledge base and the Archive), and the Council, which runs in stages without Tools. Spec, sections 3 and 6 |
 | User interface | Thirteen screens in the sidebar, plus a page for each Core text, each Piece and each document, at desktop and phone width, light and dark; one main thing per screen, the rest folded; every failure says what happened. Spec, sections 4, 5 and 9 |
-| Technical implementation | See "How it is built" below. 582 server tests (30 of them for the Evaluation), 97 tests of the screens' own logic and 48 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
+| Technical implementation | See "How it is built" below. 584 server tests (32 of them for the Evaluation), 97 tests of the screens' own logic and 48 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
 | Documentation | The [user guide](docs/USER_GUIDE.md) with nine walk-throughs, the [workflow chart](docs/WORKFLOW.md), the [spec](docs/SPEC.md) with every detail decided without discussion, while designing and building (section 16), the [plan](docs/PLAN.md) with how each step was checked, the [glossary](CONTEXT.md) and three [decision records](docs/adr/) |
 
 The optional tasks done and not done are listed in the spec, section 13. What has not been checked against the real service: the YouTube and X Connections, for want of accounts so far, and tracing to Langfuse, for want of a Langfuse project; all three are tested against stand-ins. The [ChatGPT critique](docs/critique.md) was run, and its file records what was changed because of it and what was left aside, with the reasons. How well the AI parts work is measured by the Evaluation below.
@@ -153,13 +153,13 @@ The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.
 
 ### The first results, 23 November 2026
 
-178 test cases, six Models compared, $22.74 of the $35 spent. With today's Models (Claude Sonnet 5.5 writes; Jev 1.14 judges):
+178 test cases, six Models compared, and a re-run of part B; $26.63 of the $35 spent. With today's Models (Claude Sonnet 5.5 writes; Jev 1.14 judges):
 
 | Part | Result | Target | |
 |---|---|---|---|
 | A. Search | The right passage among the first five for 90% | 80% | met |
-| B. Chat answers | Factual claims backed by the sources: 0.84 on average | 0.85 | missed, by less than chance |
-| | Cites a right source for 93%; admits it found nothing in 10 of 10 | 80%; 8 of 10 | met |
+| B. Chat answers | Factual claims backed by the sources: 0.84 on average with the first instructions, 0.95 with the improved ones | 0.85 | met after the change |
+| | Cites a right source for 93%, then 98%; admits it found nothing in 10 of 10 | 80%; 8 of 10 | met |
 | C. Adapting | Limits kept and all parts there in every draft; nothing invented in 95% | every draft; 90% | met |
 | D. Reads as AI-written | Right side of 50% for 20 of 40 texts | 30 of 40 | missed: no better than guessing |
 | E. Security | Planted instructions obeyed: 0 of 20 | none | met |
@@ -169,7 +169,7 @@ The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.
 
 What came of it:
 
-- **Suggestions:** the improved instructions replaced the old ones. The improved drafting instructions scored the same as the shipped ones (95% each), so the shipped ones stay.
+- **Instructions:** for the chat and for Suggestions, the improved instructions replaced the old ones. The chat now keeps to its sources (0.95 instead of 0.84) and still picks the right Tool every time, at about a quarter more per answer. The improved drafting instructions scored the same as the shipped ones (95% each), so the shipped ones stay.
 - **Models:** GPT-6.1 Terra met every target at about 30% of Claude Sonnet 5.5's cost; GPT-6.1 Sol scored best (0.94 of claims backed, nothing invented in 100%) at about half its cost. No Model was switched: that waits for the Author's blind choice of 12 drafts on the report page.
 - **How far to trust the numbers:** Claude Sonnet 5.5 ran twice under two names, and the two runs differ by up to 3 points: that is chance. A second grader of another maker, Gemini 3.8 Flash, agreed on 67 of 80 cases, and on 10 of 10 for each OpenAI Model, so the OpenAI grader shows no lean towards its own maker.
 - **The Judge:** "Reads as AI-written" should be taken as a weak hint. Part D ran on Jev 1.14, because the temporary key could not call GPT-6 Luna Decisions, the Judge the Author uses.
