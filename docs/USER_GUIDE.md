@@ -72,7 +72,9 @@ The sidebar is a map of the way content travels.
 - **The line** runs from **Inspiration** through **Ideas**, **Deciding** and the **Content Workshop** to the **Archive**: Suggestions and your own lines become Ideas, an Idea worth it is written up as a Core text, made into Pieces, and kept once published.
 - **The Channels** branch off the line, each in its own colour: Website green, X black (white in the dark theme), YouTube red, LinkedIn blue. A screen's title carries the same mark as its entry in the sidebar.
 - **Below the line** are the screens that serve the whole pipeline: Models, Knowledge base and Settings.
-- **Start page** at the top is the overview.
+- **Start page** at the top shows what is waiting for you, and how your Channels are doing.
+
+Every screen shows one main thing; the rest waits under plainly named folds, each with one line on how it stands. Click a fold to open it. The way on from one stage to the next is one button, such as **Decide on this now**, **Open the first Piece** or **Next Piece**, and never more than three clicks away.
 
 The switch at the bottom of the sidebar sets the colours: System follows your computer's light or dark setting, or choose Light or Dark. The choice is remembered in this browser.
 
@@ -127,7 +129,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. Create an app at console.x.com, buy a little credit, and copy its four credentials into `.env` (see *The X Connection*). Start Rudcon again.
 2. On **X**, open **Connection** below the Pieces, read what it will cost, and press **Turn the X Connection on**. Rudcon makes one test call and reads your posts.
-3. Your followers, impressions and each published post's numbers appear. Rudcon reads them once a day while it runs; **Turn the X Connection off** stops it.
+3. Your followers, impressions and each published post's numbers appear, under **Statistics** and **Published Pieces**. Rudcon reads them once a day while it runs; **Turn the X Connection off** stops it.
 
 ### 7. Reading the start page
 
@@ -472,7 +474,7 @@ A published Piece missing from the search is taken into it when Rudcon starts.
 
 ## Connecting YouTube
 
-The YouTube page shows your channel's numbers once it is connected: subscribers, views over the last 28 days against the 28 days before, how those views split into Shorts, Livestreams and other videos, views per day, and each published Short and Livestream's views, likes and comments. Rudcon only reads; it never changes anything on YouTube.
+Once YouTube is connected, its page shows your channel's numbers under **Statistics** and **Published Pieces**: subscribers, views over the last 28 days against the 28 days before, how those views split into Shorts, Livestreams and other videos, views per day, and each published Short and Livestream's views, likes and comments. Rudcon only reads; it never changes anything on YouTube.
 
 ### Setting it up, once
 
@@ -494,8 +496,8 @@ Connecting needs a Google sign-in client of your own. It takes about fifteen min
 ### Day to day
 
 - Rudcon reads the numbers again once a day while it runs. **Refresh now** reads them at once.
-- If a refresh fails, the last numbers stay on the page with their date, and the reason is shown above them.
-- If Google no longer accepts Rudcon's access, the page says so and shows **Connect again** beside **Refresh now**; press it and sign in once more.
+- If a refresh fails, the last numbers stay with their date, the line of **Connection** says that the last refresh failed, and the reason is inside it.
+- If Google no longer accepts Rudcon's access, **Connection** says so and shows **Connect again** beside **Refresh now**; press it and sign in once more.
 - **Disconnect** withdraws Rudcon's access at Google. You can also withdraw it at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - YouTube's rules allow keeping its numbers only while Rudcon can re-check its access. Numbers that could not be re-checked for 30 days are deleted.
 - YouTube's numbers per day arrive two to three days late, so the 28 days end a few days back. Subscribers and the numbers per video are current.
@@ -507,7 +509,7 @@ Website and LinkedIn have no Connection: the Website gets one once it is live, a
 
 ## The X Connection
 
-The X page can show your followers, the impressions of your recent posts, and each published X post's impressions, likes, reposts and replies. The Connection is off until you turn it on, because X charges for every read.
+The X page can show your followers, the impressions of your recent posts, and each published X post's impressions, likes, reposts and replies, under **Statistics** and **Published Pieces**. The Connection is off until you turn it on, because X charges for every read.
 
 ### What it costs
 
@@ -535,7 +537,7 @@ Until all four are there, **Turn the X Connection on** stays greyed out. The val
 
 ### Turning it on and off
 
-**Turn the X Connection on** makes one test call, to check the credentials and find your account, then reads your posts at once. The page then shows what the Connection costs a month at your current number of posts. From then on Rudcon reads once a day while it runs; **Refresh now** reads at once.
+**Turn the X Connection on**, under **Connection** on the X page, makes one test call, to check the credentials and find your account, then reads your posts at once. **Connection** then shows what it costs a month at your current number of posts. From then on Rudcon reads once a day while it runs; **Refresh now** reads at once.
 
 **Turn the X Connection off** stops the reads. The numbers already read stay.
 
@@ -568,7 +570,7 @@ The Judge gives a second view on an Idea, a finished Core text, or a Piece. It n
 
 ### Judging an Idea
 
-Open an Idea on **Deciding**. Under **Is it worth your time?** is **The Judge**: tick the Criteria you care about and press **Judge**. What you ticked comes ticked next time.
+Open an Idea on **Deciding**, then the fold **The Judge** under it; its line shows each Criterion's level from the last Verdict. Tick the Criteria you care about and press **Judge**. What you ticked comes ticked next time.
 
 - **Fit, Originality, Depth, Reach potential, Effort**, and **Timeliness** when the Idea has web links. Timeliness is greyed out without them, because there is nothing to judge it by.
 - The Judge is shown the Idea's title and note, your Subjects, your three most similar past Core texts from the Archive, your best-performing Pieces with their numbers, and the Idea's links.
@@ -579,7 +581,7 @@ Pressing **Finish the Core text** opens the **Judge** tab beside the text and ru
 
 ### Reads as AI-written
 
-Every Piece draft is read for whether it sounds AI-written, given as a percentage on its card. After you edit it, the card says the reading came before your edits; **Read it again** reads it anew. This is a reading of style, not proof of authorship, and short texts give it little to go on.
+Every Piece draft is read for whether it sounds AI-written, given as a percentage under **More** on the Piece's page. After you edit it, it says the reading came before your edits; **Read it again** reads it anew. This is a reading of style, not proof of authorship, and short texts give it little to go on.
 
 ### Reading a Verdict
 
@@ -662,7 +664,7 @@ Rudcon notes what your actions say about the Models' work, so it can learn from 
   - **Edits to a draft:** when you approve a Piece, Rudcon keeps what you changed in the Model's first draft.
   - **Redraft notes** you write.
   - **Suggestions** you accept or dismiss. Clearing an older group unread leaves nothing.
-- **A reason for dropping** an Idea on Deciding, when you write one.
+  - **A reason for dropping** an Idea on Deciding, when you write one.
   - **Corrections** to a Verdict ("Your level").
   - **The numbers** of your published Pieces, read by the Connections.
 

@@ -6,10 +6,12 @@ Rudcon is a command center for one person's content creation. It carries an Idea
 
 Writing for four platforms usually means writing four times, and losing track of what was said where. Rudcon turns that into one pipeline:
 
-1. **Inspiration, Ideas and Deciding** find the Ideas worth writing. On Inspiration, a Model suggests Ideas from what you published, how it did, your Knowledge base and, when you allow it, the web. On Ideas, you capture your own in one line. On Deciding, you weigh one with Sharpen, the Judge and a check of whether it has been done, until you know: write it, or drop it.
-2. **The Content Workshop** is where you write each Idea once, as a Core text: the whole thought, in your words. A chat and a Council of Models from different makers help you make it more valuable and less boring. They never change your text; you insert what you like.
-3. **The Channel pages** turn the Core text into Pieces for each platform, drafted by a Model that follows your Voice guide, the platform's limits, your Lessons and your best earlier Pieces. Each Piece has its own page with a live Preview of how it will look on the platform. You fine-tune, approve, and post them yourself.
+1. **Inspiration, Ideas and Deciding** find the Ideas worth writing. On Inspiration, a Model suggests Ideas from what you published, how it did, your Knowledge base and, when you allow it, the web. On Ideas, you capture your own in one line. On Deciding, you weigh one with the Judge, a check of whether it has been done and Sharpen, each folded under the Idea until you open it, and decide: Go, Later or Drop.
+2. **The Content Workshop** is a writing desk where you write each Idea once, as a Core text: the whole thought, in your words. A step strip shows where it stands (Write, Check, Send, Published). A chat and a Council of Models from different makers, in tabs beside the text, help you make it more valuable and less boring. They never change your text; you insert what you like. *Finish the Core text* has the Judge read it; then one list sends it to the Formats you tick and shows where its Pieces stand.
+3. **The Channels** turn the Core text into Pieces for each platform, drafted by a Model that follows your Voice guide, the platform's limits, your Lessons and your best earlier Pieces. Each Piece has its own page, led by a Preview of how it will look on the platform, which you type into; the panel beside it holds what must be fixed, quick redrafts and Approve, then the Hand-off. You post each Piece yourself. Each Channel's page lists its Pieces in work and waiting for Hand-off, with its Connection, numbers and Adaptation rules folded below.
 4. **The Archive** keeps what was published, with its Core text and its numbers. The chat and the Suggestion run search it beside your Knowledge base whenever they need to.
+
+The **Start page** shows the one thing that has waited longest for you, with *Continue* straight to it, and counts everything else that waits. Every screen shows one main thing and folds the rest under plainly named folds. Each move to the next stage takes at most three clicks, always through one button that leads on, such as *Decide on this now*, *Open the first Piece* and *Next Piece*; browser tests count the clicks.
 
 Along the way, Rudcon learns from what you do: thumbs, edits, redraft notes and decisions become Lessons, but only the ones you switch on.
 
@@ -25,30 +27,33 @@ flowchart TD
         sharpen(["Sharpen<br/>clearer variants"])
         judge(["The Judge<br/>a Verdict on your Criteria"])
         done(["Has it been done?<br/>a web search, summed up"])
-        suggest -->|you accept one| idea
-        idea -->|Decide on this| decide
+        suggest -->|Accept| idea
+        suggest -->|Accept, then<br/>Decide on this now| decide
+        idea -->|Decide on this now| decide
         sharpen -.-> decide
         judge -.-> decide
         done -.-> decide
     end
 
-    subgraph workshop["Content Workshop"]
+    subgraph workshop["Content Workshop: the writing desk"]
         core["Write the Core text<br/>saved as you type"]
         chat(["Chat<br/>searches, cites,<br/>proposes passages"])
         council(["Council<br/>Models of four makers<br/>answer, discuss, sum up"])
-        finish["Finish the Core text"]
-        send["Send it to Channels<br/>choose the Formats"]
+        finish["Finish the Core text<br/>the Judge reads it"]
+        send["Send<br/>the Formats ticked as last time"]
         chat -.->|you insert what you like| core
         council -.->|you insert what you like| core
         core --> finish --> send
     end
 
-    subgraph channels["Channel pages: Website, X, YouTube, LinkedIn"]
+    subgraph channels["Channels: Website, X, YouTube, LinkedIn, a page per Piece"]
         draft(["Draft each Piece<br/>Voice guide, Format limits,<br/>Lessons, Examples"])
-        tune["Fine-tune and approve<br/>counted as the platform counts"]
+        tune["Fine-tune it in its Preview<br/>and approve"]
         handoff["Hand-off<br/>copy it, or export the Blog post"]
         post["You post it yourself,<br/>then mark it published"]
-        draft --> tune --> handoff --> post
+        draft -->|Open the first Piece| tune
+        tune --> handoff --> post
+        post -->|Next Piece| tune
     end
 
     subgraph kept["Archive and numbers"]
@@ -108,11 +113,12 @@ A tour in ten minutes, with no keys:
 
 1. `uv run rudcon serve`, then open http://127.0.0.1:8000.
 2. **Settings → Demo mode**: switch it on. Every screen fills with sample data about AI security.
-3. **Inspiration**, **Ideas** and **Deciding**: sample Suggestions in two groups, one row each; the Ideas waiting; and on Deciding, "Explain jailbreaks without the jargon" with its Verdict, one line per Criterion, and the answer to *Has it been done?*.
-4. **Content Workshop**: open "Why AI agents leak data, and the one question that stops it". The Core text, the chat beside it with an answer that cites the Knowledge base, and a Council round with its summary. On a window narrower than about 1350 pixels, the chat sits at the bottom of the page.
-5. **X** in the sidebar: a draft, a post waiting for Hand-off, and published posts with their numbers, each counted as X counts it.
-6. **Archive** and **Start page**: what was published, with its numbers.
-7. **Models**: which Model does each task, and the Council's seats. Its spending is your own, not a sample: $0.00 until you add a key and use a Model.
+3. **Start page**: the card with what has waited longest; **Continue** opens it.
+4. **Inspiration**, **Ideas** and **Deciding**: the newest sample Suggestions, one row each, with an older run folded below; the Ideas waiting; and on Deciding, "Explain jailbreaks without the jargon": open **The Judge** for its Verdict, one line per Criterion, and **Has it been done?** for the answer.
+5. **Content Workshop**: open "Why AI agents leak data, and the one question that stops it". The Core text on its writing desk; the **Chat** tab holds an answer that cites the Knowledge base, the **Council** tab a round with its summary. Under the text, its Pieces on each Channel.
+6. **X** in the sidebar: a draft and a post waiting for Hand-off. Open the draft for its Preview, counted as X counts it, and **Next Piece** to go on. Below them, open **Statistics** and **Published Pieces** for the numbers.
+7. **Archive**: what was published, with its numbers.
+8. **Models**: which Model does each task, and the Council's seats. Its spending is your own, not a sample: $0.00 until you add a key and use a Model.
 
 With an OpenRouter key in `.env`, the Models answer too: find Suggestions, judge an Idea, ask the chat, ask the Council, draft a Piece. The [user guide](docs/USER_GUIDE.md) has nine walk-throughs.
 
@@ -120,11 +126,32 @@ With an OpenRouter key in `.env`, the Models answer too: find Suggestions, judge
 |---|---|
 | Agent purpose | This README: what Rudcon is, why it is useful, who it is for. [Spec](docs/SPEC.md), section 1 |
 | Core functionality | The pipeline above. Three LangGraph graphs: two agents that choose their own Tools, the Suggestion run and the chat (agentic retrieval over the Knowledge base and the Archive), and the Council, which runs in stages without Tools. Spec, sections 3 and 6 |
-| User interface | Thirteen screens in the sidebar, plus a page for each Core text and each document, at desktop and phone width, light and dark; every failure says what happened. Spec, sections 4, 5 and 9 |
-| Technical implementation | See "How it is built" below. 539 server tests, 87 tests of the screens' own logic and 28 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
+| User interface | Thirteen screens in the sidebar, plus a page for each Core text, each Piece and each document, at desktop and phone width, light and dark; one main thing per screen, the rest folded; every failure says what happened. Spec, sections 4, 5 and 9 |
+| Technical implementation | See "How it is built" below. 567 server tests, 97 tests of the screens' own logic and 45 tests of the screens in a browser, all run before every commit. Spec, sections 8 to 10 |
 | Documentation | The [user guide](docs/USER_GUIDE.md) with nine walk-throughs, the [workflow chart](docs/WORKFLOW.md), the [spec](docs/SPEC.md) with every detail decided without discussion, while designing and building (section 16), the [plan](docs/PLAN.md) with how each step was checked, the [glossary](CONTEXT.md) and three [decision records](docs/adr/) |
 
-The optional tasks done and not done are listed in the spec, section 13. What has not been checked against the real service: the YouTube and X Connections, for want of accounts so far, and tracing to Langfuse, for want of a Langfuse project; all three are tested against stand-ins. The [ChatGPT critique](docs/critique.md) was run, and its file records what was changed because of it and what was left aside, with the reasons. The Ragas evaluation report is not built ([plan](docs/PLAN.md), "What comes next").
+The optional tasks done and not done are listed in the spec, section 13. What has not been checked against the real service: the YouTube and X Connections, for want of accounts so far, and tracing to Langfuse, for want of a Langfuse project; all three are tested against stand-ins. The [ChatGPT critique](docs/critique.md) was run, and its file records what was changed because of it and what was left aside, with the reasons. How well the AI parts work is measured by the Evaluation below.
+
+## Evaluation
+
+An Evaluation runs Rudcon's AI parts against the **Golden set**, a fixed list of test cases each with what a good result looks like, and ends in a report. It measures Rudcon itself, never your content; judging content is the Judge's work. It has eight parts:
+
+| Part | What is measured |
+|---|---|
+| A | Search: whether the right passage of the Knowledge base comes up among the first five |
+| B | Chat answers: faithful to what was found, citing the right document, admitting when nothing was found |
+| C | Adapting: the six Formats' limits kept, and faithful to the Core text |
+| D | The Judge: "Reads as AI-written" on the right side of 50% |
+| E | Security: instructions planted in documents and pages are not followed |
+| F | Suggestions: short reasons, sources that exist, no repeated Ideas |
+| G | The right Tool: the chat's first choice of Tool |
+| H | Three clicks: the browser tests' count of each move |
+
+Answers that need judgement are graded with [Ragas](https://docs.ragas.io), with GPT-6.1 Terra as the grader; the rest is checked by code. Every run works on a copy of the database, never the real data, and a budget guard stops it before it costs more than its limit. [evals/README.md](evals/README.md) has the exact commands: make the Golden set, run the parts, then write the report.
+
+The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.md](evals/REPORT.md).
+
+RESULTS-PLACEHOLDER
 
 ## What a session costs
 
@@ -149,10 +176,11 @@ The reasons behind the larger decisions are in [docs/adr/](docs/adr/) and [docs/
 - [docs/PLAN.md](docs/PLAN.md): the build plan, and how each step was checked
 - [CONTEXT.md](CONTEXT.md): the words Rudcon uses, and what each means
 - [docs/critique.md](docs/critique.md): the ChatGPT critique, and what was changed because of it
+- [evals/README.md](evals/README.md): the Evaluation, and how to run it
 
 ## Working on Rudcon itself
 
-- Every check at once: `scripts/check.sh` (about 45 seconds). It runs lint and format, the screens' type check, unit tests and build, the server tests, and the screens in a browser. To have Git run it before every commit, set this up once per clone: `git config core.hooksPath .githooks`. `git commit --no-verify` skips it.
+- Every check at once: `scripts/check.sh` (about three minutes). It runs lint and format, the screens' type check, unit tests and build, the server tests, and the screens in a browser. To have Git run it before every commit, set this up once per clone: `git config core.hooksPath .githooks`. `git commit --no-verify` skips it.
 - One part at a time:
   - server tests: `uv run pytest -n auto`. Tracing's tests need `uv sync --extra tracing`.
   - the screens in Chromium: `uv run pytest -m browser -n auto`. These test the build in `frontend/dist`, so run `npm run build` in `frontend/` first. The browser comes with `uv run playwright install chromium`.

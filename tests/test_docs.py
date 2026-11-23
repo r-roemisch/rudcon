@@ -10,6 +10,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = [ROOT / "README.md", ROOT / "CONTEXT.md", *sorted((ROOT / "docs").rglob("*.md"))]
+# The Evaluation's report, written by `python -m evals report` (evals/README.md). The README
+# links to it before the first report is made.
+NOT_MADE_YET = {ROOT / "evals" / "report.html", ROOT / "evals" / "REPORT.md"}
 
 
 def _charts(path: Path) -> list[str]:
@@ -27,4 +30,6 @@ def test_every_link_to_another_file_leads_to_one(document):
         if re.match(r"[a-z]+:", target) or target.startswith("#"):
             continue  # a web address, or a place in the same document
         path = (document.parent / target.split("#")[0]).resolve()
-        assert path.exists(), f"{document.name} links to {target}, which does not exist"
+        assert path.exists() or path in NOT_MADE_YET, (
+            f"{document.name} links to {target}, which does not exist"
+        )

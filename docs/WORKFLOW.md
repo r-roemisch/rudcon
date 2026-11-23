@@ -12,30 +12,33 @@ flowchart TD
         sharpen(["Sharpen<br/>clearer variants"])
         judge(["The Judge<br/>a Verdict on your Criteria"])
         done(["Has it been done?<br/>a web search, summed up"])
-        suggest -->|you accept one| idea
-        idea -->|Decide on this| decide
+        suggest -->|Accept| idea
+        suggest -->|Accept, then<br/>Decide on this now| decide
+        idea -->|Decide on this now| decide
         sharpen -.-> decide
         judge -.-> decide
         done -.-> decide
     end
 
-    subgraph workshop["Content Workshop"]
+    subgraph workshop["Content Workshop: the writing desk"]
         core["Write the Core text<br/>saved as you type"]
         chat(["Chat<br/>searches, cites,<br/>proposes passages"])
         council(["Council<br/>Models of four makers<br/>answer, discuss, sum up"])
-        finish["Finish the Core text"]
-        send["Send it to Channels<br/>choose the Formats"]
+        finish["Finish the Core text<br/>the Judge reads it"]
+        send["Send<br/>the Formats ticked as last time"]
         chat -.->|you insert what you like| core
         council -.->|you insert what you like| core
         core --> finish --> send
     end
 
-    subgraph channels["Channel pages: Website, X, YouTube, LinkedIn"]
+    subgraph channels["Channels: Website, X, YouTube, LinkedIn, a page per Piece"]
         draft(["Draft each Piece<br/>Voice guide, Format limits,<br/>Lessons, Examples"])
-        tune["Fine-tune and approve<br/>counted as the platform counts"]
+        tune["Fine-tune it in its Preview<br/>and approve"]
         handoff["Hand-off<br/>copy it, or export the Blog post"]
         post["You post it yourself,<br/>then mark it published"]
-        draft --> tune --> handoff --> post
+        draft -->|Open the first Piece| tune
+        tune --> handoff --> post
+        post -->|Next Piece| tune
     end
 
     subgraph kept["Archive and numbers"]
@@ -66,7 +69,9 @@ flowchart TD
     channels -.-> feedback
 ```
 
-**Reading the chart:** a rectangle is something you do; a rounded box is something a Model does; a cylinder is something Rudcon keeps. Solid arrows are the way one Idea goes; dotted arrows are help, and what flows back.
+**Reading the chart:** a rectangle is something you do; a rounded box is something a Model does; a cylinder is something Rudcon keeps. Solid arrows are the way one Idea goes, and a label on one names the button that leads on; dotted arrows are help, and what flows back.
+
+- **The way on is always one button.** After Accept or Capture, *Decide on this now* opens the new Idea on Deciding; after Send, *Open the first Piece*; between Pieces, on any Channel, *Next Piece*. Each move to the next stage takes at most three clicks, and browser tests count them.
 
 - **Nothing is published by a Model.** Every Model only proposes: Insert, Approve and Mark published are yours, and the chat and the Council never change your Core text.
 - **Nothing is written without your decision.** On Deciding, the Judge, Sharpen and *Has it been done?* only advise: Go, Later and Drop are yours. A reason for dropping teaches the Suggestions what you don't want.

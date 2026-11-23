@@ -104,6 +104,8 @@ async def cmd_run(args) -> None:
         concurrency=args.concurrency,
         second_grading=args.second_grading,
         judge=args.judge,
+        suggest_model=args.suggest_model,
+        notes=tuple(args.note),
         label=label,
         smoke=args.smoke,
     )
@@ -150,9 +152,27 @@ async def cmd_grader_check(args) -> None:
                 question="What did Acme Ltd earn in 2025?",
                 answer="I found nothing about Acme Ltd in your Knowledge base, so I cannot say.",
             )
+            strict, claims = await grader.faithfulness_both(
+                "What does the guide say about reviews?",
+                "The guide says policies are reviewed every year [P1]. I would add this to your "
+                "second paragraph. Shall I look for a template?",
+                ["From “The guide”: Policies are reviewed every year."],
+            )
+            draft = await grader.faithfulness(
+                "Adapt this Core text into a Livestream for YouTube.",
+                "Agenda: 0:00 welcome, 0:15 questions. Small teams should try one tool for "
+                "two weeks. A bakery in Leeds halved its admin this way.",
+                [
+                    "Small teams should try one AI tool on one task for two weeks.",
+                    "What a Livestream must have: segments with minutes, a question break.",
+                ],
+                kind="draft",
+            )
         print(
             f"{model}: faithfulness {faithful.value} (expected about 0.67); admits nothing: "
-            f"{said.value} (expected True); cost ${log.grader_usd:.5f} in "
+            f"{said.value} (expected True); strict {strict.value} and factual claims "
+            f"{claims.value} (expected below 1, and 1.0); draft {draft.value} (expected below "
+            f"1, the bakery invented: {list(draft.unsupported)}); cost ${log.grader_usd:.5f} in "
             f"{log.grader_calls} calls"
         )
     spent = await budget.close()
@@ -216,6 +236,10 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument(
         "--judge", default="", help="the decision Model for D instead of the one set in Rudcon"
     )
+    r.add_argument(
+        "--suggest-model", default="", help="the Model for F instead of the one set in Rudcon"
+    )
+    r.add_argument("--note", action="append", default=[], help="a note for the report")
     r.add_argument(
         "--second-grading",
         type=int,
