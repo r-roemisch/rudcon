@@ -10,6 +10,7 @@ uv run --extra eval python -m evals run --limit 10 --models compared
 uv run python -m evals report                                 # report.html and REPORT.md
 uv run python -m evals budget                                 # spent so far, of $35
 uv run --extra eval python -m evals grader-check              # one tiny paid check of the graders
+uv run --extra eval python -m evals regrade --limit 0.6       # the second grader on more runs
 ```
 
 Only `run` and `grader-check` need the `eval` extra (Ragas); `golden`, `report` and `budget`
@@ -76,7 +77,8 @@ run without it.
 
 The grader is GPT-6.1 Terra through Ragas 0.4 (`evals/scoring.py`, the only module that
 imports Ragas). With `--second-grading N`, N graded cases are graded again by Gemini 3.8
-Flash and the report shows how often the two agree.
+Flash and the report shows how often the two agree; `regrade --per-run N` does the same for
+every results file that has none graded again yet, so the agreement shows for each Model.
 
 H's summary is written by the browser tests that count clicks when `EVAL_CLICKS_FILE` is
 set (`tests/browser/clicks_record.py`):
@@ -97,6 +99,9 @@ Its form:
 
 The improved version is kept only if it beats the shipped one, on the same Model and cases,
 by more than Claude Sonnet 5.5 and its alias differ on the shipped one; the report says which.
+In the Evaluation of 23 November 2026 the improved Suggestion prompt won (every run met all
+three checks, against one in eight) and is now the shipped one in `src/rudcon/suggest/agent.py`;
+the improved drafting prompt did not beat chance, so the shipped one stays.
 
 `evals/prompts/adapt_system.improved.txt` and `suggest_system.improved.txt` are rewrites of
 the drafting instructions (`src/rudcon/prompts/adapt_system.txt`) and the Suggestion run's

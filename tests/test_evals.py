@@ -910,6 +910,26 @@ def test_the_improved_prompt_is_kept_only_when_it_beats_chance():
     assert report.prompt_outcome(rows)[0]["keep_improved"] is False
 
 
+def test_second_grading_is_shown_per_model_with_the_main_graders_lean():
+    runs = [
+        {
+            "second_grading": [
+                {"model": "openai/gpt-6.1-terra", "first": 1.0, "second": 0.8, "agree": False},
+                {"model": "openai/gpt-6.1-terra", "first": 0.9, "second": 0.9, "agree": True},
+                {
+                    "model": "anthropic/claude-haiku-5.5",
+                    "first": True,
+                    "second": True,
+                    "agree": True,
+                },
+            ]
+        }
+    ]
+    [haiku, terra] = report.agreement_by_model(runs)
+    assert (terra["agree"], terra["n"], round(terra["lean"], 2)) == (1, 2, 0.1)
+    assert haiku["lean"] is None and haiku["agree"] == 1
+
+
 def test_the_report_reads_the_click_counts_when_present(tmp_path, monkeypatch):
     clicks = tmp_path / "clicks.json"
     clicks.write_text(

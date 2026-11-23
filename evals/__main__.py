@@ -179,6 +179,46 @@ async def cmd_grader_check(args) -> None:
     print(f"Spent ${spent['spent_usd']:.4f}.")
 
 
+async def cmd_regrade(args) -> None:
+    """Grade again, with the second grader, some graded cases of runs that have none graded
+    again yet, so its agreement can be shown for every Model, not only the first run's."""
+    import json
+
+    from evals import scoring
+
+    key = read_temp_key()
+    budget = await Budget.open(key, args.limit)
+    meter.clear_callbacks()
+    meter.on_cost(budget.record)
+    spec = load().models[runner.SECOND_GRADER]
+    second = scoring.make_grader(runner.SECOND_GRADER, key, accepts_temperature=spec.temperature)
+    for path in sorted(_path(args.results).glob("*.json")):
+        results = json.loads(path.read_text(encoding="utf-8"))
+        if "cases" not in results or results.get("second_grading"):
+            continue
+        if not any(r.get("grading") and r.get("status") == "done" for r in results["cases"]):
+            continue
+        run = runner.Runner(
+            results["run_id"],
+            {},
+            runner.Options(second_grading=args.per_run),
+            budget,
+            second,
+            path,
+            key=key,
+            second_grader=second,
+        )
+        run.results = results
+        print(f"{results['run_id']}:")
+        await run.grade_again()
+        run.save()
+        if run.stopped:
+            print(f"Stopped: {run.stopped}")
+            break
+    spent = await budget.close()
+    print(f"Spent ${spent['spent_usd']:.4f}.")
+
+
 async def cmd_budget(_args) -> None:
     print(await budget_module.status(read_temp_key()))
 
@@ -256,6 +296,11 @@ def parser() -> argparse.ArgumentParser:
     c = commands.add_parser("grader-check", help="one tiny paid check of both graders")
     c.add_argument("--limit", type=float, default=0.05)
 
+    g2 = commands.add_parser("regrade", help="grade some cases again with the second grader")
+    g2.add_argument("--limit", type=float, required=True)
+    g2.add_argument("--per-run", type=int, default=10, help="cases per run without any yet")
+    g2.add_argument("--results", default="evals/results")
+
     commands.add_parser("budget", help="what the Evaluation has spent so far")
     return top
 
@@ -267,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
             cmd_report(args)
         else:
             handler = {
+                "regrade": cmd_regrade,
                 "golden": cmd_golden,
                 "run": cmd_run,
                 "grader-check": cmd_grader_check,

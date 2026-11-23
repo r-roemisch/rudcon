@@ -22,6 +22,7 @@ from evals.workspace import SONNET_ALIAS
 
 CLICKS_FILE = RESULTS_DIR / "clicks.json"
 TODAY_SONNET = "anthropic/claude-sonnet-5.5"
+GRADER_MAKER = "openai"
 MODEL_NAMES = {
     "anthropic/claude-sonnet-5.5": "Claude Sonnet 5.5",
     SONNET_ALIAS: "Claude Sonnet (latest alias)",
@@ -526,6 +527,35 @@ def prompts_html(outcomes: list[dict]) -> str:
     return f'<ul class="plain">{"".join(items)}</ul>'
 
 
+def agreement_by_model(runs: list[dict]) -> list[dict]:
+    """Per Model: how often the second grader agreed, and by how much the main grader's
+    scores of its answers and drafts were higher on average (a lean toward a maker)."""
+    rows: dict[str, list[dict]] = defaultdict(list)
+    for run in runs:
+        for g in run.get("second_grading", []):
+            rows[g.get("model") or ""].append(g)
+    table = []
+    for model, items in rows.items():
+        gaps = [
+            g["first"] - g["second"]
+            for g in items
+            if isinstance(g.get("first"), int | float)
+            and not isinstance(g["first"], bool)
+            and isinstance(g.get("second"), int | float)
+            and not isinstance(g["second"], bool)
+        ]
+        table.append(
+            {
+                "model": model,
+                "agree": sum(1 for g in items if g["agree"]),
+                "n": len(items),
+                "lean": mean(gaps) if gaps else None,
+            }
+        )
+    order = list(MODEL_NAMES)
+    return sorted(table, key=lambda t: order.index(t["model"]) if t["model"] in order else 99)
+
+
 def agreement(runs: list[dict]) -> tuple[int, int, str]:
     rows = [g for run in runs for g in run.get("second_grading", [])]
     second = next((r.get("second_grader") for r in runs if r.get("second_grader")), "")
@@ -636,10 +666,16 @@ def model_advice(table: list[dict]) -> list[str]:
         cheapest = min(good, key=lambda e: e[f"{part}_cost"])
         if cheapest["model"] != TODAY_SONNET and today[f"{part}_cost"]:
             ratio = cheapest[f"{part}_cost"] / today[f"{part}_cost"]
+            caveat = ""
+            if cheapest["model"].split("/")[0] == GRADER_MAKER:
+                caveat = (
+                    " It is of the same maker as the grader, GPT-6.1 Terra, so see how far the "
+                    "second grader agrees on its cases before trusting the lead."
+                )
             advice.append(
                 f"For {task}, {name(cheapest['model'])} met every target at "
                 f"{ratio:.0%} of Claude Sonnet 5.5's cost per case. Check its drafts "
-                "in the blind choice before switching on the Models page."
+                f"in the blind choice before switching on the Models page.{caveat}"
             )
     return advice
 
@@ -1097,6 +1133,21 @@ def page(runs: list[dict]) -> tuple[str, str]:
         f"{escape(name(grader))}, an OpenAI Model, and two compared Models are "
         "OpenAI's; this shows whether that tilts the results.</p>"
     )
+    by_model = agreement_by_model(runs)
+    if by_model:
+        lines = []
+        for t in by_model:
+            lean = "–" if t["lean"] is None else f"{t['lean']:+.2f}"
+            lines.append(
+                f"<tr><td>{escape(name(t['model']))}</td><td class='n'>{t['agree']} of "
+                f"{t['n']}</td><td class='n'>{lean}</td></tr>"
+            )
+        agree_html += (
+            "<div class='scroll'><table><tr><th>Whose answers and drafts</th><th>Same verdict"
+            "</th><th>Main grader's score minus the second's, on average</th></tr>"
+            + "".join(lines)
+            + "</table></div>"
+        )
     banner = (
         (
             '<div class="banner"><b>Smoke run.</b> A handful of cases, run to test the '
@@ -1202,6 +1253,13 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
             f"A second grader ({name(agree[2])}) agreed on {agree[0]} of {agree[1]} "
             "regraded cases.",
         ]
+        for t in agreement_by_model(runs):
+            lean = (
+                ""
+                if t["lean"] is None
+                else f"; main grader's score minus the second's {t['lean']:+.2f}"
+            )
+            lines.append(f"- {name(t['model'])}: same verdict {t['agree']} of {t['n']}{lean}.")
     outcomes = prompt_outcome(latest_rows(runs))
     if outcomes:
         lines += ["", "## The two versions of two prompts", ""]
@@ -1221,7 +1279,12 @@ def markdown(runs, parts, table, floor, agree, advice, smoke) -> str:
     if notes:
         lines += ["", "## Notes", ""] + [f"- {n}" for n in notes]
     spent = sum((r.get("budget") or {}).get("spent_usd", 0) for r in runs)
-    lines += ["", f"These runs cost ${spent:.2f} in all."]
+    total = max(((r.get("budget") or {}).get("evaluation_total_usd", 0) for r in runs), default=0)
+    lines += [
+        "",
+        f"These runs cost ${spent:.2f} in all. With the Golden set, the smoke run and "
+        f"the checks, the Evaluation had spent ${total:.2f} of its $35 by the last run.",
+    ]
     return "\n".join(lines) + "\n"
 
 
