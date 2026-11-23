@@ -63,10 +63,14 @@ def active(db: Session, place: str) -> list[str]:
     )
 
 
-def as_rules(texts: list[str]) -> str:
+def as_rules(texts: list[str], fence: Fence) -> str:
+    """The Lessons switched on, as the Author's own guidance. The instructions they join
+    must carry `fence.own_rule`."""
     if not texts:
         return ""
-    return "Lessons the author switched on (follow them):\n" + "\n".join(f"- {t}" for t in texts)
+    return "Lessons the author switched on:\n" + fence.own(
+        "the Lessons", "\n".join(f"- {t}" for t in texts)
+    )
 
 
 def switch(db: Session, lesson_id: int, status: str) -> dict:

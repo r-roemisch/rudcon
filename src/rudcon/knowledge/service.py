@@ -12,6 +12,7 @@ A document is never half-added (docs/SPEC.md, section 9, rule 13):
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections.abc import Callable
@@ -26,7 +27,7 @@ from rudcon.channels import find_format
 from rudcon.config import get_settings
 from rudcon.db import session_scope, vec_available
 from rudcon.errors import RudconError
-from rudcon.knowledge import index
+from rudcon.knowledge import index, instruction_check
 from rudcon.knowledge.reading import Reading
 from rudcon.knowledge.text import content_hash
 from rudcon.llm import embeddings
@@ -107,6 +108,8 @@ async def add_document(
 def _store(subject_id: int, reading: Reading, kind: str, origin: str) -> int:
     documents_dir = get_settings().documents_dir
     written: Path | None = None
+    # Noted, never refused: a Model gets the document as material whatever it says.
+    noted = instruction_check.record(reading.text)
     try:
         with session_scope() as db:
             subject = subject_or_404(db, subject_id)
@@ -135,6 +138,7 @@ def _store(subject_id: int, reading: Reading, kind: str, origin: str) -> int:
                 content_hash=digest,
                 page_count=reading.page_count,
                 meaning_error="",
+                instruction_like=json.dumps(noted, ensure_ascii=False),
             )
             db.add(document)
             db.flush()
@@ -158,6 +162,11 @@ def _store(subject_id: int, reading: Reading, kind: str, origin: str) -> int:
         if written is not None:
             written.unlink(missing_ok=True)
         raise
+    if noted["places"]:
+        log.info(
+            "document %d has text that reads like an instruction to a Model (places: %d); "
+            "Models get it as material only", document_id, noted["places"],
+        )  # fmt: skip
     return document_id
 
 
@@ -364,6 +373,11 @@ def document_with_text(document_id: int) -> dict:
         document = document_or_404(db, document_id)
         summary["text"] = document.text
         summary["subject_name"] = document.subject.name
+        if not document.instruction_like:  # added before the check existed
+            document.instruction_like = json.dumps(
+                instruction_check.record(document.text), ensure_ascii=False
+            )
+        summary["instruction_like"] = json.loads(document.instruction_like)
     return summary
 
 

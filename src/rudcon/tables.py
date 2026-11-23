@@ -111,6 +111,10 @@ class Document(Base):
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Why it is not yet searchable by meaning, when it is not. Empty otherwise.
     meaning_error: Mapped[str] = mapped_column(String(300), default="")
+    # The places that read like an instruction to a Model, as JSON: {"places": 2,
+    # "examples": [...]} (rudcon.knowledge.instruction_check). Empty for a document added
+    # before the check existed, until its page is first opened.
+    instruction_like: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     subject: Mapped[Subject] = relationship(back_populates="documents")

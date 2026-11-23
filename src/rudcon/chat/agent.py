@@ -120,7 +120,7 @@ def messages(state: TurnState) -> list[dict]:
         "",
     ]
     if state.get("lessons"):
-        rules += [lesson_rules.as_rules(state["lessons"]), ""]
+        rules += [fence.own_rule, lesson_rules.as_rules(state["lessons"], fence), ""]
     if available:
         rules.append("Tools you may use now:")
         rules += [f"- {tool.key}: {tool.what}" for tool in available]

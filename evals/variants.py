@@ -65,7 +65,11 @@ def improved_suggest_messages(state) -> list[dict]:
     )
     rules.append("")
     if state.get("lessons"):
-        rules += [suggest_agent.lesson_rules.as_rules(state["lessons"]), ""]
+        rules += [
+            fence.own_rule,
+            suggest_agent.lesson_rules.as_rules(state["lessons"], fence),
+            "",
+        ]
     if available:
         rules.append("Tools you may use now:")
         rules += [f"- {tool.key}: {tool.what}" for tool in available]

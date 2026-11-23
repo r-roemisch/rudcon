@@ -7,6 +7,7 @@ import {
   addedOn,
   changeDocument,
   type DocumentFull,
+  instructionLikeLine,
   kindLabel,
   originLabel,
   safeHref,
@@ -87,6 +88,12 @@ function Document({ document, onRenamed }: { document: DocumentFull; onRenamed: 
           <div className="fact-wide">
             <dt>File</dt>
             <dd>{document.filename}</dd>
+          </div>
+        ) : null}
+        {document.instruction_like.places > 0 ? (
+          <div className="fact-wide">
+            <dt>Reads like instructions</dt>
+            <dd>{instructionLikeLine(document.instruction_like)}</dd>
           </div>
         ) : null}
       </dl>

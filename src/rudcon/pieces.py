@@ -300,12 +300,16 @@ def messages(
     # The title may come from a Suggestion, and the Examples and an earlier draft are a
     # Model's words: all of it is material, as is the Core text it adapts.
     fence = fence or Fence()
+    # The Voice guide and the Format's rules are the Author's own and are followed; they are
+    # marked too, so that nothing in them can end their block.
     system = prompt("adapt_system").substitute(
-        format=fmt.name, channel=channel.name, voice=voice.strip() or NO_VOICE,
-        rules=rules.strip(), parts=answer_keys or _parts_spec(fmt), material_rule=fence.rule,
+        format=fmt.name, channel=channel.name,
+        voice=fence.own("the Voice guide", voice.strip() or NO_VOICE),
+        rules=fence.own("the rules for this Format", rules.strip() or "(none)"),
+        parts=answer_keys or _parts_spec(fmt), material_rule=fence.rule, own_rule=fence.own_rule,
     )  # fmt: skip
     if lessons:
-        system += "\n\n" + lesson_rules.as_rules(lessons)
+        system += "\n\n" + lesson_rules.as_rules(lessons, fence)
     if examples:
         system += (
             "\n\nEarlier Pieces in this Format that the author approved are given below as "
