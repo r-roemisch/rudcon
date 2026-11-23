@@ -158,6 +158,25 @@ Where each step stands on 23 November:
 
 Each step is committed on its own with every test passing, so stopping anywhere leaves a working Rudcon. If time runs out, the first to go are changes 5 to 8, then the screens of step 7 from the end of their list.
 
+### After the review of the previous project: five areas, 23 November
+
+On 23 November 2026 the Author brought the areas for improvement named in the review of their previous project and asked whether Rudcon takes each into account. One was covered, three partly, one mostly not. The Author asked for everything missing to be built, the same afternoon, before the last push at 17:00.
+
+| Step | What | Checked by |
+|---|---|---|
+| 1 | Logging: an id for every request, on its log lines, its Model calls and its answer; a database error logged without its values | Tests that follow one request from its answer to the log and the ledger, and that a failed statement keeps the Author's text out of the log |
+| 2 | Text in prompts: the Voice guide, a Format's rules and the Lessons marked under a second random name; a document that reads like an instruction to a Model noted on its page | Tests that a text naming either mark cannot close its block; the check finds all 20 instructions planted for the Evaluation, which it was written with in view, so that is no proof for others; a browser test of the document's page |
+| 3 | Prompt versions: a hash of each task's instructions with every Model call, every version of a draft and every Evaluation run, beside the Git commit | Tests that the version changes exactly when the shipped instructions change |
+| 4 | Search: the question reworded and translated, the passages reordered by a small Model, both optional; six search set-ups in the Evaluation's part A | Tests on stand-in Models; then the measurement itself, on the Author's own key (below) |
+| 5 | The five files of 1,000 lines or more split by moving code only: the Piece's page, `pieces.py`, and the Evaluation's report, Golden set maker and runner | Every test before and after; each old line found again in the new files; the report byte for byte the same; the old and the new runner giving the same results on stand-in Models |
+
+Where each stands:
+
+- All five are done and committed, each with every test passing: 669 server tests, 100 of the screens' own logic, 50 in a browser.
+- The search set-ups were measured at 14:46, after the temporary key had ended. The Author allowed up to $0.50 of their own key for it; it cost $0.08. Reordering puts the right passage first for 88% of the 60 questions instead of 65%; rewording did not help, and was not tested on a question in another language, which is what it is for.
+- Reordering is built and off. It is one line in `.env`; switching it on is the Author's decision, since the chat's scores were measured without it.
+- One screen changed: a document's page shows one more fact, *Reads like instructions*, when the check found such a place.
+
 ### What comes next
 
 | Step | What | Who |
@@ -165,6 +184,7 @@ Each step is committed on its own with every test passing, so stopping anywhere 
 | Real Connections | A Google sign-in client for YouTube, and X credentials if X's numbers are wanted; then one real refresh each | The Author |
 | A first Voice guide | Then one real draft per Channel, to see it followed | The Author |
 | The Evaluation's two checks | Check 30 cases of the Golden set and make the blind choice of 12 drafts; then decide whether to switch a Model | The Author |
+| Search | Decide whether to switch reordering on (`RUDCON_SEARCH_REORDER=true`); measure search with questions in German, and the chat with reordering on | The Author decides; an Evaluation run measures |
 | Two weeks of real use | No new features; whatever gets in the way is fixed | The Author uses, Rudcon is fixed |
 | Then features | In the order real use suggests; likely live progress for long jobs, Core text history, a calendar of planned Pieces | |
 

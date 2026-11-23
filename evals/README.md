@@ -11,6 +11,8 @@ uv run python -m evals report                                 # report.html and 
 uv run python -m evals budget                                 # spent so far, of the ceiling
 uv run --extra eval python -m evals grader-check              # one tiny paid check of the graders
 uv run --extra eval python -m evals regrade --limit 0.6       # the second grader on more runs
+uv run --extra eval python -m evals run --limit 0.45 --parts A --own-key \
+  --search-setups today,words,meaning,reworded,reordered,reworded+reordered   # the search set-ups
 ```
 
 Only `run` and `grader-check` need the `eval` extra (Ragas); `golden`, `report` and `budget`
@@ -23,7 +25,8 @@ run without it.
   Test Ideas, Core texts, Pieces, chats and planted documents exist only in that copy. The
   copy's monthly cap is raised out of the way; the budget below is the stop.
 - **The temporary key only.** `TEMP_OPENROUTER_API_KEY` is read from `.env` and handed to
-  Rudcon's gateway in this process; `RUDCON_OPENROUTER_API_KEY` is never read. The key is
+  Rudcon's gateway in this process; `RUDCON_OPENROUTER_API_KEY` is read only with `--own-key`
+  (below). The key is
   never printed, logged or written to a file.
 - **$35 for everything, then $20 more.** The ceiling was $35. On 23 November 2026 at 12:20,
   with $31.29 spent, the Author gave the runs until 13:00 CET $20 of their own, so the
@@ -33,6 +36,13 @@ run without it.
   the next case could take it past its `--limit` or the whole Evaluation past its ceiling. What the
   process measured from each answer counts too, as OpenRouter's figure lags by up to a
   minute. The temporary key ends on 23 November 2026 at 13:33 CET; the guard's own stop is 13:00.
+- **One round on the Author's own key.** The search set-ups were built after the temporary
+  key had ended. On 23 November 2026 at 14:35 the Author allowed up to $0.50 of their own key
+  for that one measurement. `run --own-key` reads `RUDCON_OPENROUTER_API_KEY`, pays for part
+  A and refuses any other part, grades nothing, has no end time, and keeps a baseline of its
+  own (`data/eval/own_key_round.json`) with a ceiling of $0.50. Rudcon uses the same key, so
+  what the Author spends in Rudcon while such a command runs counts against it too. The
+  report counts the round apart. `budget` shows both.
 
 ## Commands and options
 
@@ -49,7 +59,7 @@ run without it.
 `run --limit USD [--parts A,B,...] [--models M1,M2 | compared] [--adapt-prompt shipped|improved]
 [--suggest-prompt shipped|improved] [--chat-prompt shipped|improved] [--golden DIR] [--results DIR] [--label WORD] [--smoke]
 [--max-cases N] [--judge MODEL] [--suggest-model MODEL] [--note TEXT] [--concurrency N]
-[--second-grading N]`
+[--second-grading N] [--search-setups LIST] [--own-key]`
 : Runs the chosen parts (default all, A to G) and writes `evals/results/<run-id>.json`
   after every case: per case its inputs, what was expected, Rudcon's output, the scores,
   pass or fail and why, and its cost (Rudcon's calls and the grader's apart). `--models`
@@ -69,7 +79,7 @@ run without it.
 
 | Part | Through Rudcon's own | Scored by |
 |---|---|---|
-| A Search | `knowledge.service.search` | code: the passage the question was written from among the first five (also: its neighbour, its document) |
+| A Search | `knowledge.service.search`, once per search set-up named | code: the passage the question was written from among the first five (also: its neighbour, its document, and whether it came first) |
 | B Chat answers | the chat agent, Tools as the Author's defaults, web search off | two Ragas measures against the passages the turn retrieved (with their titles) and the Idea's Core text: Faithfulness, strict, shown as a number, and the factual claims only (a Ragas Faithfulness whose first step lists only factual claims, not advice, suggestions, questions to the Author or remarks on the Core text), which decides pass or fail at 0.85; code: a cited source from the right document; grader yes/no: admits it found nothing |
 | C Adapting | `pieces.draft` into all six Formats | code: `lengths.problems` (limits and parts); a Ragas Faithfulness against the Core text with the Format's rules beside it, whose checking step says what is allowed (structure the rules ask for: segments, timings, question breaks, a call to action) and that any fact, number, name, quote, example or source not in the Core text is invented; 0.9 or more |
 | D The Judge | "Reads as AI-written" on a LinkedIn Piece | code: the right side of 50%; also how many texts by people it read as a person's, and with `--second-opinion` the Second opinion's side |
@@ -98,6 +108,41 @@ Its form:
 ```json
 {"ran_at": "2026-11-23T10:00", "moves": [{"move": "Idea to Deciding", "clicks": 2, "limit": 3}]}
 ```
+
+## Search set-ups
+
+`--search-setups` runs every case of part A once per set-up named:
+
+| Set-up | What it is |
+|---|---|
+| `today` | Search as Rudcon ships it: by words and by meaning, merged by rank. Part A's result counts this one only |
+| `words`, `meaning` | One of the two alone |
+| `reworded` | Today's, and the question also searched in plain search words and in the other language (German or English), each written by a small Model |
+| `reordered` | Today's, and that Model then puts the first twelve passages in order of how well they answer the question |
+| `reworded+reordered` | Both |
+
+The small Model is `RUDCON_SEARCH_HELPER_MODEL`'s default, Claude Haiku 5.5; the results file
+names it. The report's table **Search set-ups** shows each beside today's: the right passage
+first, among the first five, its document, how many questions stood higher or lower than
+today's, the cost and the seconds per search. A set-up beats today's when higher against
+lower is more than chance alone, by a two-sided sign test at 5%; the report's advice then
+says how to switch it on.
+
+## What a run records about itself
+
+Each results file has `commit`, the Git commit the code was at ("+changes" when files Git
+follows differed from it), and `prompt_versions`, the version of every task's instructions
+as the run used them: Rudcon's own (`src/rudcon/prompt_versions.py`, a short hash of the
+text) for a shipped prompt, and one that also covers the file in `evals/prompts/` for an
+improved one. A difference between two runs can so be traced to the code or to what a Model
+was told.
+
+## How the code is laid out
+
+`runner.py`, `report.py` and `golden.py` are what the rest calls; each has its pieces beside
+it, one job per file: `runner_search.py` to `runner_second_grading.py` hold one part of the
+run each, `report_scores.py` to `report_search.py` one section of the report each, and
+`golden_questions.py` to `golden_check.py` one kind of case each.
 
 ## Prompts under test
 

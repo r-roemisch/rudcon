@@ -15,6 +15,7 @@ from evals.report_models import (
 )
 from evals.report_prompts import PROMPTS, _fmt, _verdict, prompt_outcome
 from evals.report_scores import CLAIMS, latest_rows
+from evals.report_search import search_setups_markdown
 
 
 def chat_rules_markdown(rules: list[dict]) -> list[str]:
@@ -40,7 +41,7 @@ def chat_rules_markdown(rules: list[dict]) -> list[str]:
     return lines
 
 
-def markdown(runs, parts, table, floor, agree, advice, smoke, rules=()) -> str:
+def markdown(runs, parts, table, floor, agree, advice, smoke, rules=(), setups=()) -> str:
     lines = ["# Rudcon Evaluation: summary", ""]
     if smoke:
         lines += [
@@ -113,6 +114,7 @@ def markdown(runs, parts, table, floor, agree, advice, smoke, rules=()) -> str:
             )
             lines.append(f"- {name(t['model'])}: same verdict {t['agree']} of {t['n']}{lean}.")
     lines += chat_rules_markdown(list(rules))
+    lines += search_setups_markdown(list(setups))
     outcomes = prompt_outcome(latest_rows(runs))
     if outcomes:
         lines += ["", "## The shipped and the improved prompts", ""]

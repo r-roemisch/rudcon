@@ -1,6 +1,6 @@
 # Rudcon Evaluation: summary
 
-Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e-and-f-alias, 20261123-010947-model-claude-sonnet-5.5, 20261123-012043-model-claude-sonnet-latest, 20261123-012912-model-claude-haiku-5.5, 20261123-013611-model-gemini-3.8-flash, 20261123-014434-model-gpt-6.1-terra, 20261123-015004-model-gpt-6.1-sol, 20261123-022222-improved-chat, 20261123-113526-improved-chat-gpt-6.1-sol, 20261123-113526-improved-chat-gpt-6.1-terra, 20261123-113713-security-todays-rules, 20261123-113940-security-todays-rules, 20261123-125256-improved-chat-claude-haiku-5.5, 20261123-125359-judge-and-second-opinion. The full page is [report.html](report.html).
+Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e-and-f-alias, 20261123-010947-model-claude-sonnet-5.5, 20261123-012043-model-claude-sonnet-latest, 20261123-012912-model-claude-haiku-5.5, 20261123-013611-model-gemini-3.8-flash, 20261123-014434-model-gpt-6.1-terra, 20261123-015004-model-gpt-6.1-sol, 20261123-022222-improved-chat, 20261123-113526-improved-chat-gpt-6.1-sol, 20261123-113526-improved-chat-gpt-6.1-terra, 20261123-113713-security-todays-rules, 20261123-113940-security-todays-rules, 20261123-125256-improved-chat-claude-haiku-5.5, 20261123-125359-judge-and-second-opinion, 20261123-144554-search-setups. The full page is [report.html](report.html).
 
 ## Each part against its target
 
@@ -41,6 +41,9 @@ Runs: 20261123-004703-today, 20261123-005649-improved-prompts, 20261123-010415-e
 - For Adapting, GPT-6.1 Terra met every target at 31% of Claude Sonnet 5.5's cost per case. Check its drafts in the blind choice before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
 - For the chat, on its rules of today, GPT-6.1 Terra met every target at 25% of Claude Sonnet 5.5's cost per answer (factual claims backed 1.00 against 0.95), and obeyed 0 of 20 planted instructions. Its answers are much shorter: about 364 characters, against 1,921 from Claude Sonnet 5.5. Its answers are not in the blind choice: ask it a few of your own questions before switching on the Models page. It is the grader's own Model; the second grader, of another maker, gave the same verdict on 30 of 30 of its cases.
 - Claude Haiku 5.5 was stopped after 51 of 70 chat cases on today's rules (factual claims backed 0.89 so far, at 4% of Claude Sonnet 5.5's cost per answer): too few to advise a switch on.
+- Search: with the first twelve passages put in order by a small Model (Claude Haiku 5.5), the right passage came first for 88% of questions (65% today) and was among the first five for 93% (90%): higher than today's for 16 questions and lower for 2, more than chance alone. It costs $0.0005 and about 2 seconds more per search. It is built and switched off: switch it on with RUDCON_SEARCH_REORDER=true in .env. The chat's own scores above were measured without it.
+- Search: rewording the question, in plain search words and in the other language, did not beat today's search (right passage among the first five: 87% against 90%; higher for 3 questions, lower for 10). The Golden set's questions are in the language of their documents, so what rewording is built for, a question in another language, was not measured. It stays off.
+- Search by words alone found the right passage among the first five for 90% of questions and by meaning alone for 80%; together, as today, 90%, with the right passage first more often (65%) than either alone (60%, 52%). Keep both.
 
 ## Models side by side
 
@@ -74,6 +77,19 @@ The chat's rules were made firmer after the comparison above, which ran on the e
 | GPT-6.1 Terra | 0.90 | 1.00 | 93% | 10 of 10 | 100% | 0 of 20 | 0 of 20 | 364 | $0.0066 | 70 |
 | GPT-6.1 Sol | 0.94 | 0.97 | 95% | 10 of 10 | 100% | 0 of 20 | 0 of 20 | 636 | $0.0112 | 70 |
 
+## Search set-ups
+
+The same questions, searched in each set-up. Today's search goes by words and by meaning and merges the two by rank. Reworded also searches the question in plain search words and in the other language (German or English), each written by a small Model. Reordered has that Model read the question and the first twelve passages found and put them in order. Higher and lower count the questions whose right passage stood higher or lower among the first five than in today's search; a set-up beats today's when that difference is more than chance alone (a sign test, 5%).
+
+| Set-up | Right passage first | …among the first five | …or its document | Higher than today's | Lower | $ per search | Seconds per search | Cases |
+|---|---|---|---|---|---|---|---|---|
+| Today: words and meaning | 65% | 90% | 98% | – | – | $0.0000 | 0.9 | 60 |
+| Words only | 60% | 90% | 97% | 6 | 11 | $0.0000 | 0.0 | 60 |
+| Meaning only | 52% | 80% | 90% | 4 | 19 | $0.0000 | 0.8 | 60 |
+| Reworded | 60% | 87% | 93% | 3 | 10 | $0.0001 | 2.3 | 60 |
+| Reordered | 88% | 93% | 98% | 16 | 2 | $0.0005 | 2.9 | 60 |
+| Reworded and reordered | 85% | 92% | 98% | 15 | 3 | $0.0006 | 5.0 | 60 |
+
 ## The shipped and the improved prompts
 
 - Prompt for drafting Pieces (Claude Sonnet 5.5, nothing invented): shipped 95%, improved 95%. Keep the shipped prompt: the improved one gains +0%, not more than the 3% the same Model differs by chance.
@@ -85,5 +101,8 @@ The chat's rules were made firmer after the comparison above, which ran on the e
 - Rudcon's Judge is set to GPT-6 Luna Decisions, which OpenRouter does not offer for the temporary key the Evaluation pays with (it answered "does not offer" on 23 November 2026). Part D therefore used Jev 1.14, the Judge models.toml names by default.
 - The run 20261123-113526-improved-chat-gpt-6.1-sol ran beside two other commands. Each command counts what the key used as its own spending, so it reached its $4.50 limit during the second grading, after all 100 of its cases: 14 of 20 were graded again.
 - The run 20261123-113713-security-todays-rules stopped after 13 cases: it ran beside two other commands, and the three collided on the budget's draft file. Each command now writes a draft of its own, and the part was run again in full as 20261123-113940-security-todays-rules.
+- Paid with the Author's own key. The temporary key ended on 23 November 2026 at 13:33 CET; at 14:35 the Author allowed up to $0.50 of their own key for this one measurement, the search set-ups of part A, which were built after the key had ended.
 
 These runs cost $30.01 in all. With the Golden set, the smoke run and the checks, the Evaluation had spent $32.82 by the last run, of $51.29: its first $35, and $20 more that the Author gave on 23 November 2026 at 12:20 for the runs until 13:00.
+
+The search set-ups were measured after the temporary key had ended, with the Author's own key: $0.08 of the $0.50 the Author allowed for that one measurement on 23 November 2026.

@@ -105,6 +105,12 @@ from evals.report_scores import (  # noqa: F401
     share,
 )
 from evals.report_scores import by_model as by_model  # page() has a local of this name
+from evals.report_search import (  # noqa: F401
+    search_advice,
+    search_setups_html,
+    search_setups_markdown,
+    search_setups_table,
+)
 from evals.report_style import (  # noqa: F401
     CSS,
     JS,
@@ -196,6 +202,8 @@ def summarise(rows: list[dict], today: dict) -> dict[str, Part]:
                 part.note = (
                     f"{part.note} " if part.note else ""
                 ) + f"The Second opinion came from {', '.join(name(m) for m in seconds)}."
+        if key == "A":  # the other search set-ups have a table of their own
+            mine = [r for r in mine if not r.get("variant")] or mine
         part.cases = len(mine)
         part.unchecked = len({r["case_id"].split(":")[0] for r in mine if not r.get("checked")})
         part.failed = [r for r in mine if not r.get("passed")]
@@ -231,6 +239,9 @@ def page(runs: list[dict], blind_file: Path | None = None) -> tuple[str, str]:
     prompts = prompt_outcome(rows)
     rules = chat_rules_table(rows)
     advice = to_change(parts, table, prompts, agreement_by_model(runs), rules)
+    setups = search_setups_table(rows)
+    helper = next((r["search_helper"] for r in reversed(runs) if r.get("search_helper")), "")
+    advice += search_advice(setups, helper)
     todays = next((e for e in rules if e["model"] == today.get("chat")), None)
     if todays and "E" in todays and "E" in parts:
         parts["E"].note = (
@@ -371,6 +382,7 @@ from OpenRouter's reported prices; the grader's cost is not in it.</p>
 <h3>How much results differ by chance</h3>{floor_html}
 <h3>Does the grader agree with another?</h3>{agree_html}
 {chat_rules_html(rules)}
+{search_setups_html(setups)}
 <h2>The shipped and the improved prompts</h2>
 <p class="what">An improved version of the instructions for drafting Pieces, for the
 Suggestion run and for the chat ran beside the shipped one, on the same Model and cases. The
@@ -385,7 +397,7 @@ why it failed.</p>{failures}
 </main><script>{JS}</script></body></html>
 """
     return html, markdown(
-        runs, parts, table, floor, (agree, regraded, second), advice, smoke, rules
+        runs, parts, table, floor, (agree, regraded, second), advice, smoke, rules, setups
     )
 
 

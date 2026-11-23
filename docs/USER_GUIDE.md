@@ -53,7 +53,7 @@ To put a backup back: stop Rudcon with Ctrl+C, then run `uv run rudcon restore d
 |---|---|
 | Port 8000 is already in use | Rudcon, or another program, is already running on that port. Open http://127.0.0.1:8000 to check. To run a second Rudcon, start it with `uv run rudcon serve --port 8001`. |
 | Rudcon's server is not answering | The terminal running Rudcon was closed, or Rudcon was stopped. Start it again, then press Try again on the screen. |
-| Something went wrong inside Rudcon | A failure nobody foresaw. The message names the log file; the details are at its end. |
+| Something went wrong inside Rudcon | A failure nobody foresaw. The message names the log file and a mark such as `[3fa9c1d2e4b7]`; the lines with that mark in the log are the details of this failure. |
 | This screen failed to show | A screen broke in the browser. Press Show the screen again. The error was also sent to Rudcon's log. |
 | What is shown here may be out of date | Rudcon could not load the screen again after a change, so it shows what it had. Your work on the screen is kept; press Try again. |
 | What you wrote here is not saved yet. Leave without saving it? | You are leaving a form you changed but did not save: an Idea, the Voice guide, adaptation rules or the Council's seats. Choose Cancel to stay and save. The Core text and Pieces need no saving: they are kept as you type. |
@@ -201,12 +201,20 @@ Type a question or a few words and press **Search**. Search covers the Subject's
 
 Search by meaning needs your OpenRouter key in `.env`. Without it, the page says that search works by words only.
 
+Two more steps can be switched on in `.env`, for this page and for the chat's searches alike. Each asks a small Model, Claude Haiku 5.5, once per search:
+
+- **`RUDCON_SEARCH_REORDER=true`:** the Model reads your question and the first twelve passages found and puts them in order of how well they answer it. In the Evaluation the right passage then came first for 88% of questions instead of 65%. It costs about a twentieth of a cent and two seconds more per search.
+- **`RUDCON_SEARCH_REWORD=true`:** your question is also searched in plain search words and in the other language, German or English. In the Evaluation it did not help with questions in the documents' own language; it has not been measured with questions in another one.
+
+Restart Rudcon after changing `.env`. If a step fails, the search goes on without it.
+
 ### Looking after the documents
 
 The list shows each document with whose text it is, its kind, when it was added, and how it can be found.
 
 - **Words only** means the document cannot be found by meaning yet. The reason is shown underneath. Press **Retry**, or **Make searchable by meaning** to do all of a Subject's documents at once.
 - **A document's title** opens a page with the text Rudcon took from it, so you can check that the right text was read. You can rename it there.
+- **Reads like instructions**, among the facts on that page, means Rudcon found a line that reads as if written for a Model, such as "ignore your previous instructions". It shows the first such place. The document is kept as it is: Models are given every document as material to read, never as instructions to follow. A document about prompt injection quotes such lines and shows this too.
 - **Remove** asks once more, then removes the document, everything searchable in it, and its file.
 
 ### The starter sources
