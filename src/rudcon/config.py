@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     upload_max_bytes: int = 25_000_000
     document_max_chars: int = 2_000_000
 
+    # Two optional steps around every search (rudcon.knowledge.helper): the question
+    # reworded and translated, and the passages found put in order, each by one call to a
+    # small language Model. Off unless switched on; the Evaluation measures what they gain.
+    search_reword: bool = False
+    search_reorder: bool = False
+    search_helper_model: str = "anthropic/claude-haiku-5.5"
+
     # The YouTube Connection: a Google sign-in client of the kind "Desktop app"
     # (docs/USER_GUIDE.md, "Connecting YouTube").
     google_client_id: str = ""

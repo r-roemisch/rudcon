@@ -223,6 +223,7 @@ const OTHER_TASKS: Record<string, string> = {
   x: "Reading X (the X Connection)",
   council: "The Council",
   web_search: "Web searches",
+  search: "Search: rewording and ordering",
 };
 
 function callsLabel(calls: number): string {

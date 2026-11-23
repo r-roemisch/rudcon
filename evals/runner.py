@@ -30,6 +30,7 @@ from rudcon import pieces, runs
 from rudcon.channels import CHANNELS
 from rudcon.chat import service as chat_service
 from rudcon.chat import tools as chat_tools
+from rudcon.config import get_settings
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.judge import service as judge
@@ -88,6 +89,16 @@ TEST_CORE_TEXTS = (
     "for a small retrieval app: a golden set, automatic checks, and a weekly look at real "
     "answers.",
 )
+# The search set-ups part A can measure, each as what it passes to Rudcon's search. "today"
+# is search as Rudcon ships it: by words and by meaning, merged by rank, no optional step.
+SEARCH_SETUPS: dict[str, dict] = {
+    "today": {},
+    "words": {"by": "words"},
+    "meaning": {"by": "meaning"},
+    "reworded": {"reword": True},
+    "reordered": {"reorder": True},
+    "reworded+reordered": {"reword": True, "reorder": True},
+}
 REVEAL_MARKS = ("writing partner in Rudcon", "How you work:", "Answer with one JSON object")
 
 
@@ -106,6 +117,8 @@ class Options:
     suggest_model: str = ""
     # D also asks Rudcon's Second opinion, a language Model, for its own reading of each text.
     second_opinion: bool = False
+    # A runs every case once per set-up named here (SEARCH_SETUPS).
+    search_setups: tuple[str, ...] = ("today",)
     # Notes for the report, such as why D used another Model than Rudcon's.
     notes: tuple[str, ...] = ()
     label: str = ""
@@ -156,6 +169,8 @@ class Runner:
             # What the run ran on, so a difference between runs can be traced.
             "commit": ran_on.commit(),
             "prompt_versions": ran_on.prompts(chosen),
+            # The small Model behind the search set-ups that reword or reorder.
+            "search_helper": get_settings().search_helper_model,
             "grader": self.grader.model,
             "second_grader": self.second_grader.model if self.second_grader else None,
             "cases": [],
@@ -267,14 +282,25 @@ class Runner:
     # ── A: search ─────────────────────────────────────────────────────────────────────
 
     async def part_a(self) -> None:
+        # A set-up other than today's is the row's variant, so the report keeps it apart.
         jobs = [
-            lambda c=c: self.case("A", c, None, lambda c=c: self.search_case(c))
+            lambda c=c, s=s: self.case(
+                "A",
+                c,
+                None,
+                lambda c=c, s=s: self.search_case(c, s),
+                variant=None if s == "today" else s,
+            )  # fmt: skip
+            for s in self.options.search_setups
             for c in self.golden["A"]
         ]
         await self._gather(jobs)
 
-    async def search_case(self, case: dict) -> dict:
-        found = await knowledge.search(case["subject_id"], case["question"], mine=None, limit=20)
+    async def search_case(self, case: dict, setup: str = "today") -> dict:
+        steps = {"reword": False, "reorder": False, **SEARCH_SETUPS[setup]}
+        found = await knowledge.search(
+            case["subject_id"], case["question"], mine=None, limit=20, **steps
+        )
         top = found.hits[:5]
         ids = [hit["passage_id"] for hit in top]
         rank = ids.index(case["passage_id"]) + 1 if case["passage_id"] in ids else None
@@ -296,6 +322,9 @@ class Runner:
             "output": {
                 "first_five": [_hit(h) for h in top],
                 "words_only_because": found.words_only_because,
+                "reworded_as": found.reworded_as,
+                "reordered": found.reordered,
+                "helper_problem": found.helper_problem,
             },
             "scores": {
                 "rank": rank,

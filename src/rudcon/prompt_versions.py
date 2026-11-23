@@ -74,6 +74,8 @@ SOURCES: dict[str, tuple[Source, ...]] = {
         _code("rudcon.judge.service", "_second_opinion_messages"),
     ),
     "council": (_files("council_opinion", "council_reply", "council_summary"),),
+    # The two optional steps around a search; not a task of the Models page.
+    "search": (_code("rudcon.knowledge.helper", "reword_messages", "reorder_messages"),),
 }
 
 

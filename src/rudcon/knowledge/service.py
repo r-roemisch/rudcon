@@ -27,7 +27,7 @@ from rudcon.channels import find_format
 from rudcon.config import get_settings
 from rudcon.db import session_scope, vec_available
 from rudcon.errors import RudconError
-from rudcon.knowledge import index, instruction_check
+from rudcon.knowledge import helper, index, instruction_check
 from rudcon.knowledge.reading import Reading
 from rudcon.knowledge.text import content_hash
 from rudcon.llm import embeddings
@@ -58,6 +58,11 @@ class SearchResult:
     hits: list[dict] = field(default_factory=list)
     # Why the search was by words only, when it was. Empty when meaning was used too.
     words_only_because: str = ""
+    # The optional steps (rudcon.knowledge.helper): the other wordings searched too, whether
+    # a Model put the first passages in order, and why a step was left out when it failed.
+    reworded_as: list[str] = field(default_factory=list)
+    reordered: bool = False
+    helper_problem: str = ""
 
 
 def subject_or_404(db: Session, subject_id: int) -> Subject:
@@ -429,23 +434,53 @@ def _source(db: Session, passage: Passage) -> dict | None:
 
 
 async def search(
-    subject_id: int, query: str, *, mine: bool | None, limit: int = 20
+    subject_id: int,
+    query: str,
+    *,
+    mine: bool | None,
+    limit: int = 20,
+    by: str = "both",
+    reword: bool | None = None,
+    reorder: bool | None = None,
 ) -> SearchResult:
     """Search one Subject's Knowledge base, and the Archive with it, by words, and by
-    meaning where it can."""
+    meaning where it can. `by` narrows it to "words" or "meaning" alone. `reword` and
+    `reorder` switch the two optional steps of rudcon.knowledge.helper on or off for this
+    search; left out, the settings in .env decide."""
     query = " ".join(query.split())[:500]
+    settings = get_settings()
+    reword = settings.search_reword if reword is None else reword
+    reorder = settings.search_reorder if reorder is None else reorder
     with session_scope() as db:
         subject_or_404(db, subject_id)
         if not query:
             return SearchResult()
-        words = index.word_search(db, query, subject_id=subject_id, mine=mine, limit=limit)
         state = index.vector_state(db)
 
-    because = meaning_unavailable()
-    meaning: list[index.Hit] = []
-    if not because and state is None:
-        because = "No document is searchable by meaning yet."
-    if not because:
+    result = SearchResult()
+    wordings = [query]
+    if reword:
+        try:
+            result.reworded_as = await helper.reword(query)
+            wordings += result.reworded_as
+        except (RudconError, ValueError) as error:
+            result.helper_problem = f"The search was not reworded: {_why(error)}"
+
+    # One ranked list per wording and way. The lists by words come first: a passage found
+    # both ways keeps the word search's snippet.
+    ranked: list[list[index.Hit]] = []
+    if by != "meaning":
+        with session_scope() as db:
+            ranked += [
+                index.word_search(db, wording, subject_id=subject_id, mine=mine, limit=limit)
+                for wording in wordings
+            ]
+    because = "" if by != "words" else "Only a search by words was asked for."
+    if by != "words":
+        because = meaning_unavailable()
+        if not because and state is None:
+            because = "No document is searchable by meaning yet."
+    if by != "words" and not because:
         try:
             embedder = embeddings.get_embedder()
             if state.get("model") != embedder.model:
@@ -454,23 +489,29 @@ async def search(
                     "by meaning. Make them searchable again on this page."
                 )
             else:
-                [vector] = await embedder.embed([query], purpose="search")
+                vectors = await embedder.embed(wordings, purpose="search")
                 with session_scope() as db:
-                    meaning = index.meaning_search(
-                        db, vector, model=embedder.model, subject_id=subject_id, mine=mine,
-                        limit=min(limit, 10),
-                    )  # fmt: skip
+                    ranked += [
+                        index.meaning_search(
+                            db, vector, model=embedder.model, subject_id=subject_id, mine=mine,
+                            limit=limit if by == "meaning" else min(limit, 10),
+                        )
+                        for vector in vectors
+                    ]  # fmt: skip
         except RudconError as error:
             because = error.message
+    result.words_only_because = because
 
-    hits = index.fuse(words, meaning, limit=limit)
+    hits = index.fuse(*ranked, limit=limit)
     described = []
+    texts: dict[int, str] = {}
     with session_scope() as db:
         for hit in hits:
             passage = db.get(Passage, hit.passage_id)
             found = _source(db, passage) if passage else None
             if found is None:
                 continue
+            texts[passage.id] = passage.text
             described.append(
                 {
                     **found,
@@ -481,4 +522,27 @@ async def search(
                     "found_by": sorted(hit.found_by),
                 }
             )
-    return SearchResult(hits=described, words_only_because=because)
+    if reorder and len(described) > 1:
+        first = described[: helper.REORDER_FIRST]
+        try:
+            order = await helper.reorder(
+                query, [(hit["title"], texts[hit["passage_id"]]) for hit in first]
+            )
+            left_out = [n for n in range(len(first)) if n not in order]
+            described = [first[n] for n in order + left_out] + described[len(first) :]
+            result.reordered = True
+        except (RudconError, ValueError) as error:
+            problem = f"The passages were not put in order: {_why(error)}"
+            result.helper_problem = " ".join(filter(None, [result.helper_problem, problem]))
+    if result.helper_problem:
+        log.info("search went on without a step: %s", result.helper_problem)
+    result.hits = described
+    return result
+
+
+def _why(error: Exception) -> str:
+    return (
+        error.message
+        if isinstance(error, RudconError)
+        else f"the Model's answer was unusable ({error})."
+    )

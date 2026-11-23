@@ -35,6 +35,17 @@ def _parts(text: str) -> tuple[str, ...]:
     return chosen
 
 
+def _setups(text: str) -> tuple[str, ...]:
+    chosen = tuple(s.strip().lower() for s in text.split(",") if s.strip())
+    unknown = [s for s in chosen if s not in runner.SEARCH_SETUPS]
+    if unknown or not chosen:
+        raise EvalError(
+            f"Unknown search set-up(s) {', '.join(unknown) or '(none named)'}; the set-ups are "
+            f"{', '.join(runner.SEARCH_SETUPS)}."
+        )
+    return chosen
+
+
 def _path(text: str) -> Path:
     path = Path(text)
     return path if path.is_absolute() else PROJECT_ROOT / path
@@ -107,6 +118,7 @@ async def cmd_run(args) -> None:
         judge=args.judge,
         suggest_model=args.suggest_model,
         second_opinion=args.second_opinion,
+        search_setups=_setups(args.search_setups),
         notes=tuple(args.note),
         label=label,
         smoke=args.smoke,
@@ -268,6 +280,11 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--adapt-prompt", choices=("shipped", "improved"), default="shipped")
     r.add_argument("--suggest-prompt", choices=("shipped", "improved"), default="shipped")
     r.add_argument("--chat-prompt", choices=("shipped", "improved"), default="shipped")
+    r.add_argument(
+        "--search-setups",
+        default="today",
+        help="part A once per search set-up named: " + ", ".join(runner.SEARCH_SETUPS),
+    )
     r.add_argument("--golden", default="evals/golden", help="the Golden set to run")
     r.add_argument("--results", default="evals/results", help="where the results file goes")
     r.add_argument("--label", default="", help="a word for the run's name")

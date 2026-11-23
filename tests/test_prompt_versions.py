@@ -17,7 +17,9 @@ from tests.test_pieces import _drafted
 
 def test_every_task_with_instructions_has_a_version_of_twelve_characters():
     versions = prompt_versions.all_tasks()
-    assert set(versions) == {"adapt", "chat", "suggest", "judge", "second_opinion", "council"}
+    assert set(versions) == {
+        "adapt", "chat", "suggest", "judge", "second_opinion", "council", "search",
+    }  # fmt: skip
     assert all(re.fullmatch(r"[0-9a-f]{12}", version) for version in versions.values())
     assert len(set(versions.values())) == len(versions)
 

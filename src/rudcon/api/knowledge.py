@@ -110,7 +110,13 @@ async def make_subject_searchable(subject_id: int) -> dict:
 async def search(subject_id: int, q: str = "", whose: Whose = "all") -> dict:
     mine = None if whose == "all" else whose == "mine"
     result = await service.search(subject_id, q, mine=mine)
-    return {"hits": result.hits, "words_only_because": result.words_only_because}
+    return {
+        "hits": result.hits,
+        "words_only_because": result.words_only_because,
+        "reworded_as": result.reworded_as,
+        "reordered": result.reordered,
+        "helper_problem": result.helper_problem,
+    }
 
 
 @router.get("/documents/{document_id}")

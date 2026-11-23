@@ -1173,3 +1173,58 @@ def test_a_run_beside_others_counts_what_it_measured_itself():
     }
     runs = [alone, one, two, broken]
     assert [report.run_cost(r, runs) for r in runs] == [2.0, 1.8, 1.2, 0.5]
+
+
+# ── The search set-ups ────────────────────────────────────────────────────────────────
+
+
+def search_helper(request: httpx.Request) -> httpx.Response:
+    """The small Model behind the set-ups that reword the question or reorder the passages."""
+    system = json.loads(request.content)["messages"][0]["content"]
+    if "Write it as two more searches" in system:
+        return chat_answer(json.dumps({"plain": "pilot weeks", "other_language": "Pilot Wochen"}))
+    return chat_answer(json.dumps({"order": ["S1"]}))
+
+
+async def test_part_a_measures_each_search_setup_and_keeps_it_apart(
+    copy_with_documents, guard, tmp_path, monkeypatch
+):
+    subjects, added, add = copy_with_documents
+    await add(subjects[1]["id"], "Pilots", body("pilot", 2))
+    found = await golden_for_runner(subjects, added)
+    fake = FakeOpenRouter({"/v1/chat/completions": [search_helper]})
+    monkeypatch.setattr(openrouter, "TRANSPORT", fake.transport)
+    run = runner.Runner(
+        "r3",
+        found,
+        runner.Options(parts=("A",), search_setups=tuple(runner.SEARCH_SETUPS), concurrency=1),
+        guard,
+        FakeGrader(),
+        tmp_path / "r3.json",
+        log=lambda _: None,
+    )
+    results = await run.run()
+    rows = {r["variant"]: r for r in results["cases"]}
+    assert set(rows) == {None, "words", "meaning", "reworded", "reordered", "reworded+reordered"}
+    assert all(r["part"] == "A" and r["status"] == "done" for r in rows.values())
+    assert results["search_helper"] == "anthropic/claude-haiku-5.5"
+    # Today's search takes no optional step and asks no Model; the set-ups say what they did.
+    today = rows[None]["output"]
+    assert (today["reworded_as"], today["reordered"], today["helper_problem"]) == ([], False, "")
+    assert rows["words"]["cost"]["total_usd"] == 0
+    assert rows["reworded"]["output"]["reworded_as"] == ["pilot weeks", "Pilot Wochen"]
+    assert rows["reordered"]["output"]["reordered"] is (len(today["first_five"]) > 1)
+    assert rows["reworded"]["cost"]["total_usd"] > 0
+    asked = [json.loads(r.content)["model"] for r in fake.requests]
+    assert asked and set(asked) == {"anthropic/claude-haiku-5.5"}
+    # The report's result for part A counts today's search only.
+    part = report.summarise(report.latest_rows([results]), results["today"])["A"]
+    assert part.scores[0].shown == "100%"
+
+
+def test_an_unknown_search_setup_is_refused_by_name():
+    from evals.__main__ import EvalError, _setups
+
+    assert _setups("today, Reworded") == ("today", "reworded")
+    with pytest.raises(EvalError, match="Unknown search set-up.*sideways.*the set-ups are today"):
+        _setups("today,sideways")
