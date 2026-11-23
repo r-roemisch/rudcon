@@ -135,7 +135,7 @@ On 21 November 2026 the Author found the Ideas screen a wall of text with no ove
 
 On 22 November 2026 the Author asked for three things: to move on in the pipeline in three clicks at most, the Preview as the main part of the Piece's page, and a Golden set with Evaluations inside $35. The design was agreed in three rounds of questions and written into the spec (2, 4.9, 16 items 150 to 153, and 17). The Author gave the go on 22 November, choosing GPT-6.1 Sol and Claude Sonnet Latest for the two Models that were not available; steps 1 to 8 were built on 22 and 23 November.
 
-The last push of significant changes is on 23 November 2026 at 17:00; after it, only fixes and Evaluations. The temporary OpenRouter key ends on 23 November at 13:33, so every Evaluation run that uses it is planned to end by 13:00. The runs of steps 2 and 3 ended by 02:00 on 23 November and cost $22.74; the re-run of step 8 brought the total to $26.63.
+The last push of significant changes is on 23 November 2026 at 17:00; after it, only fixes and Evaluations. The temporary OpenRouter key ends on 23 November at 13:33, so every Evaluation run that uses it is planned to end by 13:00. The runs of steps 2 and 3 ended by 02:00 on 23 November and cost $22.74; the re-run of step 8 brought the total to $26.63, and a last run before the key ended, of the chat on its rules of today for three Models, to $31.28. At 12:20 on 23 November the Author raised the ceiling by $20 for the runs until 13:00, where the guard now stops them; those runs cost $1.59, $32.89 in all.
 
 | Step | What | Checked by |
 |---|---|---|
@@ -152,6 +152,8 @@ Where each step stands on 23 November:
 
 - Steps 1 to 7 are done as planned: 221 documents and 12,499 passages, the Golden set of 178 cases, the first Evaluation and the comparison, and the screens, each checked by its browser tests and shown before and after on the canvas.
 - Step 8: changes 5 to 8 are done; the user guide, README and workflow chart are up to date. The second Evaluation ran part E again after a fix to its scoring (0 of 20 obeyed), F with the improved Suggestion instructions (8 of 8 runs) and B with improved chat instructions (0.95 instead of 0.84, G still 100%); both improved versions were kept. D cannot be run on the Author's Judge with the temporary key.
+- After step 8, on 23 November by 11:45: the comparison of Models had run on the chat's old rules, so parts B, G and E ran again on the rules of today for Claude Sonnet 5.5, GPT-6.1 Terra and GPT-6.1 Sol. All three meet every target and none obeyed any of the 20 planted instructions; Terra costs a quarter of Sonnet per answer, in answers a fifth as long. Part E now asks every Model named for a run, the report has a table of the chat on its rules of today, and two commands run side by side no longer collide on the budget's file.
+- Between 12:20 and 13:00 on 23 November: the second grader agreed on 43 of 46 of Sonnet's answers on today's rules; part D can ask the Second opinion beside the Judge (39 of 40 right, the Judge 22 of 40); Claude Haiku 5.5 on today's rules was stopped by the guard at 13:00 after 51 of 70 chat cases (0.89 so far).
 - What waits for the Author: checking 30 cases of the Golden set and the blind choice of 12 drafts, both on the report page.
 
 Each step is committed on its own with every test passing, so stopping anywhere leaves a working Rudcon. If time runs out, the first to go are changes 5 to 8, then the screens of step 7 from the end of their list.

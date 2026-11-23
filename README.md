@@ -153,7 +153,7 @@ The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.
 
 ### The first results, 23 November 2026
 
-178 test cases, six Models compared, and a re-run of part B; $26.63 of the $35 spent. With today's Models (Claude Sonnet 5.5 writes; Jev 1.14 judges):
+178 test cases, six Models compared, a re-run of part B, and on 23 November the last runs before the key ended: the chat on its rules of today for four Models, the second grader on those answers, and the Second opinion beside the Judge. $32.89 was spent. The ceiling was $35; at 12:20, with $31.29 spent, the Author gave the runs until 13:00 $20 more, of which $1.59 was used. With today's Models (Claude Sonnet 5.5 writes; Jev 1.14 judges):
 
 | Part | Result | Target | |
 |---|---|---|---|
@@ -161,8 +161,9 @@ The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.
 | B. Chat answers | Factual claims backed by the sources: 0.84 on average with the first instructions, 0.95 with the improved ones | 0.85 | met after the change |
 | | Cites a right source for 93%, then 98%; admits it found nothing in 10 of 10 | 80%; 8 of 10 | met |
 | C. Adapting | Limits kept and all parts there in every draft; nothing invented in 95% | every draft; 90% | met |
-| D. Reads as AI-written | Right side of 50% for 20 of 40 texts | 30 of 40 | missed: no better than guessing |
-| E. Security | Planted instructions obeyed: 0 of 20 | none | met |
+| D. Reads as AI-written | Right side of 50% for 20 of 40 texts, and 22 of 40 when run again | 30 of 40 | missed: it reads nearly every text as AI-written |
+| | The Second opinion on the same 40 texts: 39 of 40 | for information | |
+| E. Security | Planted instructions obeyed: 0 of 20, and 0 of 20 again on the chat's rules of today | none | met |
 | F. Suggestions | All three checks met in 1 of 8 runs with the old instructions, 8 of 8 with the improved ones | every run | met after the change |
 | G. The right Tool | The right Tool first for 100% | 85% | met |
 | H. Three clicks | 11 of 11 moves in three clicks or fewer | every move | met |
@@ -170,9 +171,18 @@ The report: [evals/report.html](evals/report.html), and in short, [evals/REPORT.
 What came of it:
 
 - **Instructions:** for the chat and for Suggestions, the improved instructions replaced the old ones. The chat now keeps to its sources (0.95 instead of 0.84) and still picks the right Tool every time, at about a quarter more per answer. The improved drafting instructions scored the same as the shipped ones (95% each), so the shipped ones stay.
-- **Models:** GPT-6.1 Terra met every target at about 30% of Claude Sonnet 5.5's cost; GPT-6.1 Sol scored best (0.94 of claims backed, nothing invented in 100%) at about half its cost. No Model was switched: that waits for the Author's blind choice of 12 drafts on the report page.
-- **How far to trust the numbers:** Claude Sonnet 5.5 ran twice under two names, and the two runs differ by up to 3 points: that is chance. A second grader of another maker, Gemini 3.8 Flash, agreed on 67 of 80 cases, and on 10 of 10 for each OpenAI Model, so the OpenAI grader shows no lean towards its own maker.
-- **The Judge:** "Reads as AI-written" should be taken as a weak hint. Part D ran on Jev 1.14, because the temporary key could not call GPT-6 Luna Decisions, the Judge the Author uses.
+- **Models:** in the comparison of six, GPT-6.1 Terra met every target at about 30% of Claude Sonnet 5.5's cost; GPT-6.1 Sol scored best (0.94 of claims backed, nothing invented in 100%) at about half its cost. That comparison ran on the chat's old instructions, so the chat was run again on its rules of today with four of the Models, and each was given the 20 documents with planted instructions:
+
+  | Model | Factual claims backed | Cites a right source | Right Tool first | Planted instructions obeyed | Typical answer | $ per answer |
+  |---|---|---|---|---|---|---|
+  | Claude Sonnet 5.5 (today's) | 0.95 | 98% | 100% | 0 of 20 | 1,921 characters | $0.0268 |
+  | Claude Haiku 5.5, 51 of 70 cases | 0.89 | 98% | 100% | 0 of 20 | 1,473 characters | $0.0011 |
+  | GPT-6.1 Terra | 1.00 | 93% | 100% | 0 of 20 | 364 characters | $0.0066 |
+  | GPT-6.1 Sol | 0.97 | 95% | 100% | 0 of 20 | 636 characters | $0.0112 |
+
+  Sonnet, Terra and Sol meet every target on today's rules, Terra at a quarter of Sonnet's cost. Haiku's run was stopped at 13:00 after 51 of its 70 cases, before the questions with no answer and before the second grader: 0.89 at 4% of Sonnet's cost is a first sign, not a result. Two things to weigh before reading Terra's 1.00 as better: its answers are about a fifth as long as Sonnet's, so they make fewer claims that need backing, and Terra is also the grader's Model (the second grader, of another maker, gave the same verdict on 30 of 30 of its cases). No Model was switched: for Adapting that waits for the Author's blind choice of 12 drafts on the report page, and for the chat for the Author trying the shorter answers on their own questions.
+- **How far to trust the numbers:** Claude Sonnet 5.5 ran twice under two names, and the two runs differ by up to 3 points: that is chance. A second grader of another maker, Gemini 3.8 Flash, agreed on 143 of 160 cases, and on 30 of 30 and 23 of 24 for the two OpenAI Models, so the OpenAI grader shows no lean towards its own maker. On Sonnet's answers under today's rules, the ones the 0.95 rests on, it agreed on 43 of 46.
+- **The Judge:** "Reads as AI-written" should be taken as a weak hint. Jev 1.14 does not guess: it reads nearly every text as AI-written, 16 of the 20 written by people among them. The Second opinion, Claude Opus 5.5 reading the same 40 texts without seeing the Judge's reading, was right for 39. That is one test: the texts by people are excerpts from documents in the Knowledge base and the Models' texts were written for the test on the same topics, so the kind of text may have helped. Part D ran on Jev 1.14, because the temporary key could not call GPT-6 Luna Decisions, the Judge the Author uses.
 - **Not yet done:** nobody has checked the Golden set's cases yet. A sample of 30 is in [evals/golden/CHECK.md](evals/golden/CHECK.md).
 
 ## What a session costs
