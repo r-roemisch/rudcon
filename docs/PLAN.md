@@ -133,9 +133,9 @@ On 21 November 2026 the Author found the Ideas screen a wall of text with no ove
 
 ### After the design round of 22 November: three clicks, calmer screens, the Evaluation
 
-On 22 November 2026 the Author asked for three things: to move on in the pipeline in three clicks at most, the Preview as the main part of the Piece's page, and a Golden set with Evaluations inside $35. The design was agreed in three rounds of questions and written into the spec (2, 4.9, 16 items 150 to 153, and 17). **Nothing below is built yet; building waits for the Author's go.**
+On 22 November 2026 the Author asked for three things: to move on in the pipeline in three clicks at most, the Preview as the main part of the Piece's page, and a Golden set with Evaluations inside $35. The design was agreed in three rounds of questions and written into the spec (2, 4.9, 16 items 150 to 153, and 17). The Author gave the go on 22 November, choosing GPT-6.1 Sol and Claude Sonnet Latest for the two Models that were not available; steps 1 to 8 were built on 22 and 23 November.
 
-The last push of significant changes is on 23 November 2026 at 17:00; after it, only fixes and Evaluations. The temporary OpenRouter key ends on 23 November at 13:33, so every Evaluation run that uses it is planned to end by 13:00.
+The last push of significant changes is on 23 November 2026 at 17:00; after it, only fixes and Evaluations. The temporary OpenRouter key ends on 23 November at 13:33, so every Evaluation run that uses it is planned to end by 13:00. The runs of steps 2 and 3 ended by 02:00 on 23 November and cost $22.74.
 
 | Step | What | Checked by |
 |---|---|---|
@@ -148,6 +148,12 @@ The last push of significant changes is on 23 November 2026 at 17:00; after it, 
 | 7 | The other screens, one commit each: Deciding, Inspiration, Ideas, the Start page, the Channel lists | The canvas after each |
 | 8 | Changes 5 to 8 of spec 4.9; a second Evaluation of the parts that failed; the user guide, README and workflow chart brought up to date | Every test, and the report |
 
+Where each step stands on 23 November:
+
+- Steps 1 to 7 are done as planned: 221 documents and 12,499 passages, the Golden set of 178 cases, the first Evaluation and the comparison, and the screens, each checked by its browser tests and shown before and after on the canvas.
+- Step 8: changes 5 to 8 are done; the user guide, README and workflow chart are up to date. The second Evaluation ran part E again after a fix to its scoring (0 of 20 obeyed) and F with the improved Suggestion instructions (8 of 8 runs), which were kept. D cannot be run on the Author's Judge with the temporary key.
+- What waits for the Author: checking 30 cases of the Golden set and the blind choice of 12 drafts, both on the report page.
+
 Each step is committed on its own with every test passing, so stopping anywhere leaves a working Rudcon. If time runs out, the first to go are changes 5 to 8, then the screens of step 7 from the end of their list.
 
 ### What comes next
@@ -156,7 +162,7 @@ Each step is committed on its own with every test passing, so stopping anywhere 
 |---|---|---|
 | Real Connections | A Google sign-in client for YouTube, and X credentials if X's numbers are wanted; then one real refresh each | The Author |
 | A first Voice guide | Then one real draft per Channel, to see it followed | The Author |
-| Evaluation report | Designed on 22 November 2026 (spec 17) and planned in the block above | On the Author's go |
+| The Evaluation's two checks | Check 30 cases of the Golden set and make the blind choice of 12 drafts; then decide whether to switch a Model | The Author |
 | Two weeks of real use | No new features; whatever gets in the way is fixed | The Author uses, Rudcon is fixed |
 | Then features | In the order real use suggests; likely live progress for long jobs, Core text history, a calendar of planned Pieces | |
 

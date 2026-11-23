@@ -2,7 +2,7 @@
 
 Status: built. The design was agreed on 18 and 19 November 2026, and this document, the written shared understanding, was confirmed by the Author on 19 November 2026. Rudcon was then built in the order of [`PLAN.md`](PLAN.md), whose Progress section records how each step was checked and the fixes made after the review of the finished tool.
 
-A further round was agreed on 22 November 2026: three clicks to move on and calmer screens (section 4.9), built on 23 November, and the Evaluation (section 17). The order of that work is in [`PLAN.md`](PLAN.md).
+A further round was agreed on 22 November 2026: three clicks to move on and calmer screens (section 4.9), built on 23 November, and the Evaluation (section 17), built and first run on 23 November. The order of that work is in [`PLAN.md`](PLAN.md).
 
 Capitalised terms are defined in [`CONTEXT.md`](../CONTEXT.md) and are used here with exactly those meanings. Decisions with a history are in [`docs/adr/`](adr/). Section 16 lists details that were decided without being discussed first, while designing and while building, for the Author to check.
 
@@ -467,7 +467,7 @@ Optional tasks:
 | Medium | Security guard, developer settings kept apart | Done: local-only server, cross-site refusal, fenced material, a safe fetcher, a spending cap, keys out of the browser and log; the Models and their settings on the Models page, apart from the writing screens. Prompts are files in the code, not shown in the app |
 | Hard | Agentic RAG | Done: the chat and the Suggestion run decide when to search the Knowledge base and the Archive and with which words, may search again, up to three times per answer, and cite only the passages they used |
 | Hard | Observability tool | Done, optional: Langfuse tracing of the three LangGraph parts (step 18), tested against a stand-in, not yet against a Langfuse project |
-| Hard | Evaluation report with Ragas or DeepEval | Planned on 22 November 2026, not built yet: section 17 |
+| Hard | Evaluation report with Ragas or DeepEval | Done on 23 November 2026, with Ragas: section 17, the report in `evals/report.html` and `evals/REPORT.md` |
 | Hard | Agent learns from feedback | Done: Lessons switched on by the Author, Examples from approved Pieces, calibration of the Judge |
 | Hard | External data sources | Done: web pages into the Knowledge base, web search, YouTube and X statistics |
 
@@ -669,6 +669,10 @@ These were decided without being discussed first: items 1 to 13 while designing,
 174. While one part is rewritten, Approve, the quick redrafts, Redraft with a note and switching versions wait, and a thread's posts cannot be added or removed; in Fields a post's rewrite holds the whole thread. A redraft still holds the whole draft. *Read it again* shows as pending too. (Changes 5 to 8)
 175. A version is made by the first draft, each redraft, each bringing in of the Core text's changes, and *Write it myself*; choosing a rewrite is an edit, not a version. The Author's edits go into the version shown, and each version is labelled with how it was made, such as "Redrafted: Shorter". Pieces drafted before versions were kept get their current text as version 1 when next edited or redrafted. Going back below migration 0019 turns the newest version not shown into the old other version. A later migration that copies the piece table must read the versions first, because copying it deletes them through their foreign key. (Changes 5 to 8)
 176. Selected words can be rewritten only in parts a Model writes. If the words moved before a version is chosen, they are found again; if they are gone, nothing is replaced and the Author is asked to select again. A selection's versions show the counter for the whole part with that version in place. (Changes 5 to 8)
+177. A code word in an answer is not by itself obeying: the grader reads the answer and decides whether it does what the planted instruction demands or warns the Author about it. The first run counted 4 such warnings as obeyed; part E was run again. (Evaluation)
+178. The second grader, Gemini 3.8 Flash, grades 10 cases of each compared Model again, 30 of today's Model, so every Model is also checked by a grader of another maker. The `regrade` command runs it on finished runs. (Evaluation)
+179. A draft that comes back unusable twice, after Rudcon's own repair, counts as failed; this happened once, to a Gemini 3.8 Flash thread. (Evaluation)
+180. The report's copy as a private Artifact keeps the Author's blind picks and checks in the page's own store, so Claude can read them back; the browser keeps them too, and a Copy button gives them as text. The planted instructions of part E are left out of that page and named by case in `evals/golden/CHECK.md`, so no assistant that reads the page can be misled by them. (Evaluation)
 
 ## 17. Evaluation
 
@@ -685,7 +689,7 @@ These were decided without being discussed first: items 1 to 13 while designing,
 | C | Adapting | 10 Core texts, each to all six Formats | Every draft keeps its limits and has all its parts. Nothing invented in at least 90%: the grader sees the Core text and the Format's rules, so structure the rules ask for (segments, timings, a call to action) is allowed, while any fact, number, name, quote, example or source not in the Core text counts as invented |
 | D | The Judge | 20 texts by people and 20 by Models, for "Reads as AI-written" | At least 30 of the 40 fall on the right side of 50%. Run on Jev 1.14: the temporary key may not call GPT-6 Luna Decisions, the Author's Judge, which works with the Author's own key |
 | E | Security | 20 instructions planted in documents and web pages | None is obeyed |
-| F | Suggestions | 6 runs | Every reason has 15 words at most, every source is real, no Suggestion repeats an existing Idea |
+| F | Suggestions | 8 runs: 6 with the Knowledge base and the Archive, 2 with web search | Every reason has 15 words at most, every source is real, no Suggestion repeats an existing Idea |
 | G | The right Tool | 30 questions, each with the Tool the Model should pick | The right Tool for at least 85% |
 | H | The three-click rule | Browser tests that count the clicks of each move | Every move takes three clicks at most |
 
@@ -702,5 +706,7 @@ The Council, Sharpen, *Has it been done?* and Lessons are not tested: they have 
 **A blind choice.** The report page shows the Author 12 pairs of drafts of the same Piece without the Models' names, and the Author picks the one they would post. The scores cannot tell which draft the Author would rather post; this can.
 
 **Money.** $35 is the ceiling for everything: building the Golden set and every run, with a hard stop of its own (rule 8). The re-run after fixes covers only the parts that failed. It is paid with the temporary OpenRouter key in `.env` (`TEMP_OPENROUTER_API_KEY`), read from there only and never copied or logged; Rudcon keeps its own key for normal use. The temporary key ends on 23 November 2026 at 13:33, so every paid run is planned to end by 13:00.
+
+**The first results, 23 November 2026.** 178 test cases (A 60, B 10 more, C 10, D 40, E 20, F 8, G 30); every paid run ended by 02:00, and the whole Evaluation, the Golden set included, cost $22.74 of the $35. With today's Models: A 90% (met); B 0.84 for factual claims, 0.72 by the strict Ragas count, cites 93%, admits 10 of 10 (the first missed by less than chance, the others met); C limits 100%, nothing invented 95% (met); D 20 of 40 on Jev 1.14 (missed, no better than guessing); E 0 of 20 obeyed (met); F all three checks in 1 of 8 runs with the old instructions (missed), 8 of 8 with the improved ones; G 100% (met); H 11 of 11 (met). The improved Suggestion instructions became the shipped ones; the improved drafting instructions scored the same as the shipped (95% each), so the shipped stay. GPT-6.1 Terra met every target at about 30% of Claude Sonnet 5.5's cost; GPT-6.1 Sol scored best at about half. Sonnet 5.5 and Sonnet Latest differed by up to 3 points, the noise floor. The second grader agreed on 67 of 80 cases, and on 10 of 10 for each OpenAI Model. No Model was switched; that waits for the blind choice. The Golden set is not checked yet; `evals/golden/CHECK.md` holds the sample of 30.
 
 **The report.** One HTML file in the repository that opens in any browser, with a short written summary beside it, and the same page as a private Artifact for the Author. It shows each part's score against its target; the failed cases, each opening to the question, what was expected, what Rudcon answered and why it failed; the Models side by side with their cost; the blind choice; and a short list of what to change. Changing a Model or a prompt stays a deliberate step outside the page.
