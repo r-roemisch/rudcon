@@ -14,7 +14,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon import settings_store
+from rudcon import request_id, settings_store
 from rudcon.config import get_settings
 from rudcon.errors import RudconError
 from rudcon.tables import ModelCall, utcnow
@@ -125,6 +125,7 @@ def record_call(
         cost_usd=cost_usd,
         ok=ok,
         error=error[:300],
+        request_id=request_id.current()[:64],
     )
     db.add(call)
     db.flush()

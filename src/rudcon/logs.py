@@ -13,6 +13,7 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from rudcon import request_id
 from rudcon.config import Settings
 
 LOGGER = "rudcon"
@@ -66,13 +67,16 @@ def setup(settings: Settings) -> Path:
         settings.log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
     )
     to_file.setFormatter(
-        RedactingFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s", secrets)
+        RedactingFormatter(
+            "%(asctime)s %(levelname)s %(name)s [%(request_id)s]: %(message)s", secrets
+        )
     )
     to_terminal = logging.StreamHandler()
     to_terminal.setLevel(logging.WARNING)
     to_terminal.setFormatter(RedactingFormatter("%(levelname)s: %(message)s", secrets))
     for handler in (to_file, to_terminal):
         setattr(handler, _MARK, True)
+        handler.addFilter(request_id.InLog())
         logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     logger.propagate = False

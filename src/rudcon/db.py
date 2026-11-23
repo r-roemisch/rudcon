@@ -69,9 +69,12 @@ def vec_available() -> bool:
 
 def _make_engine(path: Path) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
+    # hide_parameters: a failed statement is logged with its SQL but never with its values,
+    # which are the Author's texts.
     engine = create_engine(
-        f"sqlite:///{path.as_posix()}", connect_args={"check_same_thread": False}
-    )
+        f"sqlite:///{path.as_posix()}", connect_args={"check_same_thread": False},
+        hide_parameters=True,
+    )  # fmt: skip
     event.listen(engine, "connect", _on_connect)
     return engine
 

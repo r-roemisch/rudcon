@@ -29,6 +29,7 @@ from rudcon.api import (
 )  # fmt: skip
 from rudcon.api import settings as settings_routes
 from rudcon.config import Settings, get_settings
+from rudcon.request_id import RequestId
 from rudcon.running import CountWork
 from rudcon.security import LocalOnly, allowed_origins
 from rudcon.stats import service as stats_service
@@ -89,4 +90,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Inside LocalOnly, which runs first: a request it refuses is never counted as work.
     app.add_middleware(CountWork)
     app.add_middleware(LocalOnly, origins=allowed_origins(settings.port, dev=settings.dev))
+    # Outermost, so a refusal carries the request's id too.
+    app.add_middleware(RequestId)
     return app

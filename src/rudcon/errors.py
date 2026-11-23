@@ -19,6 +19,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from rudcon import request_id
+
 log = logging.getLogger("rudcon.errors")
 
 
@@ -99,8 +101,13 @@ def install(app: FastAPI, *, log_file: str) -> None:
 
     def unexpected(request: Request, exc: Exception) -> JSONResponse:
         log.error("unexpected error on %s %s", request.method, request.url.path, exc_info=exc)
-        message = f"Something went wrong inside Rudcon. The details are in its log, {log_file}."
-        return JSONResponse(error_body("internal", message, retry=True), status_code=500)
+        message = f"Something went wrong inside Rudcon. The details are in its log, {log_file}"
+        marked = request_id.current()
+        message += f", on the lines marked [{marked}]." if marked else "."
+        headers = {request_id.HEADER: marked} if marked else None
+        return JSONResponse(
+            error_body("internal", message, retry=True), status_code=500, headers=headers
+        )
 
     app.add_exception_handler(RudconError, _rudcon_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)

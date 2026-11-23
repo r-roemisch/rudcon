@@ -63,6 +63,9 @@ class ModelCall(Base):
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str] = mapped_column(String(300), default="")
+    # The request that caused the call (rudcon.request_id), "" for work Rudcon started by
+    # itself. The same id is on the request's log lines.
+    request_id: Mapped[str] = mapped_column(String(64), default="", server_default="")
 
 
 class Subject(Base):
