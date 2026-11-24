@@ -4,6 +4,9 @@ each redraft, each bringing in of the Core text's changes, and a start by hand.
 The Piece shows one of them. That one takes the Author's edits, so it comes back as they
 left it, and any other can be brought back while all the rest stay kept. A version a
 Model wrote records which instructions the Model was given (rudcon.prompt_versions).
+Each version records the Core text it was made from, and brings it back with it: a
+version made before the Core text's last changes says so again, and bringing the changes
+in starts from its own Core text.
 """
 
 from __future__ import annotations
@@ -44,7 +47,9 @@ def _new_version(
                         fields=json.dumps(fields, ensure_ascii=False),
                         model=(piece.drafted_by or "") if by_model else "",
                         prompts=prompt_versions.of("adapt") if by_model and just_drafted
-                        else ""))  # fmt: skip
+                        else "",
+                        made_from_revision=piece.made_from_revision,
+                        made_from_text=piece.made_from_text))  # fmt: skip
     piece.version = number
     db.flush()
 
@@ -79,7 +84,8 @@ def versions_view(db: Session, piece: Piece) -> dict:
 
 def show_version(db: Session, piece: Piece, number: int) -> None:
     """Bring back one version of the draft: it becomes the text, and every other version,
-    the newer ones too, stays kept."""
+    the newer ones too, stays kept. The Core text it was made from comes back with it: a
+    Blog post's body is its Core text, and any draft may say what an older one said."""
     _must_be(piece, DRAFT, "changed")
     if running.is_running("draft", piece.id):
         raise RudconError(DRAFTING, code="busy", status=409)
@@ -93,6 +99,9 @@ def show_version(db: Session, piece: Piece, number: int) -> None:
     fields = json.loads(wanted.fields)
     piece.fields = wanted.fields
     piece.text = render(fmt, fields)
+    if wanted.made_from_revision is not None:
+        piece.made_from_revision = wanted.made_from_revision
+        piece.made_from_text = wanted.made_from_text or ""
     piece.version = number
     piece.revision += 1
     piece.updated_at = utcnow()

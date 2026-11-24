@@ -242,8 +242,9 @@ function SpendingSection({ spending, onChanged }: { spending: Spending; onChange
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const value = Number(cap);
-    if (!Number.isFinite(value) || value < 0) {
-      setError(new ApiError("invalid_input", "The cap is an amount in USD, 0 or more.", false));
+    // An emptied field reads as 0, and a cap of 0 stops every Model call: it is not saved.
+    if (cap.trim() === "" || !Number.isFinite(value) || value < 0) {
+      setError(new ApiError("invalid_input", "Type the cap as an amount in USD, 0 or more.", false));
       return;
     }
     setBusy(true);

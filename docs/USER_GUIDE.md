@@ -241,7 +241,7 @@ The originals of files and PDFs are kept in `data/documents`. Web pages are kept
 
 ### Spending and the cap
 
-The top shows what this month has cost so far, against your monthly cap. The bar turns amber at 80% and red when the cap is reached. From then on Rudcon calls no Model until you raise the cap or the month ends. Change the cap in the box below it and press **Save cap**.
+The top shows what this month has cost so far, against your monthly cap. The bar turns amber at 80% and red when the cap is reached. From then on Rudcon calls no Model until you raise the cap or the month ends. Change the cap in the box below it and press **Save cap**. An empty box is not saved. A cap of 0 stops every Model call.
 
 ### Which Model does what
 
@@ -417,10 +417,10 @@ The number beside each part counts it the way the platform does: characters as X
 - **Rewrite what you select:** select words in the Preview, and above it **Shorter**, **Sharper**, **More concrete** or **With a note** (your own words on what should change) asks for three new versions of those words only, to fit where they stand. They show like **Rewrite this part**'s versions, each with what the part would count with it in place; **Use this** puts one in place of the selected words, and nothing changes until you choose.
 - **The Core text changed since this draft:** shown when you changed the Core text in the Workshop after this draft was made. **Bring the changes in** gives the Model the Core text the draft was made from, the Core text now, and the draft with your edits, and asks it to change only what the changes require, keeping your wording where it still fits. Your version is kept, as with a redraft, and **Earlier** under the Preview brings it back.
 - **Redraft with a note**, in **More**: write what should change ("open with the surprising part") and press **Redraft**. The redraft replaces the draft, but your version, with your edits, is kept. Leave the note empty for a fresh attempt. The Model's first draft and every note are kept, as Feedback.
-- **Every version is kept:** the first draft, each redraft and each time the Core text's changes are brought in. Under the Preview, **Earlier** and **Later** go through them, with "Version 2 of 3" and what made it. The version shown is the text, with your edits to it; going to another keeps them, and the newer versions stay too.
+- **Every version is kept:** the first draft, each redraft and each time the Core text's changes are brought in. Under the Preview, **Earlier** and **Later** go through them, with "Version 2 of 3" and what made it. The version shown is the text, with your edits to it; going to another keeps them, and the newer versions stay too. A version made before your last change to the Core text says so again when you go back to it, and **Bring the changes in** then starts from the Core text that version was made from.
 - **Planned for**, in **More**: the day you mean to post it. Pieces with a day come first.
 - **What the Model was told**, in **More**: this Channel's Adaptation rules for the Format, your Voice guide and the Lessons switched on, each with a link to where you change it.
-- **Withdraw**, in **More**: deletes the draft, after asking. **More** also holds the thumbs for the draft.
+- **Withdraw**, in **More**: deletes the draft, after asking. Not while a Model is drafting the Piece or reading whether it sounds AI-written: wait until the draft or the reading is in. **More** also holds the thumbs for the draft.
 
 A Blog post's text is your Core text itself. Only its title and summary are drafted. To change the text, change the Core text in the Workshop, then bring the changes in.
 

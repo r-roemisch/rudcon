@@ -136,6 +136,20 @@ def test_the_models_page_takes_a_length_limit_of_4000_and_a_cap_with_cents(page)
     assert cap.evaluate("el => el.checkValidity()")
 
 
+def test_an_emptied_cap_field_is_not_saved_as_a_cap_of_0(page, rudcon):
+    """An empty number field reads as 0, and a cap of 0 would stop every Model call."""
+    page.goto("/models")
+    cap = rudcon.api("GET", "/api/models").json()["spending"]["cap_usd"]
+    assert cap > 0
+    page.locator("#cap").fill("")
+    page.get_by_role("button", name="Save cap").click()
+    spending = page.locator("section[aria-labelledby=spending-heading]")
+    expect(spending.locator(".notice-error")).to_have_text(
+        "Type the cap as an amount in USD, 0 or more."
+    )
+    assert rudcon.api("GET", "/api/models").json()["spending"]["cap_usd"] == cap
+
+
 def test_one_button_puts_every_task_and_seat_on_the_cheapest_model_and_one_brings_them_back(page):
     page.goto("/models")
     suggest = page.get_by_label("Model for Suggestions and Sharpen")

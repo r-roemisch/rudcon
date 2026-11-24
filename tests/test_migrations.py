@@ -111,3 +111,29 @@ def test_the_one_version_kept_before_becomes_one_of_every_version_kept():
             ).all()  # fmt: skip
             assert [json.loads(v.fields)["text"] for v in versions] == ["First", "Redraft"]
             assert piece.version == shown
+
+
+def test_the_version_shown_learns_the_core_text_it_was_made_from():
+    """Before 0023 a version did not record the Core text it was made from. The one shown
+    is known, from its Piece; the others stay unknown."""
+    db.migrate()
+    with db.session_scope() as session:
+        idea = Idea(title="Made from")
+        session.add(idea)
+        session.flush()
+        piece = Piece(idea_id=idea.id, channel="x", format="x_post", drafted_by="m",
+                      drafted_at=utcnow(), version=2, made_from_revision=4,
+                      made_from_text="The Core text of revision 4.", fields="{}")  # fmt: skip
+        session.add(piece)
+        session.flush()
+        session.add_all(
+            PieceVersion(piece_id=piece.id, number=n, fields="{}", made_by="model") for n in (1, 2)
+        )
+
+    db.downgrade("0022")
+    db.migrate()
+    with db.session_scope() as session:
+        found = session.scalars(select(PieceVersion).order_by(PieceVersion.number)).all()
+        assert [(v.made_from_revision, v.made_from_text) for v in found] == [
+            (None, None), (4, "The Core text of revision 4."),
+        ]  # fmt: skip

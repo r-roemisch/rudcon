@@ -358,6 +358,12 @@ class PieceVersion(Base):
     # made before this was recorded.
     model: Mapped[str] = mapped_column(String(120), default="", server_default="")
     prompts: Mapped[str] = mapped_column(String(12), default="", server_default="")
+    # The Core text it was made from, as Piece.made_from_revision and made_from_text: a
+    # version brought back brings them back, so one made before the Core text's last changes
+    # shows as older than the Core text again. None where it is not known: a version made
+    # before migration 0023 and not shown then.
+    made_from_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    made_from_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

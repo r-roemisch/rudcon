@@ -196,6 +196,33 @@ def test_every_version_is_kept_and_any_can_be_brought_back(client, model):
     assert again["fields"]["text"] == "Edited once more."
 
 
+def test_a_version_brought_back_is_as_old_as_the_core_text_it_was_made_from(client, model):
+    """A Blog post's body is its Core text: version 1 brought back is the first Core text,
+    and the Piece must say it is older than the Core text, or it is exported unawares."""
+    fake = model()
+    idea = _finished(client, "The first Core text, with a mistake in it.")
+    [piece] = _sent(client, idea, ("website", "blog_post"))
+    url = f"/api/pieces/{piece['id']}"
+    client.post(f"{url}/draft", json={})
+    core = client.get(f"/api/ideas/{idea}/core-text").json()["core"]
+    corrected = {"text": "The corrected Core text.", "base_revision": core["revision"]}
+    client.put(f"/api/ideas/{idea}/core-text", json=corrected)
+    updated = client.post(f"{url}/draft", json={"update": True}).json()
+    assert updated["fields"]["body"] == "The corrected Core text."
+    assert updated["older_than_core_text"] is False
+
+    back = client.post(f"{url}/versions/1").json()
+    assert back["fields"]["body"] == "The first Core text, with a mistake in it."
+    assert back["older_than_core_text"] is True
+    # Bringing the changes in again starts from the Core text version 1 was made from.
+    again = client.post(f"{url}/draft", json={"update": True}).json()
+    asked = fake.bodies("/chat/completions")[-1]["messages"][-1]["content"]
+    assert "with a mistake in it" in asked.split("The Core text the draft was made from:")[1]
+    assert again["fields"]["body"] == "The corrected Core text."
+    assert again["older_than_core_text"] is False
+    assert client.post(f"{url}/versions/2").json()["older_than_core_text"] is False
+
+
 def test_only_a_kept_version_of_a_draft_can_be_brought_back(client, model):
     model()
     piece = _drafted(client, "x", "x_post")
@@ -323,6 +350,57 @@ def test_a_draft_comes_at_once_and_its_ai_written_reading_after_it(client, model
     client.portal.call(gate.set)
     read = _read(client, piece["id"])
     assert read["ai_reading"] is False and read["ai_written"]["percent"] == 31
+
+
+def test_a_piece_is_not_withdrawn_while_a_model_drafts_it_or_reads_it(client, model):
+    """SQLite may give the next Piece sent a withdrawn one's number: the Model's work on the
+    withdrawn Piece would land on that one, though made for another Idea and Format."""
+    drafting_gate, reading_gate = asyncio.Event(), asyncio.Event()
+
+    async def held_draft(request):
+        await drafting_gate.wait()
+        return adapter(request)
+
+    async def held_reading(request):
+        await reading_gate.wait()
+        return decider(request)
+
+    fake = model(held_draft)
+    fake.answers["/alpha/decisions"] = [held_reading]
+    idea = _finished(client)
+    body = {"targets": [{"channel": "x", "format": "x_post"}], "draft": True}
+    [piece] = client.post(f"/api/ideas/{idea}/pieces", json=body).json()["pieces"]
+    url = f"/api/pieces/{piece['id']}"
+    refused = client.delete(url)
+    assert refused.status_code == 409
+    assert "Withdraw it once its draft is in" in refused.json()["error"]["message"]
+
+    client.portal.call(drafting_gate.set)
+    _until(lambda: client.get(url).json()["ai_reading"])
+    refused = client.delete(url)
+    assert refused.status_code == 409
+    assert "Withdraw it once the reading is in" in refused.json()["error"]["message"]
+
+    client.portal.call(reading_gate.set)
+    _read(client, piece["id"])
+    assert client.delete(url).status_code == 204
+    [new] = _sent(client, _finished(client, "Another Idea's Core text."), ("x", "x_thread"))
+    assert new["id"] == piece["id"]  # SQLite gave it the withdrawn one's number
+    got = client.get(url).json()
+    assert got["format"] == "x_thread" and got["drafted"] is False and got["ai_written"] is None
+
+
+def test_a_new_piece_with_a_withdrawn_ones_number_has_no_draft_failure(client, model):
+    model(chat_answer("Not a draft at all."))
+    idea = _finished(client)
+    body = {"targets": [{"channel": "x", "format": "x_post"}], "draft": True}
+    [old] = client.post(f"/api/ideas/{idea}/pieces", json=body).json()["pieces"]
+    url = f"/api/pieces/{old['id']}"
+    _until(lambda: client.get(url).json()["draft_error"])
+    assert client.delete(url).status_code == 204
+    [new] = _sent(client, idea, ("x", "x_post"))
+    assert new["id"] == old["id"]
+    assert client.get(url).json()["draft_error"] is None
 
 
 def test_sent_pieces_are_drafted_on_the_server_three_at_a_time(client, model):

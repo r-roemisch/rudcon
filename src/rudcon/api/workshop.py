@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rudcon import channels, drafting, feedback, settings_store
+from rudcon import channels, drafting, feedback, running, settings_store
 from rudcon import pieces as pieces_service
 from rudcon.api.ideas import idea_or_404
 from rudcon.api.ideas import view as idea_view
@@ -248,16 +248,32 @@ def _make_pieces(db: Session, idea_id: int, body: Send) -> list[int]:
     return [piece.id for piece in made]
 
 
+WITHDRAW_DRAFTING = "A Model is drafting this Piece. Withdraw it once its draft is in."
+WITHDRAW_READING = (
+    "This Piece's draft is being read for whether it sounds AI-written. Withdraw it once the "
+    "reading is in."
+)
+
+
 @router.delete("/pieces/{piece_id}", status_code=204)
-def withdraw(piece_id: int, db: Database) -> Response:
-    """Take back a Piece sent by mistake. Only a draft can be withdrawn."""
-    piece = db.get(Piece, piece_id)
-    if piece is None:
-        raise NotFound("That Piece does not exist. It may have been withdrawn.")
-    if piece.status != DRAFT:
-        raise RudconError(
-            f"An {piece.status} Piece cannot be withdrawn.", code="wrong_status", status=409
-        )
-    feedback.removed(db, "piece", [piece.id])
-    db.delete(piece)
+def withdraw(piece_id: int) -> Response:
+    """Take back a Piece sent by mistake. Only a draft can be withdrawn, and not while a
+    Model drafts it or reads it: SQLite may give the next Piece sent the withdrawn one's
+    number, and the Model's work would land on that Piece. Until the Piece is gone, no
+    draft of it starts, and nothing kept under its number is left for the next one."""
+    with (
+        running.job("draft", piece_id, refuse=WITHDRAW_DRAFTING),
+        running.job("ai reading", piece_id, refuse=WITHDRAW_READING),
+        session_scope() as db,
+    ):
+        piece = db.get(Piece, piece_id)
+        if piece is None:
+            raise NotFound("That Piece does not exist. It may have been withdrawn.")
+        if piece.status != DRAFT:
+            raise RudconError(
+                f"An {piece.status} Piece cannot be withdrawn.", code="wrong_status", status=409
+            )
+        feedback.removed(db, "piece", [piece.id])
+        pieces_service.forget_failure(piece.id)
+        db.delete(piece)
     return Response(status_code=204)
