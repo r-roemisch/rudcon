@@ -1,0 +1,5 @@
+The Idea this Core text was written for:
+$title
+
+The Core text to adapt:
+$core

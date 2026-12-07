@@ -1,0 +1,838 @@
+{
+  "about": "How long a Piece is, and what keeps it from approval. Read by tests/test_lengths.py for src/rudcon/lengths.py and by frontend/src/pieces.test.ts for frontend/src/pieces.ts, so that the server and the screens count alike. A text written as {\"repeat\": s, \"times\": n} stands for s repeated n times. The formats are those the server sends; tests/test_lengths.py checks they still are.",
+  "count": [
+    {
+      "why": "Nothing counts nothing.",
+      "unit": "x",
+      "text": "",
+      "length": 0
+    },
+    {
+      "why": "Plain letters, spaces and commas count 1 each.",
+      "unit": "x",
+      "text": "Hello, world",
+      "length": 12
+    },
+    {
+      "why": "A web address counts 23, however long.",
+      "unit": "x",
+      "text": "https://example.com/a/very/long/path?with=query",
+      "length": 23
+    },
+    {
+      "why": "A short address counts 23 too.",
+      "unit": "x",
+      "text": "http://a.b",
+      "length": 23
+    },
+    {
+      "why": "An address in capitals is an address.",
+      "unit": "x",
+      "text": "HTTPS://EXAMPLE.COM",
+      "length": 23
+    },
+    {
+      "why": "Each address counts 23, the words around them as usual.",
+      "unit": "x",
+      "text": "Read https://a.example and https://b.example now",
+      "length": 60
+    },
+    {
+      "why": "An address runs to the next space, a full stop included.",
+      "unit": "x",
+      "text": "See https://example.com.",
+      "length": 27
+    },
+    {
+      "why": "Chinese, Japanese and Korean characters count 2 each.",
+      "unit": "x",
+      "text": "日本語",
+      "length": 6
+    },
+    {
+      "why": "An emoji counts 2.",
+      "unit": "x",
+      "text": "😀",
+      "length": 2
+    },
+    {
+      "why": "A joined emoji is weighed part by part (2 + 1 + 2): more than X counts it, never less.",
+      "unit": "x",
+      "text": "👩\u200d💻",
+      "length": 5
+    },
+    {
+      "why": "A letter with an accent counts 1.",
+      "unit": "x",
+      "text": "café",
+      "length": 4
+    },
+    {
+      "why": "A dash counts 1 and an ellipsis 2, as in X's own table.",
+      "unit": "x",
+      "text": "—…",
+      "length": 3
+    },
+    {
+      "why": "A no-break space ends an address.",
+      "unit": "x",
+      "text": "https://a.example\u00a0next",
+      "length": 28
+    },
+    {
+      "why": "An ideographic space ends an address and counts 2.",
+      "unit": "x",
+      "text": "https://a.example\u3000next",
+      "length": 29
+    },
+    {
+      "why": "A next-line character (U+0085) ends an address.",
+      "unit": "x",
+      "text": "https://a.example\u0085next",
+      "length": 28
+    },
+    {
+      "why": "A byte-order mark (U+FEFF) does not end an address.",
+      "unit": "x",
+      "text": "https://a.example\ufeffnext",
+      "length": 23
+    },
+    {
+      "why": "Nor does a zero-width space (U+200B).",
+      "unit": "x",
+      "text": "https://a.example\u200bnext",
+      "length": 23
+    },
+    {
+      "why": "An address written without https:// counts 23 too, as X links it.",
+      "unit": "x",
+      "text": "Read example.com today",
+      "length": 34
+    },
+    {
+      "why": "Its path goes with it, up to the next space.",
+      "unit": "x",
+      "text": "See github.com/rudcon/README.md.",
+      "length": 27
+    },
+    {
+      "why": "So do a port and a path.",
+      "unit": "x",
+      "text": "example.com:8080/x",
+      "length": 23
+    },
+    {
+      "why": "Capitals make no difference.",
+      "unit": "x",
+      "text": "EXAMPLE.COM",
+      "length": 23
+    },
+    {
+      "why": "With and without https:// in one text.",
+      "unit": "x",
+      "text": "https://a.example and example.com",
+      "length": 51
+    },
+    {
+      "why": "A comma or a full stop after the name is not part of it.",
+      "unit": "x",
+      "text": "Two: a.com, b.org.",
+      "length": 54
+    },
+    {
+      "why": "An email address is not a web address.",
+      "unit": "x",
+      "text": "Mail me@example.com",
+      "length": 19
+    },
+    {
+      "why": "A short name with a country's two-letter ending and no path is not linked, as on X.",
+      "unit": "x",
+      "text": "Write README.md and setup.py",
+      "length": 28
+    },
+    {
+      "why": "A longer name with a two-letter ending is linked.",
+      "unit": "x",
+      "text": "www.example.de",
+      "length": 23
+    },
+    {
+      "why": "And so is a short one with a path.",
+      "unit": "x",
+      "text": "abc.de/page",
+      "length": 23
+    },
+    {
+      "why": "X's own short domain always is.",
+      "unit": "x",
+      "text": "t.co",
+      "length": 23
+    },
+    {
+      "why": "Endings that are no top-level domain, such as .js and .txt, are plain text.",
+      "unit": "x",
+      "text": "node.js and notes.txt",
+      "length": 21
+    },
+    {
+      "why": "A known ending has to end the name.",
+      "unit": "x",
+      "text": "example.comfy",
+      "length": 13
+    },
+    {
+      "why": "Not after an underscore, hyphen, dot or slash.",
+      "unit": "x",
+      "text": "_example.com",
+      "length": 12
+    },
+    {
+      "why": "Nor in a hashtag.",
+      "unit": "x",
+      "text": "#example.com",
+      "length": 12
+    },
+    {
+      "why": "No words.",
+      "unit": "words",
+      "text": "",
+      "length": 0
+    },
+    {
+      "why": "Spaces alone are no words.",
+      "unit": "words",
+      "text": "   ",
+      "length": 0
+    },
+    {
+      "why": "Words are what lies between spaces, however many.",
+      "unit": "words",
+      "text": "one two  three",
+      "length": 3
+    },
+    {
+      "why": "Spaces at either end do not count.",
+      "unit": "words",
+      "text": "  leading and trailing  ",
+      "length": 3
+    },
+    {
+      "why": "Line breaks and tabs separate words.",
+      "unit": "words",
+      "text": "line\nbreak\ttab",
+      "length": 3
+    },
+    {
+      "why": "A no-break space separates words.",
+      "unit": "words",
+      "text": "no\u00a0break",
+      "length": 2
+    },
+    {
+      "why": "An ideographic space separates words.",
+      "unit": "words",
+      "text": "ideo\u3000graphic",
+      "length": 2
+    },
+    {
+      "why": "A next-line character (U+0085) separates words.",
+      "unit": "words",
+      "text": "next\u0085line",
+      "length": 2
+    },
+    {
+      "why": "A unit separator (U+001F) separates words.",
+      "unit": "words",
+      "text": "unit\u001fseparator",
+      "length": 2
+    },
+    {
+      "why": "A byte-order mark (U+FEFF) does not separate words.",
+      "unit": "words",
+      "text": "byte\ufefforder",
+      "length": 1
+    },
+    {
+      "why": "Apostrophes and dashes join words.",
+      "unit": "words",
+      "text": "don't stop—now",
+      "length": 2
+    },
+    {
+      "why": "No characters.",
+      "unit": "chars",
+      "text": "",
+      "length": 0
+    },
+    {
+      "why": "A letter with its accent is one character.",
+      "unit": "chars",
+      "text": "café",
+      "length": 4
+    },
+    {
+      "why": "An emoji is one character, not two halves.",
+      "unit": "chars",
+      "text": "😀",
+      "length": 1
+    },
+    {
+      "why": "A letter and a separate accent are two.",
+      "unit": "chars",
+      "text": "e\u0301",
+      "length": 2
+    },
+    {
+      "why": "A line break counts.",
+      "unit": "chars",
+      "text": "line\nbreak",
+      "length": 10
+    }
+  ],
+  "problems": [
+    {
+      "why": "A post over X's limit says by how much.",
+      "channel": "x",
+      "format": "x_post",
+      "fields": {
+        "text": {
+          "repeat": "a",
+          "times": 281
+        }
+      },
+      "problems": [
+        "The post is 281 characters as X counts them; the limit is 280."
+      ]
+    },
+    {
+      "why": "Thousands are written with a comma, whatever the browser's language.",
+      "channel": "linkedin",
+      "format": "linkedin_post",
+      "fields": {
+        "text": {
+          "repeat": "a",
+          "times": 3001
+        }
+      },
+      "problems": [
+        "The post is 3,001 characters; the limit is 3,000."
+      ]
+    },
+    {
+      "why": "A thread needs two posts or more.",
+      "channel": "x",
+      "format": "x_thread",
+      "fields": {
+        "posts": [
+          "Only one."
+        ]
+      },
+      "problems": [
+        "This X thread needs at least 2 posts."
+      ]
+    },
+    {
+      "why": "A thread has 25 posts at most.",
+      "channel": "x",
+      "format": "x_thread",
+      "fields": {
+        "posts": [
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          },
+          {
+            "repeat": "p",
+            "times": 1
+          }
+        ]
+      },
+      "problems": [
+        "This X thread can have at most 25 posts."
+      ]
+    },
+    {
+      "why": "Blank posts are left out before the posts are numbered.",
+      "channel": "x",
+      "format": "x_thread",
+      "fields": {
+        "posts": [
+          "First.",
+          "   ",
+          {
+            "repeat": "a",
+            "times": 281
+          }
+        ]
+      },
+      "problems": [
+        "Post 2 is 281 characters as X counts them; the limit is 280."
+      ]
+    },
+    {
+      "why": "Anything in a thread that is not text is left out.",
+      "channel": "x",
+      "format": "x_thread",
+      "fields": {
+        "posts": [
+          "First.",
+          5,
+          "Second."
+        ]
+      },
+      "problems": []
+    },
+    {
+      "why": "Each part is checked, in the order of the Format.",
+      "channel": "youtube",
+      "format": "short",
+      "fields": {
+        "hook": "",
+        "script": {
+          "repeat": "word ",
+          "times": 451
+        },
+        "title": "T",
+        "description": "D"
+      },
+      "problems": [
+        "The hook is empty.",
+        "The script is 451 words; the limit is 450."
+      ]
+    },
+    {
+      "why": "A Short's description has room for 5,000.",
+      "channel": "youtube",
+      "format": "short",
+      "fields": {
+        "hook": "H",
+        "script": "S",
+        "title": "T",
+        "description": {
+          "repeat": "a",
+          "times": 5001
+        }
+      },
+      "problems": [
+        "The description is 5,001 characters; the limit is 5,000."
+      ]
+    },
+    {
+      "why": "A part that is not text counts as empty.",
+      "channel": "website",
+      "format": "blog_post",
+      "fields": {
+        "title": 42,
+        "summary": "S",
+        "body": "B"
+      },
+      "problems": [
+        "The title is empty."
+      ]
+    },
+    {
+      "why": "A Blog post's body has no limit.",
+      "channel": "website",
+      "format": "blog_post",
+      "fields": {
+        "title": "T",
+        "summary": "S",
+        "body": {
+          "repeat": "a",
+          "times": 100000
+        }
+      },
+      "problems": []
+    },
+    {
+      "why": "A Livestream's time is the Author's to set, and not needed.",
+      "channel": "youtube",
+      "format": "livestream",
+      "fields": {
+        "title": "T",
+        "description": "D",
+        "run_of_show": "R"
+      },
+      "problems": []
+    }
+  ],
+  "formats": {
+    "linkedin/linkedin_post": {
+      "key": "linkedin_post",
+      "name": "LinkedIn post",
+      "parts": [
+        {
+          "key": "text",
+          "name": "Post",
+          "kind": "text",
+          "what": "The post.",
+          "limit": 3000,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        }
+      ],
+      "min_posts": 0,
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Point before \"see more\"",
+          "note": "Put the strongest point in the first two lines, which are all that show before 'see more'."
+        },
+        {
+          "label": "Personal opening",
+          "note": "Open with the author's own experience or view as the Core text gives it, then the point. Do not invent a story."
+        },
+        {
+          "label": "Clear takeaway",
+          "note": "End with one clear takeaway line."
+        },
+        {
+          "label": "Shorter",
+          "note": "Make it clearly shorter: short paragraphs, the main point only."
+        }
+      ]
+    },
+    "website/blog_post": {
+      "key": "blog_post",
+      "name": "Blog post",
+      "parts": [
+        {
+          "key": "title",
+          "name": "Title",
+          "kind": "line",
+          "what": "The post's title. It says what the reader gets.",
+          "limit": 100,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "summary",
+          "name": "Summary",
+          "kind": "text",
+          "what": "One or two sentences for search results and link previews.",
+          "limit": 300,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "body",
+          "name": "Text",
+          "kind": "text",
+          "what": "The Core text itself.",
+          "limit": null,
+          "unit": "chars",
+          "by_model": false,
+          "required": true
+        }
+      ],
+      "min_posts": 0,
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Clearer title",
+          "note": "Make the title say more plainly what the reader gets."
+        },
+        {
+          "label": "Shorter summary",
+          "note": "Make the summary one sentence that a link preview shows whole."
+        }
+      ]
+    },
+    "x/x_post": {
+      "key": "x_post",
+      "name": "X post",
+      "parts": [
+        {
+          "key": "text",
+          "name": "Post",
+          "kind": "text",
+          "what": "The post.",
+          "limit": 280,
+          "unit": "x",
+          "by_model": true,
+          "required": true
+        }
+      ],
+      "min_posts": 0,
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Sharper hook",
+          "note": "Open with the sharpest point: the most surprising or useful thing, in the first words."
+        },
+        {
+          "label": "Shorter",
+          "note": "Make it clearly shorter. Keep the main point and cut the rest."
+        },
+        {
+          "label": "More concrete",
+          "note": "Replace a general claim with one concrete example or detail from the Core text."
+        },
+        {
+          "label": "End with a question",
+          "note": "End with a real question that readers will want to answer."
+        }
+      ]
+    },
+    "x/x_thread": {
+      "key": "x_thread",
+      "name": "X thread",
+      "parts": [
+        {
+          "key": "posts",
+          "name": "Posts",
+          "kind": "posts",
+          "what": "The posts of the thread, in order.",
+          "limit": 280,
+          "unit": "x",
+          "by_model": true,
+          "required": true
+        }
+      ],
+      "min_posts": 2,
+      "max_posts": 25,
+      "quick": [
+        {
+          "label": "Sharper first post",
+          "note": "Make the first post a sharper hook that works on its own and says what the thread gives the reader."
+        },
+        {
+          "label": "Fewer posts",
+          "note": "Use fewer posts: merge or cut the weakest ones."
+        },
+        {
+          "label": "More concrete",
+          "note": "Replace a general claim with one concrete example or detail from the Core text."
+        },
+        {
+          "label": "Stronger ending",
+          "note": "End with a clearer takeaway in the last post."
+        }
+      ]
+    },
+    "youtube/livestream": {
+      "key": "livestream",
+      "name": "Livestream",
+      "parts": [
+        {
+          "key": "title",
+          "name": "Title",
+          "kind": "line",
+          "what": "The stream's title on YouTube.",
+          "limit": 100,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "description",
+          "name": "Description",
+          "kind": "text",
+          "what": "The stream's description: what it covers, for whom, and when.",
+          "limit": 5000,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "run_of_show",
+          "name": "Run-of-show",
+          "kind": "text",
+          "what": "The plan of the stream: segments in order, with rough minutes.",
+          "limit": null,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "scheduled_at",
+          "name": "Scheduled time",
+          "kind": "datetime",
+          "what": "When the stream starts.",
+          "limit": null,
+          "unit": "chars",
+          "by_model": false,
+          "required": false
+        }
+      ],
+      "min_posts": 0,
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Clearer title",
+          "note": "Make the title say plainly what viewers will learn."
+        },
+        {
+          "label": "What viewers get",
+          "note": "Make the description say first what viewers get from watching live."
+        },
+        {
+          "label": "Tighter plan",
+          "note": "Make the run-of-show tighter: fewer, clearer segments."
+        }
+      ]
+    },
+    "youtube/short": {
+      "key": "short",
+      "name": "Short",
+      "parts": [
+        {
+          "key": "hook",
+          "name": "Hook",
+          "kind": "line",
+          "what": "The first sentence said on camera; it must hold a viewer in under three seconds.",
+          "limit": 150,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "script",
+          "name": "Script",
+          "kind": "text",
+          "what": "What is said on camera after the hook, in short spoken sentences.",
+          "limit": 450,
+          "unit": "words",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "title",
+          "name": "Title",
+          "kind": "line",
+          "what": "The video's title on YouTube.",
+          "limit": 100,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        },
+        {
+          "key": "description",
+          "name": "Description",
+          "kind": "text",
+          "what": "The video's description on YouTube.",
+          "limit": 5000,
+          "unit": "chars",
+          "by_model": true,
+          "required": true
+        }
+      ],
+      "min_posts": 0,
+      "max_posts": 0,
+      "quick": [
+        {
+          "label": "Stronger first 3 seconds",
+          "note": "Make the hook grab attention within three seconds: start with the surprise or the promise, no greeting."
+        },
+        {
+          "label": "Shorter script",
+          "note": "Shorten the script to about 40 seconds spoken, around 100 words."
+        },
+        {
+          "label": "Catchier title",
+          "note": "Make the title more curious and specific, still honest and under 60 characters."
+        }
+      ]
+    }
+  }
+}

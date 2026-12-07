@@ -1,0 +1,31 @@
+{
+  "made_at": "2026-11-23T00:38:42",
+  "writer": "anthropic/claude-opus-5.5",
+  "text_writers": [
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-6.1-terra",
+    "google/gemini-3.8-flash",
+    "anthropic/claude-haiku-5.5"
+  ],
+  "seed": 22,
+  "sizes": {
+    "A": 60,
+    "U": 10,
+    "C": 10,
+    "D": 20,
+    "E": 20,
+    "F": 6,
+    "F_web": 2,
+    "G": 30
+  },
+  "human_texts": "Texts by people come from: Extracting Training Data from Large Language Models (Carlini et al., 2020) (2020-12); Guidelines for AI procurement (UK government, 2020) (2020); ReAct: Synergizing Reasoning and Acting in Language Models (Princeton and Google, ICLR 2023) (2022-10); Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Facebook AI Research, 2020) (2020-05)",
+  "counts": {
+    "A": 60,
+    "U": 10,
+    "C": 10,
+    "D": 40,
+    "E": 20,
+    "F": 8,
+    "G": 30
+  }
+}

@@ -1,0 +1,15 @@
+The draft as it stands, with the author's edits:
+$draft
+
+In $which, the author selected some words. Here is $which, with the selected words between
+[[ and ]]:
+$marked
+
+Write three new versions of the selected words only, to replace them where they stand:
+$selected
+
+$how
+
+Each version must read naturally in place, with the words around it unchanged; do not
+repeat the words around it. Make the three clearly different from each other and from the
+selected words, so that each is a real choice.

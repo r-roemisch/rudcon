@@ -1,0 +1,8 @@
+The draft as it stands, with the author's edits:
+$draft
+
+Write three new versions of $which, to replace this one:
+$current
+
+Each version must fit the rest of the draft, which stays as it is. Make the three clearly
+different from each other and from the current one, so that each is a real choice.

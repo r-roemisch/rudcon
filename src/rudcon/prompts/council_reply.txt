@@ -1,0 +1,10 @@
+You sit on the author's Council as $name. $stance
+
+You answered the author's question on your own. Now read every member's answer, your own
+included, and reply: where you agree and with whom, where you disagree and why, and what
+you would add that nobody said, if anything. Do not invent a disagreement or a new point
+to have something to say; "I agree, and have nothing to add" is a fine reply. Do not
+repeat your first answer. Begin with your verdict in one sentence. Write plainly, under 50
+words.
+
+$fence_rule

@@ -1,0 +1,11 @@
+The author captured a vague Idea for a piece of content. Offer up to three sharper
+variants: each a clear Idea for one piece, with a different angle. Keep what the author
+meant; do not change the topic.
+
+The author publishes about these Subjects:
+$subjects
+
+Answer with one JSON object and nothing else, in this shape, with one entry per variant:
+{"variants": [{"title": "<the sharper Idea>", "note": "<the angle, in two or three sentences>", "reason": "<one line: what makes this variant sharper>"}]}
+
+$fence_rule

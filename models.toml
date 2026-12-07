@@ -1,0 +1,244 @@
+# Rudcon's Model catalogue: every Model the Models page offers, and its price.
+#
+# Edit this file to add or remove Models; Rudcon reads it when it starts. API keys never go
+# here; they live in .env.
+#
+# kind      language: writes. decision: answers fixed questions with probabilities and
+#           writes nothing. embedding: turns text into vectors for search by meaning.
+# provider  openrouter. It is the only provider so far; a local one can be added later.
+# tier      small, mid or strong: a guide to quality and price, used to pick Council seats.
+# price_in, price_out
+#           USD per million input and output tokens. What a call cost is taken from
+#           OpenRouter's answer; these prices count only when OpenRouter reports none.
+#           Language and embedding prices: openrouter.ai/api/v1/models on 2026-11-19.
+#           Decision Models are not listed there; their prices are what OpenRouter charged
+#           for the Model check on 2026-11-19.
+# temperature
+#           true if the Model accepts a temperature setting. Many current Models do not.
+
+[tasks]
+# The Model each task uses until it is changed on the Models page.
+suggest = "anthropic/claude-sonnet-5.5"
+chat = "anthropic/claude-sonnet-5.5"
+adapt = "anthropic/claude-sonnet-5.5"
+judge = "typesafe/jev-1.14"
+second_opinion = "openai/gpt-6.1-terra"
+embedding = "openai/text-embedding-3-small"
+
+# ── Language Models ─────────────────────────────────────────────────────────────────────
+
+[[models]]
+id = "anthropic/claude-haiku-5.5"
+name = "Claude Haiku 5.5"
+maker = "Anthropic"
+kind = "language"
+tier = "small"
+price_in = 0.10
+price_out = 0.50
+temperature = false
+
+[[models]]
+id = "anthropic/claude-sonnet-5.5"
+name = "Claude Sonnet 5.5"
+maker = "Anthropic"
+kind = "language"
+tier = "mid"
+price_in = 2.00
+price_out = 10.00
+temperature = false
+
+[[models]]
+id = "anthropic/claude-opus-5.5"
+name = "Claude Opus 5.5"
+maker = "Anthropic"
+kind = "language"
+tier = "strong"
+price_in = 4.00
+price_out = 20.00
+temperature = false
+
+[[models]]
+id = "anthropic/claude-fable-5.2"
+name = "Claude Fable 5.2"
+maker = "Anthropic"
+kind = "language"
+tier = "strong"
+price_in = 8.00
+price_out = 40.00
+temperature = false
+
+[[models]]
+id = "openai/gpt-6-luna"
+name = "GPT-6 Luna"
+maker = "OpenAI"
+kind = "language"
+tier = "small"
+price_in = 0.10
+price_out = 0.50
+temperature = false
+
+[[models]]
+id = "openai/gpt-6.1-terra"
+name = "GPT-6.1 Terra"
+maker = "OpenAI"
+kind = "language"
+tier = "mid"
+price_in = 1.00
+price_out = 5.00
+temperature = false
+
+[[models]]
+id = "openai/gpt-6.2-sol"
+name = "GPT-6.2 Sol"
+maker = "OpenAI"
+kind = "language"
+tier = "strong"
+price_in = 2.00
+price_out = 10.00
+temperature = false
+
+# Added on 2026-11-22 for the Evaluation's comparison (docs/SPEC.md, section 17).
+# Listed after GPT-6.2 Sol, so the Council's strong switch keeps choosing GPT-6.2 Sol.
+[[models]]
+id = "openai/gpt-6.1-sol"
+name = "GPT-6.1 Sol"
+maker = "OpenAI"
+kind = "language"
+tier = "strong"
+price_in = 2.00
+price_out = 10.00
+temperature = false
+
+[[models]]
+id = "google/gemini-3.1-flash-lite"
+name = "Gemini 3.1 Flash Lite"
+maker = "Google"
+kind = "language"
+tier = "small"
+price_in = 0.25
+price_out = 1.50
+temperature = true
+
+[[models]]
+id = "google/gemini-3.8-flash"
+name = "Gemini 3.8 Flash"
+maker = "Google"
+kind = "language"
+tier = "mid"
+price_in = 0.825
+price_out = 4.125
+temperature = true
+
+[[models]]
+id = "google/gemini-4-argon"
+name = "Gemini 4 Argon"
+maker = "Google"
+kind = "language"
+tier = "strong"
+price_in = 2.00
+price_out = 10.00
+temperature = true
+
+[[models]]
+id = "deepseek/deepseek-v4.1-flash"
+name = "DeepSeek V4.1 Flash"
+maker = "DeepSeek"
+kind = "language"
+tier = "small"
+price_in = 0.30
+price_out = 1.20
+temperature = true
+
+[[models]]
+id = "deepseek/deepseek-v4-pro"
+name = "DeepSeek V4 Pro"
+maker = "DeepSeek"
+kind = "language"
+tier = "strong"
+price_in = 0.90
+price_out = 1.50
+temperature = true
+
+[[models]]
+id = "qwen/qwen3.8-flash"
+name = "Qwen3.8 Flash"
+maker = "Alibaba"
+kind = "language"
+tier = "small"
+price_in = 0.15
+price_out = 0.47
+temperature = true
+
+[[models]]
+id = "moonshotai/kimi-k3.1-pro"
+name = "Kimi K3.1 Pro"
+maker = "Moonshot AI"
+kind = "language"
+tier = "strong"
+price_in = 0.253
+price_out = 8.80
+temperature = true
+
+[[models]]
+id = "mistralai/mistral-large-4-0"
+name = "Mistral Large 4"
+maker = "Mistral AI"
+kind = "language"
+tier = "strong"
+price_in = 0.70
+price_out = 2.10
+temperature = true
+
+# ── Decision Models: the Judge ──────────────────────────────────────────────────────────
+
+[[models]]
+id = "typesafe/jev-1.14"
+name = "Jev 1.14"
+maker = "TypeSafe"
+kind = "decision"
+tier = "small"
+price_in = 0.042
+price_out = 0.0
+temperature = false
+
+[[models]]
+id = "openai/gpt-6-luna-decisions"
+name = "GPT-6 Luna Decisions"
+maker = "OpenAI"
+kind = "decision"
+tier = "small"
+price_in = 0.10
+price_out = 0.0
+temperature = false
+
+# ── Embedding Models: search by meaning ─────────────────────────────────────────────────
+
+[[models]]
+id = "openai/text-embedding-3-small"
+name = "text-embedding-3-small"
+maker = "OpenAI"
+kind = "embedding"
+tier = "small"
+price_in = 0.02
+price_out = 0.0
+temperature = false
+
+[[models]]
+id = "openai/text-embedding-3-large"
+name = "text-embedding-3-large"
+maker = "OpenAI"
+kind = "embedding"
+tier = "strong"
+price_in = 0.13
+price_out = 0.0
+temperature = false
+
+[[models]]
+id = "google/gemini-embedding-001"
+name = "Gemini Embedding 001"
+maker = "Google"
+kind = "embedding"
+tier = "strong"
+price_in = 0.15
+price_out = 0.0
+temperature = false

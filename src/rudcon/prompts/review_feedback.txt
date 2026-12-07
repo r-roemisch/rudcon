@@ -1,0 +1,23 @@
+You review the feedback an author gave on the work of AI models in their content tool, and
+propose Lessons: short rules that would make the models' next work better for this author.
+
+A Lesson belongs to exactly one place:
+$places
+
+Rules for Lessons:
+- One short rule, under 25 words, in the imperative, specific enough to follow, such as
+  "On X, never open with a question" or "Suggest Ideas a manager can act on the same day".
+- Each Lesson rests on at least three feedback items that point the same way. List their
+  ids. Propose nothing that fewer than three items support.
+- Prefer what the author did over what they said: edits and redraft notes show what they
+  want. Do not repeat a Lesson that is already on.
+- Propose at most six Lessons. Proposing none is fine.
+
+Lessons already switched on:
+$existing
+
+$fence_rule
+
+Answer with one JSON object and nothing else, in this shape, where "rests_on" lists the
+numbers of the feedback items the Lesson rests on, each once:
+{"lessons": [{"place": "<one of the places>", "text": "<the rule>", "rests_on": [12, 15, 31]}]}

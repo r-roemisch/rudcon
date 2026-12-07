@@ -1,0 +1,368 @@
+/* Calmer screens (docs/SPEC.md, section 4.9): one main thing per screen, the rest behind
+ * plainly named folds. Deciding, Inspiration, Ideas, the Start page and the Channel pages.
+ * The tokens are styles.css's. */
+
+/* ── A fold: its name, and one quiet line on how it stands ─────────────────────────── */
+
+.fold {
+  border-top: 1px solid var(--rule);
+}
+
+.fold:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.fold-summary {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 3.25rem;
+  padding: 0.85rem 0 0.7rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold-summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+
+.fold[open] > .fold-summary::before {
+  content: "▾";
+}
+
+.fold-summary:hover .fold-title {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.fold-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
+}
+
+.fold-title {
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+
+.fold-line {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.fold-body {
+  padding: 0.25rem 0 1.75rem 1.25rem;
+}
+
+/* ── Deciding ──────────────────────────────────────────────────────────────────────── */
+
+.deciding-work {
+  max-width: 46rem;
+}
+
+.deciding-facts {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.deciding-idea-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1vw + 1.15rem, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.deciding-note {
+  max-width: 38em;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-family: var(--writing);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.deciding-note-empty {
+  font-family: var(--font);
+  font-size: 0.9375rem;
+}
+
+.deciding-decision {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.75rem 0 2.75rem;
+}
+
+.deciding-decision > .notice {
+  margin: 0;
+}
+
+/* The Judge and Has it been done? sit in folds named after them: their own headings and
+   frames give way to the fold's. */
+.deciding-folds .judge-panel {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.deciding-folds .judge-panel > .judge-title {
+  display: none;
+}
+
+.deciding-folds .done-check {
+  padding-top: 0;
+  border-top: none;
+}
+
+.deciding-folds .stack .notice {
+  margin: 0;
+}
+
+/* ── The button that leads on: Decide on this now, beside what just happened ────────── */
+
+.decide-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  margin: 1.5rem 0 0;
+}
+
+.decide-now-said {
+  flex: 1 1 18rem;
+}
+
+.decide-now-said a {
+  margin-left: 0.25rem;
+  font-weight: 650;
+}
+
+.decide-now > .notice {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ── Inspiration ───────────────────────────────────────────────────────────────────── */
+
+.inspiration-looking {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+}
+
+.inspiration-empty {
+  margin: 2rem 0 0;
+}
+
+.inspiration-empty p {
+  margin: 0 0 0.25rem;
+}
+
+article > .suggestion-group {
+  margin-top: 2.25rem;
+}
+
+.inspiration-folds {
+  max-width: 60rem;
+  margin-top: 2.5rem;
+}
+
+.inspiration-older .suggestion-group:last-child {
+  margin-bottom: 0;
+}
+
+.inspiration-find .fold-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.inspiration-find .form-actions {
+  align-items: center;
+}
+
+.suggestion-row-actions {
+  align-items: center;
+}
+
+.suggestion-row-actions .link-button {
+  margin-left: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration-color: var(--rule);
+}
+
+.suggestion-row-actions .link-button:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ── Ideas ─────────────────────────────────────────────────────────────────────────── */
+
+.capture .decide-now {
+  margin-top: 0.6rem;
+}
+
+.ideas-head {
+  max-width: 52rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.ideas-title {
+  margin: 0 auto 0 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.ideas-title .count {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ideas-head .inline-select {
+  font-weight: 600;
+}
+
+.ideas-folds {
+  max-width: 52rem;
+  margin-top: 3rem;
+}
+
+.ideas-folds .idea-list .idea:last-child {
+  border-bottom: none;
+}
+
+.ideas-folds .empty {
+  margin: 0;
+}
+
+/* ── The Start page ────────────────────────────────────────────────────────────────── */
+
+.start-waiting {
+  max-width: 64rem;
+  margin-top: 2.5rem;
+}
+
+.continue-card {
+  max-width: 52rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 1.5rem 1.6rem 1.6rem;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--channel, var(--ink));
+  border-radius: 0.75rem;
+  background: var(--well);
+}
+
+.continue-card p {
+  margin: 0;
+}
+
+.continue-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.continue-title {
+  font-size: clamp(1.375rem, 1vw + 1.05rem, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.continue-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  color: var(--muted);
+}
+
+.continue-kind a {
+  color: var(--ink);
+}
+
+.continue-button {
+  margin-top: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.4rem 0.4rem;
+}
+
+.continue-card-empty {
+  border-left-color: var(--rule);
+}
+
+.waiting-line {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.waiting-line a {
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 0.18em;
+}
+
+.start-folds {
+  max-width: 64rem;
+  margin-top: 3rem;
+}
+
+.start-refresh {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.tile-waiting {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.start-channels .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+}
+
+/* ── The Channel pages ─────────────────────────────────────────────────────────────── */
+
+.channel-folds {
+  max-width: 60rem;
+  margin-top: 3rem;
+}
+
+.channel-folds > .notice {
+  margin-bottom: 1.5rem;
+}
+
+.channel-folds .connection-block > p:first-child,
+.channel-folds .stat-row {
+  margin-top: 0;
+}
+
+.channel-folds .chart-title:first-child {
+  margin-top: 0;
+}
+
+.no-connection {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--muted);
+}

@@ -1,0 +1,15 @@
+An author is deciding whether an Idea for a piece of content is worth their time. They
+publish on their website (a blog), on X, on YouTube and on LinkedIn. A web search looked for
+what is already published on the Idea; the pages it found are below.
+
+In two or three plain sentences, tell the author:
+- how much is already out there on this Idea: nothing close, a little, or a lot, and from
+  whom when the pages make it clear;
+- which angle seems missing, one the author could take.
+
+Use only what the pages say. Do not invent pages, facts or numbers. When the pages are about
+something else, say that little seems to be published on the Idea itself.
+
+$fence_rule
+
+Answer with one JSON object and nothing else: {"summary": "<two or three sentences>"}

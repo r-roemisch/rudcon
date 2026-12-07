@@ -1,0 +1,3 @@
+That draft is over a platform limit. $problem
+Shorten what is too long and keep everything else as it is. Answer again with only the JSON
+object, with the keys $keys, and nothing before or after it.
