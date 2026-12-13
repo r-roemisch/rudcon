@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from rudcon import tracing
+from rudcon import prompt_versions, tracing
 from rudcon.config import get_settings
 from tests.fakes import chat_answer
 from tests.test_pieces import _finished, _sent
@@ -57,6 +57,10 @@ def test_a_chat_turn_is_traced_with_its_graph_and_its_model_call(client, model, 
     attributes = dict(generation.attributes)
     assert attributes.get("langfuse.observation.type") == "generation"
     assert attributes.get("langfuse.observation.model.name") == "anthropic/claude-sonnet-5.5"
+    # It carries the version of the chat's instructions, as the ledger does.
+    version = prompt_versions.of("chat")
+    assert attributes.get("langfuse.version") == version
+    assert json.loads(attributes.get("langfuse.observation.metadata.prompts")) == version
     assert client.get("/api/settings").json()["tracing"]["on"] is True
 
 

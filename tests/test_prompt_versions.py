@@ -11,8 +11,10 @@ from sqlalchemy import select
 from rudcon import prompt_files, prompt_versions, spending
 from rudcon.chat import agent as chat_agent
 from rudcon.db import session_scope
-from rudcon.tables import ModelCall, PieceVersion
-from tests.test_pieces import _drafted
+from rudcon.tables import ChatMessage, ModelCall, PieceVersion, Suggestion
+from tests.test_chat import _send, scripted  # noqa: F401  (a fixture)
+from tests.test_pieces import _drafted, _finished
+from tests.test_suggest import SUGGESTION, _start, run  # noqa: F401  (a fixture)
 
 
 def test_every_task_with_instructions_has_a_version_of_twelve_characters():
@@ -101,3 +103,37 @@ def test_each_version_of_a_draft_records_its_model_and_instructions(client, mode
         assert all(v.prompts == prompt_versions.of("adapt") for v in kept)
     shown = client.get(f"/api/pieces/{piece['id']}").json()
     assert {v["prompts"] for v in shown["versions"]["list"]} == {prompt_versions.of("adapt")}
+
+
+# ── With an answer of the chat and with a Suggestion ──────────────────────────────────
+
+
+def test_a_finished_answer_of_the_chat_records_its_instructions(client, scripted):  # noqa: F811
+    scripted(
+        {"use": "web_search", "input": {"searches": ["agent data leaks 2026"]}},
+        {"answer": "A 2026 report backs this [W1].", "used": ["W1"]},
+    )
+    waiting = _send(client, _finished(client), "Recent evidence?", tools=["web_search"]).json()[
+        "messages"][1]  # fmt: skip
+    with session_scope() as db:
+        asked, answer = db.scalars(select(ChatMessage).order_by(ChatMessage.id)).all()
+        # Not the Author's message, and not an answer still waiting for the Author.
+        assert (asked.role, asked.prompts) == ("author", "")
+        assert (answer.status, answer.prompts) == ("waiting", "")
+    client.post(f"/api/chat/{waiting['id']}/search", json={"searches": None})
+    with session_scope() as db:
+        answer = db.get(ChatMessage, waiting["id"])
+        assert answer.status == "done" and answer.model
+        assert answer.prompts == prompt_versions.of("chat")
+
+
+def test_a_suggestion_and_a_sharpened_variant_record_their_instructions(client, run):  # noqa: F811
+    run({"suggestions": [SUGGESTION]})
+    assert _start(client, tools=[]).json()["run"]["status"] == "done"
+    run({"variants": [{"title": "A sharper one", "note": "An angle.", "reason": "Clearer."}]})
+    idea = client.post("/api/ideas", json={"title": "something about agents"}).json()["id"]
+    assert len(client.post(f"/api/ideas/{idea}/sharpen").json()) == 1
+    with session_scope() as db:
+        kept = db.scalars(select(Suggestion).order_by(Suggestion.id)).all()
+        assert [s.kind for s in kept] == ["suggest", "sharpen"]
+        assert all(s.model and s.prompts == prompt_versions.of("suggest") for s in kept)

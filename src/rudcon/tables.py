@@ -404,6 +404,9 @@ class ChatMessage(Base):
     text: Mapped[str] = mapped_column(Text, default="")
     # The Model asked, as its catalogue id.
     model: Mapped[str] = mapped_column(String(120), default="")
+    # The version of the chat's instructions an answer was written with
+    # (rudcon.prompt_versions); "" for the Author's messages and for answers not finished.
+    prompts: Mapped[str] = mapped_column(String(12), default="", server_default="")
     # done, working, waiting (for the Author to confirm web searches), interrupted, failed
     status: Mapped[str] = mapped_column(String(20), default="done")
     # The saved run of this answer (LangGraph thread), so it can be resumed after a restart.
@@ -500,6 +503,9 @@ class Suggestion(Base):
         ForeignKey("idea.id", ondelete="SET NULL"), nullable=True
     )
     model: Mapped[str] = mapped_column(String(120), default="")
+    # The version of the Suggestion run's instructions it was written with
+    # (rudcon.prompt_versions).
+    prompts: Mapped[str] = mapped_column(String(12), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

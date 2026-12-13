@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, runs, settings_store, tracing
+from rudcon import feedback, lessons, prompt_versions, runs, settings_store, tracing
 from rudcon.chat import agent, tools
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
@@ -261,6 +261,9 @@ def _close(answer_id: int, *, status: str, text: str = "", error: str = "",
         answer.status = status
         answer.text = text or answer.text
         answer.error = error[:500]
+        if status == "done":
+            # The instructions the answer was written with, beside its Model.
+            answer.prompts = prompt_versions.of("chat")
         if trail is not None:
             answer.trail = json.dumps(trail, ensure_ascii=False)
         if sources is not None:

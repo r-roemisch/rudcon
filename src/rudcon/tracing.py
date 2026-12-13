@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from rudcon import prompt_versions
 from rudcon.config import get_settings
 
 log = logging.getLogger("rudcon.tracing")
@@ -114,9 +115,18 @@ def record_call(
     client = _get_client()
     if client is None:
         return
+    # The version of the task's instructions, so a change in the answers can be set against
+    # a change in what the Model was told. Langfuse filters by it as the observation's
+    # version; it is in the metadata too, under the name the ledger uses.
+    version = prompt_versions.of(task)
     try:
         with client.start_as_current_observation(
-            as_type="generation", name=f"{task}: {purpose}", model=model, input=messages
+            as_type="generation",
+            name=f"{task}: {purpose}",
+            model=model,
+            input=messages,
+            version=version or None,
+            metadata={"prompts": version} if version else None,
         ) as generation:
             if error:
                 generation.update(level="ERROR", status_message=error[:500])

@@ -18,7 +18,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 from sqlalchemy import select
 
-from rudcon import feedback, lessons, runs, settings_store, tracing
+from rudcon import feedback, lessons, prompt_versions, runs, settings_store, tracing
 from rudcon.chat import tools
 from rudcon.chat.service import TOOLS_KEY
 from rudcon.db import session_scope
@@ -193,6 +193,7 @@ async def _run(run_id: int, payload) -> None:
                 subject_id=item["subject_id"],
                 status="new",
                 model=model,
+                prompts=prompt_versions.of("suggest"),
             )
             db.add(suggestion)
     _close(run_id, status="done", trail=trail)
@@ -431,5 +432,6 @@ async def sharpen(idea_id: int) -> None:
                     status="new",
                     idea_id=idea_id,
                     model=load().models[model].id,
+                    prompts=prompt_versions.of("suggest"),
                 )
             )
