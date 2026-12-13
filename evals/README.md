@@ -171,7 +171,7 @@ was told.
 
 `runner.py`, `report.py` and `golden.py` are what the rest calls; each has its pieces beside
 it, one job per file: `runner_search.py` to `runner_second_grading.py` hold one part of the
-run each, `report_scores.py` to `report_search.py` one section of the report each, and
+run each, `report_scores.py` to `report_strength.py` one section of the report each, and
 `golden_questions.py` to `golden_check.py` one kind of case each.
 
 ## Prompts under test
