@@ -9,6 +9,11 @@ The chat and a Suggestion run use the Tools the same way, through `use`: which T
 left (`available`), the pause before a web search, and what a failed Tool tells the Model.
 Each passes what is its own: its search of the Knowledge base, the search it falls back on,
 and its words for what the Model does next (`Wording`).
+
+What a Model gives a Tool is checked before the Tool runs (the input models below). An
+input with one plain meaning is put right: one search written as a line of text is one
+search, a fourth search is left out, "12" is 12. An input with none, such as a number
+where searches belong, is refused, and the Model is told why so it can ask again.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 
 from langgraph.types import interrupt
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import select
 
 from rudcon import start
@@ -32,7 +38,12 @@ from rudcon.tables import PUBLISHED, CoreText, Idea, Passage, Piece, Subject
 PASSAGE_CHARS = 1200
 WEB_CHARS = 1500
 MAX_SEARCHES = 3
+SEARCH_CHARS = 200
+QUERY_CHARS = 300
 REPAIR_CHARS = 4000
+# The largest number an Idea can have: what SQLite keeps in a whole-number column of
+# four bytes, far above any real one.
+MAX_NUMBER = 2**31 - 1
 
 
 def repair_request(asked: list[dict], fence: Fence, problem: str, answer: str) -> list[dict]:
@@ -68,6 +79,68 @@ def fence_of(tag: str) -> Fence:
     return fence
 
 
+class ToolInput(BaseModel):
+    """What a Tool takes, as a Model gave it. Keys the Tool does not take are left out."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class NoInput(ToolInput):
+    """Channel statistics and the Ideas take nothing."""
+
+
+class QueryInput(ToolInput):
+    query: str = Field(default="", validate_default=True)
+
+    @field_validator("query", mode="before")
+    @classmethod
+    def words_to_look_for(cls, value: object) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError('"query" must be the words to look for, as text')
+        return " ".join(value.split())[:QUERY_CHARS]
+
+
+class ArchiveInput(ToolInput):
+    read: int | None = None
+
+    @field_validator("read", mode="before")
+    @classmethod
+    def an_ideas_number(cls, value: object) -> int | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            digits = value.strip()
+            if digits.isascii() and digits.isdigit() and len(digits) <= 10:
+                value = int(digits)
+        elif isinstance(value, float) and value.is_integer():
+            value = int(value)
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_NUMBER:
+            raise ValueError('"read" must be the number of an Idea from the list, like 12')
+        return value
+
+
+class WebSearchInput(ToolInput):
+    searches: list[str] = Field(default_factory=list)
+
+    @field_validator("searches", mode="before")
+    @classmethod
+    def up_to_three_lines(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = [value]  # one search, written as a line of text instead of a list of one
+        if not isinstance(value, list) or not all(isinstance(s, str) for s in value):
+            raise ValueError('"searches" must be a list of searches, each a line of text')
+        lines = (" ".join(s.split())[:SEARCH_CHARS] for s in value)
+        return [line for line in lines if line][:MAX_SEARCHES]
+
+
+def why_refused(problem: ValidationError) -> str:
+    """What was wrong with a Tool's input, in the input model's own words."""
+    reasons = [str(error["msg"]).removeprefix("Value error, ") for error in problem.errors()]
+    return "; ".join(dict.fromkeys(reasons))
+
+
 @dataclass(frozen=True, slots=True)
 class Tool:
     key: str
@@ -75,6 +148,7 @@ class Tool:
     what: str  # for the Model: what it does and what input it takes
     default_on: bool
     uses_per_turn: int
+    takes: type[ToolInput]  # what its input is checked against
 
 
 TOOLS: dict[str, Tool] = {
@@ -83,22 +157,23 @@ TOOLS: dict[str, Tool] = {
         Tool("knowledge_base", "Knowledge base",
              'Searches the author\'s Knowledge base for the Idea\'s Subject and their published '
              'texts in the Archive, by words and by meaning. Input: {"query": "<what to look '
-             'for>"}. Search again with a better query if the passages do not help.', True, 3),
+             'for>"}. Search again with a better query if the passages do not help.', True, 3,
+             QueryInput),
         Tool("archive", "Archive",
              'Lists what the author has published, or reads the Core text of one published '
              'Idea. Input: {} to list, or {"read": 12} with the Idea\'s number from the list.',
-             True, 2),
+             True, 2, ArchiveInput),
         Tool("statistics", "Channel statistics",
              "Reads the stored numbers: each Channel's audience and reach, and the "
-             "best-performing Pieces. Input: {}.", True, 1),
+             "best-performing Pieces. Input: {}.", True, 1, NoInput),
         Tool("ideas", "Ideas",
              "Lists the author's existing Ideas, so nothing is suggested twice. Input: {}.",
-             True, 1),
+             True, 1, NoInput),
         Tool("web_search", "Web search",
              'Searches the live web. The author sees the planned searches and their cost and '
              'confirms them first. Input: {"searches": ["<a search>", "<another>"]}, at most '
              "3.",
-             False, 1),
+             False, 1, WebSearchInput),
     )
 }  # fmt: skip
 
@@ -120,12 +195,19 @@ class Wording:
     Suggestions."""
 
     unavailable: str  # after "The Tool ... is not available now."
+    refused: str  # after "The input for ... could not be used: ..."
     skipped: str  # after "The author chose not to search the web."
 
 
 def uses(outcomes: list[dict], key: str) -> int:
-    """How often a Tool has been used in this turn or run."""
-    return sum(1 for outcome in outcomes if outcome["tool"] == key)
+    """How often a Tool has been used in this turn or run. An input the Tool refused is a
+    step, not a use: the Model may ask again, and a web search still has its one use."""
+    return sum(1 for o in outcomes if o["tool"] == key and not o.get("refused"))
+
+
+def used(outcomes: list[dict]) -> set[str]:
+    """The Tools used so far in this turn or run."""
+    return {o["tool"] for o in outcomes if not o.get("refused")}
 
 
 def available(
@@ -321,6 +403,9 @@ async def use(
     started with. `fallback_search` is what the web is searched for when the Model planned
     nothing.
 
+    The input is checked first. One the Tool cannot take is refused: the outcome says
+    why, nothing runs, and it does not count as a use of the Tool.
+
     A web search waits here for the Author, who confirms, edits or skips the planned
     searches before anything is paid for."""
     key = str(action.get("use"))
@@ -328,21 +413,23 @@ async def use(
     if key not in {tool.key for tool in offered}:
         text = f"The Tool {key!r} is not available now. {wording.unavailable}"
         return _outcome(key, given, Outcome(text, ""))
+    try:
+        asked = TOOLS[key].takes.model_validate(given)
+    except ValidationError as problem:
+        text = f"The input for {key} could not be used: {why_refused(problem)}. {wording.refused}"
+        return {**_outcome(key, given, Outcome(text, "")), "refused": True}
     numbered = sum(len(o["passages"]) for o in outcomes) + 1
     try:
         if key == "knowledge_base":
-            found = await search(given.get("query", ""), numbered)
+            found = await search(asked.query, numbered)
         elif key == "archive":
-            read = given.get("read")
-            found = archive(int(read) if isinstance(read, int | str) and str(read).isdigit()
-                            else None)  # fmt: skip
+            found = archive(asked.read)
         elif key == "statistics":
             found = statistics()
         elif key == "ideas":
             found = ideas()
         else:  # web_search: the Author confirms first
-            planned = [str(s)[:200] for s in given.get("searches") or [] if str(s).strip()]
-            planned = planned[:MAX_SEARCHES] or [fallback_search]
+            planned = asked.searches or [fallback_search]
             decision = interrupt(
                 {"searches": planned, "estimated_usd": web.estimate(len(planned), model)}
             )

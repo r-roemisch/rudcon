@@ -34,6 +34,7 @@ LIMITS = {"archive": 1}
 # What a run's Model does when a Tool gave it nothing: it writes the Suggestions.
 WORDING = tools.Wording(
     unavailable="Use another, or write the Suggestions.",
+    refused="Use the Tool again with an input it takes, or write the Suggestions.",
     skipped="Write the Suggestions with what you have.",
 )
 
@@ -162,7 +163,7 @@ async def decide(state: RunState) -> dict:
 def _web_owed(state: RunState) -> bool:
     """Web search is ticked and not used yet: the run plans its searches before it writes
     Suggestions, so the Author sees them (docs/SPEC.md, section 6.2)."""
-    used = {o["tool"] for o in state.get("outcomes", [])}
+    used = tools.used(state.get("outcomes", []))
     return "web_search" in state.get("tools", []) and "web_search" not in used
 
 

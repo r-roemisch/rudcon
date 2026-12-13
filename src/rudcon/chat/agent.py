@@ -37,6 +37,7 @@ UNUSABLE = (
 # What the chat's Model does when a Tool gave it nothing: it answers.
 WORDING = tools.Wording(
     unavailable="Answer, or use another Tool.",
+    refused="Use the Tool again with an input it takes, or answer.",
     skipped="Answer with what you have.",
 )
 # A citation as the chat writes it: [P2], or several at once, [P1, W3].
