@@ -217,6 +217,19 @@ def test_letting_them_discuss_brings_replies_and_the_chairs_summary(client, memb
     assert "agrees with some" in chair["messages"][1]["content"]
 
 
+def test_a_point_written_as_one_line_of_text_is_one_point_not_its_letters(
+    client, members, monkeypatch
+):
+    monkeypatch.setitem(SUMMARY, "agreements", "They agree the opening drags.")
+    monkeypatch.setitem(SUMMARY, "disagreements", "  ")
+    [round_] = _ask(client, _finished(client)).json()["rounds"]
+    [round_] = client.post(f"/api/council/{round_['id']}/discuss").json()["rounds"]
+    summary = round_["summary"]
+    assert summary["status"] == "done"
+    assert summary["agreements"] == ["They agree the opening drags."]  # before: T, h, e, y, …
+    assert summary["disagreements"] == []
+
+
 def test_a_follow_up_question_knows_the_earlier_round(client, members):
     idea = _finished(client)
     [first] = _ask(client, idea).json()["rounds"]

@@ -175,6 +175,14 @@ async def _reply(round_id: int, seat: dict) -> None:
     _store(round_id, "replies", seat["seat"], entry)
 
 
+def _points(value: object) -> list[str]:
+    """The points of one of the summary's lists, at most eight. One written as a line of
+    text, not as a list of one, is one point: read as a list it would be its letters."""
+    if isinstance(value, str):
+        value = [value] if value.strip() else []
+    return [str(point) for point in value or []][:8] if isinstance(value, list) else []
+
+
 async def _summary(round_id: int) -> None:
     fence = Fence()
     with session_scope() as db:
@@ -226,8 +234,8 @@ async def _summary(round_id: int) -> None:
             parsed = json_object(answer.text)
         summary.update(
             {
-                "agreements": [str(a) for a in parsed.get("agreements") or []][:8],
-                "disagreements": [str(d) for d in parsed.get("disagreements") or []][:8],
+                "agreements": _points(parsed.get("agreements")),
+                "disagreements": _points(parsed.get("disagreements")),
                 "proposals": [
                     {"label": str(p.get("label") or "A passage")[:120], "text": p["text"].strip()}
                     for p in parsed.get("proposals") or []
