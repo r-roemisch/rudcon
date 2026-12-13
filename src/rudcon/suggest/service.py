@@ -13,7 +13,6 @@ import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
-from string import Template
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
@@ -28,7 +27,8 @@ from rudcon.knowledge.service import NotFound
 from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import PROMPTS, json_object
+from rudcon.pieces import json_object
+from rudcon.prompt_files import prompt
 from rudcon.runs import checkpoints_file
 from rudcon.suggest import agent
 from rudcon.tables import Idea, IdeaLink, Subject, Suggestion, SuggestionRun, utcnow
@@ -375,7 +375,7 @@ async def sharpen(idea_id: int) -> None:
         subjects = tools.subjects_of(idea_id)
         title, note = idea.title, idea.note
         model = tasks.setting(db, "suggest").model.id
-    system = Template((PROMPTS / "sharpen.txt").read_text(encoding="utf-8")).substitute(
+    system = prompt("sharpen").substitute(
         subjects="\n".join(f"- {s['name']}: {s['covers']}" for s in subjects),
         fence_rule=fence.rule,
     )

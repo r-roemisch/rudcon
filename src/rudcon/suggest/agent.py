@@ -24,6 +24,7 @@ from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
 from rudcon.pieces import json_object
+from rudcon.prompt_files import prompt
 
 MAX_STEPS = 8
 MAX_SUGGESTIONS = 5
@@ -69,42 +70,24 @@ def _available(state: RunState) -> list[tools.Tool]:
 def messages(state: RunState) -> list[dict]:
     fence = _fence(state)
     available = _available(state)
-    rules = [
-        "You find new Ideas for an author's content. The author publishes on their website "
-        "(a blog), on X, on YouTube (Shorts and Livestreams) and on LinkedIn.",
-        "",
-        "How you work:",
-        "- First look, one Tool per step: what the author's Knowledge base holds on the "
-        "Subject, which Ideas they already have (read them before you write Suggestions "
-        "whenever you may), and what they have published and how it did.",
-        *(
-            [
-                "- Web search is ticked: plan up to three searches and use web_search before you "
-                "write the Suggestions. The author sees them first."
-            ]
-            if _web_owed(state)
-            else []
-        ),
-        f"- Then propose up to {MAX_SUGGESTIONS} Suggestions: Ideas that are new to this "
-        "author, useful to their readers, and specific enough to start writing tomorrow.",
-        "- Never repeat an Idea the author already has, in other words or from a slightly "
-        "different side of the same angle. If a Suggestion is close to an existing Idea, "
-        "replace it.",
-        "- Trends and new topics are not lists of their own: they are the reasons behind "
-        "Suggestions.",
-        "- Each Suggestion has:",
-        '  - "title": one clear Idea for a piece of content;',
-        '  - "note": the angle, in two or three sentences;',
-        '  - "reason": why this, why now, why this author, in at most 15 words. Count them: '
-        "a reason of 16 words is wrong;",
-        '  - "rests_on": only ids that appear in the material you were given, like P2 or W1, '
-        'or an Archive Idea as "Idea 12" with its number from the Archive list. Never make up '
-        "an id or a web address; leave the list empty rather than guess;",
-        '  - "subject": its Subject by name.',
-        "- Do not invent facts, numbers or sources.",
-        f"- {fence.rule}",
-        "",
-    ]
+    # The rules are a prompt file (src/rudcon/prompts/suggest_system.txt). While the web
+    # search the Author ticked is still owed, one more rule follows the first.
+    rules = (
+        prompt("suggest_system")
+        .substitute(
+            web_line=(
+                "\n- Web search is ticked: plan up to three searches and use web_search "
+                "before you write the Suggestions. The author sees them first."
+                if _web_owed(state)
+                else ""
+            ),
+            max_suggestions=MAX_SUGGESTIONS,
+            fence_rule=fence.rule,
+        )
+        .rstrip("\n")
+        .split("\n")
+    )
+    rules.append("")
     if state.get("lessons"):
         rules += [fence.own_rule, lesson_rules.as_rules(state["lessons"], fence), ""]
     if available:

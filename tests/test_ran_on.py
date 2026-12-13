@@ -4,9 +4,10 @@ in use, so a difference between two runs can be traced."""
 from __future__ import annotations
 
 import re
+import shutil
 
-from evals import ran_on
-from rudcon import prompt_versions
+from evals import ran_on, variants
+from rudcon import prompt_files, prompt_versions
 
 SHIPPED = {"adapt": "shipped", "suggest": "shipped", "chat": "shipped"}
 
@@ -27,7 +28,14 @@ def test_a_run_on_the_shipped_prompts_has_rudcons_own_versions():
     assert ran_on.prompts({}) == prompt_versions.all_tasks()
 
 
-def test_an_improved_prompt_has_a_version_of_its_own_and_leaves_the_others():
+def test_an_improved_prompt_has_a_version_of_its_own_and_leaves_the_others(monkeypatch, tmp_path):
+    # Drafting's improved version is the one waiting in evals/prompts; the chat's and the
+    # Suggestion run's are written for this test.
+    shutil.copy(variants.PROMPTS / "adapt_system.improved.txt", tmp_path)
+    for name in ("suggest_system", "chat_system"):
+        rules = prompt_files.prompt(name).template + "- One more rule.\n"
+        (tmp_path / f"{name}.improved.txt").write_text(rules, encoding="utf-8")
+    monkeypatch.setattr(variants, "PROMPTS", tmp_path)
     shipped = ran_on.prompts(SHIPPED)
     for task in ("adapt", "suggest", "chat"):
         improved = ran_on.prompts({**SHIPPED, task: "improved"})

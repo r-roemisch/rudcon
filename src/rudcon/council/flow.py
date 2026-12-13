@@ -21,7 +21,6 @@ import logging
 import uuid
 from collections.abc import Awaitable
 from contextlib import asynccontextmanager
-from string import Template
 from typing import TypedDict
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
@@ -38,7 +37,8 @@ from rudcon.knowledge.service import NotFound
 from rudcon.knowledge.text import cut
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
-from rudcon.pieces import PROMPTS, VOICE_KEY, json_object
+from rudcon.pieces import VOICE_KEY, json_object
+from rudcon.prompt_files import prompt
 from rudcon.runs import checkpoints_file
 from rudcon.tables import ChatMessage, CoreText, CouncilRound, Idea, utcnow
 
@@ -59,7 +59,7 @@ class RoundState(TypedDict, total=False):
 
 
 def _prompt(file: str, **values) -> str:
-    return Template((PROMPTS / f"{file}.txt").read_text(encoding="utf-8")).substitute(**values)
+    return prompt(file).substitute(**values)
 
 
 # ── What the members read ─────────────────────────────────────────────────────────────

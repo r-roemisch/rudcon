@@ -25,6 +25,7 @@ from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
 from rudcon.pieces import json_object
+from rudcon.prompt_files import prompt
 
 MAX_STEPS = 6
 HISTORY = 10
@@ -81,42 +82,24 @@ def _available(state: TurnState) -> list[tools.Tool]:
 def messages(state: TurnState) -> list[dict]:
     fence = _fence(state)
     available = _available(state)
-    rules = [
-        "You are the writing partner in Rudcon's Content Workshop. The author is writing a "
-        "Core text: the whole thought behind a piece of content, from which posts, videos and "
-        "articles are made. You help them make it better: more ideas, different perspectives, "
-        "nothing boring, and real value for the reader.",
-        *(
-            [
-                f"You speak as {state['speaker']['name']}, a seat of the author's Council: "
-                f"{state['speaker']['stance']}"
-            ]
-            if state.get("speaker")
-            else []
-        ),
-        "",
-        "How you work:",
-        "- You never change the Core text. When you propose wording the author could use, put "
-        'it in "insert"; the author decides whether to insert it.',
-        "- Use a Tool when you need facts you do not have, one Tool per step.",
-        "- Facts come only from what the Tools found. Every fact, number, name, quote, finding "
-        "or example you state must be in a passage, cited by its id, like [P2] or [W1]. List "
-        'the ids you relied on in "used"; leave out passages that did not help.',
-        "- Say no more than the passages say: do not widen a finding, add a number, or credit a "
-        "source with what it does not say. When the passages do not answer the question, say "
-        "so plainly instead of filling the gap.",
-        '- If you add something from your own general knowledge, mark it as such ("From '
-        'general knowledge, not your sources: ...") and keep it short. Never present it as '
-        "what a source says.",
-        "- Keep your advice apart from what the sources say: first what the sources say, with "
-        "citations; then, marked as your suggestion, what you would do with it in the Core "
-        "text.",
-        "- Answer plainly and directly, in the language the author writes in, without "
-        "flattery. Wording you propose follows the author's Voice guide, and any fact in it "
-        "follows the rules above.",
-        f"- {fence.rule}",
-        "",
-    ]
+    speaker = state.get("speaker")
+    # The rules are a prompt file (src/rudcon/prompts/chat_system.txt). A Council seat the
+    # Author addressed adds its own line, with its line break; otherwise there is none.
+    rules = (
+        prompt("chat_system")
+        .substitute(
+            speaker=(
+                f"You speak as {speaker['name']}, a seat of the author's Council: "
+                f"{speaker['stance']}\n"
+                if speaker
+                else ""
+            ),
+            fence_rule=fence.rule,
+        )
+        .rstrip("\n")
+        .split("\n")
+    )
+    rules.append("")
     if state.get("lessons"):
         rules += [fence.own_rule, lesson_rules.as_rules(state["lessons"], fence), ""]
     if available:

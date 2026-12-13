@@ -12,7 +12,6 @@ sees only the links added, not the summary.
 from __future__ import annotations
 
 import json
-from string import Template
 
 from rudcon.chat import tools, web
 from rudcon.db import session_scope
@@ -23,7 +22,8 @@ from rudcon.knowledge.text import cut
 from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import PROMPTS, json_object
+from rudcon.pieces import json_object
+from rudcon.prompt_files import prompt
 from rudcon.tables import OPEN, Idea, utcnow
 
 MAX_LINKS = 10
@@ -101,9 +101,7 @@ async def check(idea_id: int, searches: list[str]) -> dict:
 
 async def _sum_up(title: str, note: str, pages: list[dict]) -> str:
     fence = Fence()
-    system = Template((PROMPTS / "done_check.txt").read_text(encoding="utf-8")).substitute(
-        fence_rule=fence.rule
-    )
+    system = prompt("done_check").substitute(fence_rule=fence.rule)
     found = "\n\n".join(
         f"{p['title']} <{p['url']}>\n{cut(p['content'], PAGE_CHARS)}" for p in pages
     )

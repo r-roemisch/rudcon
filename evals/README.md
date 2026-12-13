@@ -180,13 +180,19 @@ The blind choice, once written, is kept in `evals/results/blind_choice.json` wit
 page stores the Author's picks under; later runs never change it. Delete that file to draw new
 pairs.
 
-`evals/prompts/adapt_system.improved.txt`, `suggest_system.improved.txt` and
-`chat_system.improved.txt` are rewrites of the drafting instructions
-(`src/rudcon/prompts/adapt_system.txt`), the Suggestion run's instructions
-(`src/rudcon/suggest/agent.py`) and the chat's "How you work" rules
-(`src/rudcon/chat/agent.py`; the Tools and the JSON forms stay as they are).
-`--adapt-prompt improved`, `--suggest-prompt improved` and `--chat-prompt improved` use them
-for that run only. A run's chat rows are marked "improved" only with the improved version.
+Three prompt files can be tried in an improved version: the drafting instructions
+(`src/rudcon/prompts/adapt_system.txt`), the Suggestion run's rules (`suggest_system.txt`)
+and the chat's rules (`chat_system.txt`; the Tools and the JSON forms are added in code and
+stay as they are). An improved version is a file in `evals/prompts/` named like the shipped
+one with `.improved` before `.txt`, taking the same `$values`. `--adapt-prompt improved`,
+`--suggest-prompt improved` and `--chat-prompt improved` put it in place of the shipped
+file for that run only. A run's chat rows are marked "improved" only with the improved
+version.
+
+Only `adapt_system.improved.txt` is waiting there today. The improved rules for the chat and
+the Suggestion run were measured on 23 November 2026, kept, and are the shipped files now,
+so their copies in `evals/prompts/` were removed on 13 December 2026: to try a new version,
+write it there.
 
 ## The blind choice
 

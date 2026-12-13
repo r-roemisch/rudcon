@@ -2,13 +2,12 @@
 
 Both go into the run's results file, so that a difference between two runs can be traced
 to a change in the code or in what a Model was told. The version of a prompt is Rudcon's
-own (rudcon.prompt_versions) for the shipped one; for an improved one from evals/prompts
-it also covers that file's text.
+own (rudcon.prompt_versions). An improved one from evals/prompts stands in for the shipped
+file while the versions are read, so its text is what its task's version is taken from.
 """
 
 from __future__ import annotations
 
-import hashlib
 import subprocess
 from contextlib import ExitStack
 from pathlib import Path
@@ -17,11 +16,12 @@ from evals import variants
 from rudcon import prompt_versions
 
 ROOT = Path(__file__).resolve().parent.parent
-# The prompts that have an improved version, and how each is put in place for a run.
+# The tasks whose prompt file can be tried in an improved version, and how each is put in
+# place for a run.
 _SWAPS = {
-    "adapt": (variants.adapt_prompt, "adapt_system"),
-    "suggest": (variants.suggest_prompt, "suggest_system"),
-    "chat": (variants.chat_prompt, "chat_system"),
+    "adapt": variants.adapt_prompt,
+    "suggest": variants.suggest_prompt,
+    "chat": variants.chat_prompt,
 }
 
 
@@ -50,12 +50,6 @@ def prompts(chosen: dict[str, str]) -> dict[str, str]:
     the prompts that have an improved version, which one the run uses: "shipped" or
     "improved"."""
     with ExitStack() as stack:
-        for task, (swap, _file) in _SWAPS.items():
+        for task, swap in _SWAPS.items():
             stack.enter_context(swap(chosen.get(task, "shipped")))
-        versions = prompt_versions.all_tasks()
-    for task, (_swap, file) in _SWAPS.items():
-        if chosen.get(task, "shipped") == "improved":
-            text = variants.improved(file).template
-            both = f"{versions[task]}\0{text}".encode()
-            versions[task] = hashlib.sha256(both).hexdigest()[:12]
-    return versions
+        return prompt_versions.all_tasks()

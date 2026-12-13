@@ -10,8 +10,6 @@ carry it.
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from string import Template
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,9 +21,9 @@ from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
 from rudcon.llm import language
 from rudcon.llm.openrouter import ModelError
+from rudcon.prompt_files import prompt
 from rudcon.tables import ChatMessage, Feedback, Lesson, Piece, Suggestion, utcnow
 
-PROMPTS = Path(__file__).parent / "prompts"
 MIN_ITEMS = 3
 MAX_ITEMS = 120
 PLACES = {
@@ -154,7 +152,7 @@ async def review() -> list[dict]:
             f"- ({r.place}) {r.text}"
             for r in db.scalars(select(Lesson).where(Lesson.status == "on"))
         ]
-    system = Template((PROMPTS / "review_feedback.txt").read_text(encoding="utf-8")).substitute(
+    system = prompt("review_feedback").substitute(
         places="\n".join(f"- {key}: {name}" for key, name in PLACES.items()),
         existing="\n".join(existing) or "(none)",
         fence_rule=fence.rule,

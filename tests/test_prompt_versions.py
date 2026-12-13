@@ -4,11 +4,11 @@ version of a draft, and it changes exactly when the shipped instructions change.
 from __future__ import annotations
 
 import re
-from string import Template
 
+import pytest
 from sqlalchemy import select
 
-from rudcon import pieces, prompt_versions, spending
+from rudcon import prompt_files, prompt_versions, spending
 from rudcon.chat import agent as chat_agent
 from rudcon.db import session_scope
 from rudcon.tables import ModelCall, PieceVersion
@@ -34,20 +34,34 @@ def test_the_version_stays_while_the_instructions_stay():
     assert prompt_versions.of("chat") == prompt_versions.of("chat")
 
 
-def test_a_changed_prompt_file_changes_its_tasks_version_only(monkeypatch):
+# Every prompt file Rudcon ships, and the one task whose instructions it belongs to.
+TASK_OF = {
+    "adapt": "adapt",
+    "chat_system": "chat",
+    "review_feedback": "chat",
+    "suggest_system": "suggest",
+    "sharpen": "suggest",
+    "done_check": "suggest",
+    "second_opinion": "second_opinion",
+    "council": "council",
+}
+
+
+def _task_of(name: str) -> str:
+    return TASK_OF.get(name) or TASK_OF[name.partition("_")[0]]
+
+
+@pytest.mark.parametrize("name", sorted(p.stem for p in prompt_files.PROMPTS.glob("*.txt")))
+def test_a_changed_prompt_file_changes_its_tasks_version_only(name):
     before = prompt_versions.all_tasks()
-    real = pieces.prompt
-
-    def changed(name: str) -> Template:
-        template = real(name)
-        return Template(template.template + "\nBe brief.") if name == "adapt_system" else template
-
-    monkeypatch.setattr(pieces, "prompt", changed)
-    after = prompt_versions.all_tasks()
-    assert after["adapt"] != before["adapt"]
-    assert {k: v for k, v in after.items() if k != "adapt"} == {
-        k: v for k, v in before.items() if k != "adapt"
+    with prompt_files.in_place_of(name, prompt_files.prompt(name).template + "\nBe brief."):
+        after = prompt_versions.all_tasks()
+    task = _task_of(name)  # a file no task counts would change nothing, and fail here
+    assert after[task] != before[task]
+    assert {k: v for k, v in after.items() if k != task} == {
+        k: v for k, v in before.items() if k != task
     }
+    assert prompt_versions.all_tasks() == before
 
 
 def test_rules_written_in_code_count_too(monkeypatch):

@@ -1,11 +1,12 @@
 """Which instructions a Model call was made with (docs/SPEC.md, section 9).
 
 Rudcon's instructions to a Model are text it ships: the files in src/rudcon/prompts, and
-the rules written in the code that builds a task's messages. `of(task)` is a short hash
-over all the text a task's instructions come from. It is stored with every Model call in
-the ledger, with every version of a Piece's draft, and in every Evaluation results file
-beside the Git commit, so a change in what a Model answers can be traced to a change in
-what it was told.
+what the code that builds a task's messages adds to them, such as the list of Tools.
+`of(task)` is a short hash over all the text a task's instructions come from. It is stored
+with every Model call in the ledger, with every version of a Piece's draft, with every
+answer of the chat and every Suggestion, and in every Evaluation results file beside the
+Git commit, so a change in what a Model answers can be traced to a change in what it was
+told.
 
 Two calls with the same version were given the same instructions by Rudcon. The Author's
 own words, the Voice guide, a Format's rules and the Lessons, are not part of it: they
@@ -19,17 +20,17 @@ import importlib
 import inspect
 from collections.abc import Callable
 
+from rudcon.prompt_files import prompt
+
 Source = Callable[[], list[str]]
 
 
 def _files(*names: str) -> Source:
-    """Prompt files, read the way drafting reads them, so that a version put in their place
-    for one Evaluation run is the one that counts."""
+    """Prompt files, read the way every part of Rudcon reads them (rudcon.prompt_files), so
+    that a version put in their place for one Evaluation run is the one that counts."""
 
     def read() -> list[str]:
-        from rudcon import pieces
-
-        return [pieces.prompt(name).template for name in names]
+        return [prompt(name).template for name in names]
 
     return read
 
@@ -63,11 +64,14 @@ SOURCES: dict[str, tuple[Source, ...]] = {
         ),
     ),  # fmt: skip
     "chat": (
+        _files("chat_system", "review_feedback"),
         _code("rudcon.chat.agent", "messages"),
         _code("rudcon.chat.tools", "repair_request"),
-        _files("review_feedback"),
     ),
-    "suggest": (_code("rudcon.suggest.agent", "messages"), _files("sharpen", "done_check")),
+    "suggest": (
+        _files("suggest_system", "sharpen", "done_check"),
+        _code("rudcon.suggest.agent", "messages"),
+    ),
     "judge": (_code("rudcon.judge.criteria"), _code("rudcon.judge.service", "_question")),
     "second_opinion": (
         _files("second_opinion"),

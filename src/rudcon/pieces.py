@@ -25,9 +25,6 @@ smaller modules, one for each job:
 
 from __future__ import annotations
 
-from pathlib import Path
-from string import Template
-
 from rudcon.adapting import NO_VOICE, _draft, draft, json_object, messages, parse_draft
 from rudcon.draft_failures import draft_failed, draft_failure, forget_failure
 from rudcon.draft_versions import show_version, versions_view
@@ -75,7 +72,6 @@ __all__ = [
     "NO_VOICE",
     "OPTIONS",
     "PREVIEW_NAME_KEY",
-    "PROMPTS",
     "REWRITABLE",
     "SELECTION_HOW",
     "VOICE_KEY",
@@ -99,7 +95,6 @@ __all__ = [
     "part_options",
     "piece_or_404",
     "pieces_left",
-    "prompt",
     "publish",
     "published_address",
     "queue",
@@ -116,12 +111,3 @@ __all__ = [
     "waiting",
     "write_myself",
 ]
-
-PROMPTS = Path(__file__).parent / "prompts"
-
-
-# Prompt files are read with this. rudcon.adapting and rudcon.prompt_versions call it as
-# rudcon.pieces.prompt each time they read one: for one Evaluation run another function
-# is put in its place (evals/variants.py), and it is then the one that must be used.
-def prompt(name: str) -> Template:
-    return Template((PROMPTS / f"{name}.txt").read_text(encoding="utf-8"))

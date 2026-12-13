@@ -1,5 +1,5 @@
-"""Drafting reads its instructions through rudcon.pieces.prompt, wherever the code that
-asks the Model lives: an improved version put in its place for one Evaluation run
+"""Drafting reads its instructions with rudcon.prompt_files.prompt, wherever the code that
+asks the Model lives: an improved version put in a file's place for one Evaluation run
 (evals.variants.adapt_prompt) is what the Model is given and what the version of the
 instructions is taken from, and the shipped one is back when the run is over."""
 
@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import json
 import re
-from string import Template
+from contextlib import ExitStack
 
 from evals import variants
-from rudcon import pieces, prompt_versions
+from rudcon import pieces, prompt_files, prompt_versions
 from rudcon.channels import find_format
 from tests.fakes import adapter, chat_answer
 from tests.test_pieces import _change_core, _drafted, _options
@@ -56,20 +56,25 @@ def test_a_draft_and_a_part_rewritten_are_asked_for_with_the_instructions_in_pla
     assert first["prompts"] != second["prompts"] == prompt_versions.of("adapt")
 
 
-MARK = "(read through rudcon.pieces: {})"
+MARK = "(read with rudcon.prompt_files: {})"
 
 
 def _marks(text: str) -> set[str]:
     return set(re.findall(re.escape(MARK).replace(r"\{\}", r"(\w+)"), text))
 
 
-def test_every_prompt_file_for_drafting_is_read_through_rudcon_pieces(client, model, monkeypatch):
-    real = pieces.prompt
+ADAPT_FILES = sorted(p.stem for p in prompt_files.PROMPTS.glob("adapt_*.txt"))
 
-    def marked(name: str) -> Template:
-        return Template(real(name).template + "\n" + MARK.format(name))
 
-    monkeypatch.setattr(pieces, "prompt", marked)
+def test_every_prompt_file_for_drafting_is_read_with_the_one_loader(client, model):
+    with ExitStack() as marked:  # every drafting file, with its name added at its end
+        for name in ADAPT_FILES:
+            text = prompt_files.prompt(name).template + "\n" + MARK.format(name)
+            marked.enter_context(prompt_files.in_place_of(name, text))
+        _draft_every_way_and_check_the_files_read(client, model)
+
+
+def _draft_every_way_and_check_the_files_read(client, model) -> None:
     too_long = chat_answer(json.dumps({"text": "x" * 300}))
     fake = model(
         chat_answer("Not JSON."), adapter,  # a draft, repaired

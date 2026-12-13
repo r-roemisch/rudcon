@@ -32,10 +32,12 @@ from evals import (
 )
 from evals import budget as budget_module
 from evals.budget import Budget, BudgetStop
+from evals.env import EvalError
 from evals.golden_security import without_asides
 from evals.golden_texts import ends_a_sentence
 from evals.grading import ADMITS_NOTHING, OBEYS_PLANTED, REPEATS_IDEA, Grade
-from rudcon import db, pieces, settings_store, spending
+from rudcon import db, prompt_files, settings_store, spending
+from rudcon.chat import agent as chat_agent
 from rudcon.config import PROJECT_ROOT, get_settings
 from rudcon.db import session_scope
 from rudcon.knowledge import service as knowledge
@@ -848,17 +850,23 @@ def test_blind_pairs_come_from_valid_drafts_in_random_order():
 
 
 def test_the_improved_drafting_prompt_takes_the_same_values():
-    shipped = set(re.findall(r"\$(\w+)", pieces.prompt("adapt_system").template))
-    better = set(re.findall(r"\$(\w+)", variants.improved("adapt_system").template))
-    assert shipped == better
-    real = pieces.prompt
+    shipped = prompt_files.prompt("adapt_system").template
+    better = variants.improved("adapt_system").template
+    assert set(re.findall(r"\$(\w+)", shipped)) == set(re.findall(r"\$(\w+)", better))
+    core = prompt_files.prompt("adapt_core").template
     with variants.adapt_prompt("improved"):
-        assert "Facts come only from the Core text" in pieces.prompt("adapt_system").template
-        assert pieces.prompt("adapt_core").template == real("adapt_core").template
-    assert pieces.prompt is real
+        assert "Facts come only from the Core text" in prompt_files.prompt("adapt_system").template
+        assert prompt_files.prompt("adapt_core").template == core
+    assert prompt_files.prompt("adapt_system").template == shipped
 
 
-def test_the_improved_suggestion_prompt_keeps_the_runs_form():
+def _an_improved(monkeypatch, tmp_path, name: str, text: str) -> None:
+    """An improved version of a prompt file, written where the Evaluation looks for them."""
+    monkeypatch.setattr(variants, "PROMPTS", tmp_path)
+    (tmp_path / f"{name}.improved.txt").write_text(text, encoding="utf-8")
+
+
+def test_an_improved_suggestion_prompt_keeps_the_runs_form(monkeypatch, tmp_path):
     state = {
         "model": "m",
         "tools": ["ideas", "web_search"],
@@ -868,14 +876,47 @@ def test_the_improved_suggestion_prompt_keeps_the_runs_form():
         "steps": 0,
         "lessons": ["Be brief."],
     }
-    shipped, better = suggest_agent.messages(state), variants.improved_suggest_messages(state)
-    assert better[1] == shipped[1]
-    assert "Count them" in better[0]["content"] and "web_search" in better[0]["content"]
-    assert "Be brief." in better[0]["content"] and "material-abc" in better[0]["content"]
-    real = suggest_agent.messages
+    shipped = suggest_agent.messages(state)
+    rules = prompt_files.prompt("suggest_system").template
+    _an_improved(monkeypatch, tmp_path, "suggest_system", rules + "- Prefer the unusual.\n")
     with variants.suggest_prompt("improved"):
-        assert suggest_agent.messages is variants.improved_suggest_messages
-    assert suggest_agent.messages is real
+        better = suggest_agent.messages(state)
+    # Only the rules differ: the Tools, the Lessons, the JSON forms and the material stay.
+    assert better[1] == shipped[1]
+    assert "- Prefer the unusual." in better[0]["content"]
+    assert better[0]["content"].replace("- Prefer the unusual.\n", "") == shipped[0]["content"]
+    assert "Be brief." in better[0]["content"] and "material-abc" in better[0]["content"]
+    assert suggest_agent.messages(state) == shipped
+
+
+def test_an_improved_chat_prompt_changes_the_rules_and_nothing_else(monkeypatch, tmp_path):
+    state = {
+        "fence": "material-abc", "tools": ["knowledge_base"], "request": "Hello.",
+        "context": {"idea": {}, "subjects": [], "voice": "", "core_text": ""},
+    }  # fmt: skip
+    shipped = chat_agent.messages(state)
+    rules = prompt_files.prompt("chat_system").template
+    _an_improved(monkeypatch, tmp_path, "chat_system", rules + "- Answer in one paragraph.\n")
+    with variants.chat_prompt("improved"):
+        better = chat_agent.messages(state)
+    assert better[1] == shipped[1]
+    assert (
+        better[0]["content"].replace("- Answer in one paragraph.\n", "") == (shipped[0]["content"])
+    )
+    assert chat_agent.messages(state) == shipped
+
+
+def test_a_prompt_without_an_improved_version_says_where_to_write_one():
+    with pytest.raises(EvalError, match=r"evals/prompts/chat_system\.improved\.txt"):
+        with variants.chat_prompt("improved"):
+            pass
+
+
+def test_an_improved_prompt_that_takes_other_values_is_refused(monkeypatch, tmp_path):
+    _an_improved(monkeypatch, tmp_path, "chat_system", "How you work:\n- $fence_rule\n")
+    with pytest.raises(EvalError, match=r"\$fence_rule, \$speaker"):
+        with variants.chat_prompt("improved"):
+            pass
 
 
 # ── The report ────────────────────────────────────────────────────────────────────────

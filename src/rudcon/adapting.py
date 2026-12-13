@@ -7,14 +7,13 @@ Lessons switched on and Examples the Author approved. `draft` asks the Model for
 asks once more when the answer cannot be used and once to shorten a draft over a platform
 limit, and keeps the result as a new version of the draft (rudcon.draft_versions).
 
-The prompt files are read through rudcon.pieces.prompt (`prompt`, below).
+The prompt files are read with rudcon.prompt_files.prompt, like every prompt file.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from string import Template
 
 from sqlalchemy import select
 
@@ -40,20 +39,12 @@ from rudcon.piece_basics import (
     render,
     rules_for,
 )
+from rudcon.prompt_files import prompt
 from rudcon.tables import DRAFT, CoreText, Idea, Piece, utcnow
 
 log = logging.getLogger("rudcon.pieces")
 
 NO_VOICE = "The author has not written a Voice guide yet. Write plainly and directly."
-
-
-def prompt(name: str) -> Template:
-    """A prompt file, read through rudcon.pieces.prompt and not from here: a version put in
-    its place for one Evaluation run (evals/variants.py) is then the one the Model is given,
-    and the one the version of the instructions is taken from (rudcon.prompt_versions)."""
-    from rudcon import pieces
-
-    return pieces.prompt(name)
 
 
 def _parts_spec(fmt: Format) -> str:

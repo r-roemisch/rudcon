@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import logging
-from string import Template
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,7 +28,8 @@ from rudcon.knowledge import index
 from rudcon.knowledge.service import NotFound, meaning_unavailable
 from rudcon.llm import decisions, embeddings, language
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import PROMPTS, VOICE_KEY, channel_format, json_object, render
+from rudcon.pieces import VOICE_KEY, channel_format, json_object, render
+from rudcon.prompt_files import prompt
 from rudcon.tables import (
     FINISHED,
     CoreText,
@@ -348,7 +348,7 @@ def _second_opinion_messages(verdict: Verdict, result: dict) -> list[dict]:
         )
         shape = '{"level": 3, "reason": "<your reason>"}'
     fence = Fence()
-    system = Template((PROMPTS / "second_opinion.txt").read_text(encoding="utf-8")).substitute(
+    system = prompt("second_opinion").substitute(
         question=result["question"], scale=scale, shape=shape, material_rule=fence.rule
     )
     shown = json.loads(verdict.shown or "{}")
