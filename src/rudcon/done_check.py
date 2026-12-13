@@ -19,6 +19,7 @@ from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
+from rudcon.knowledge.text import cut
 from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
@@ -103,7 +104,9 @@ async def _sum_up(title: str, note: str, pages: list[dict]) -> str:
     system = Template((PROMPTS / "done_check.txt").read_text(encoding="utf-8")).substitute(
         fence_rule=fence.rule
     )
-    found = "\n\n".join(f"{p['title']} <{p['url']}>\n{p['content'][:PAGE_CHARS]}" for p in pages)
+    found = "\n\n".join(
+        f"{p['title']} <{p['url']}>\n{cut(p['content'], PAGE_CHARS)}" for p in pages
+    )
     asked = [
         {"role": "system", "content": system},
         {

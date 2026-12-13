@@ -34,11 +34,15 @@ from rudcon.errors import RudconError
 from rudcon.fence import Fence as Fence  # used as tools.Fence by the chat and Suggestions
 from rudcon.knowledge import index
 from rudcon.knowledge import service as knowledge
+from rudcon.knowledge.text import LONGEST_PASSAGE, cut
 from rudcon.tables import PUBLISHED, CoreText, Idea, Passage, Piece, Subject
 
 log = logging.getLogger("rudcon.chat.tools")
 
-PASSAGE_CHARS = 1200
+# A passage of the Knowledge base reaches the Model whole: this is the longest one the
+# splitter makes. Before, it was cut at 1,200 and still cited as the passage.
+PASSAGE_CHARS = LONGEST_PASSAGE
+# A web page is longer than a Model needs: its text is cut here, and marked as cut.
 WEB_CHARS = 1500
 MAX_SEARCHES = 3
 SEARCH_CHARS = 200
@@ -283,7 +287,8 @@ async def search_subjects(subjects: list[int], query: str, first_id: int) -> Out
                 "where": hit["where"] or hit.get("heading") or "",
                 "document_id": hit["document_id"], "idea_id": hit["idea_id"],
                 "url": hit["url"], "origin": hit["origin"],
-                "text": (stored.text if stored else _strip_marks(hit["snippet"]))[:PASSAGE_CHARS],
+                "text": cut(stored.text if stored else _strip_marks(hit["snippet"]),
+                            PASSAGE_CHARS),
             })  # fmt: skip
     if not passages:
         return Outcome(
@@ -374,7 +379,7 @@ async def web_search(searches: list[str], model_id: str, first_id: int) -> Outco
             passages.append({
                 "id": f"W{first_id + len(passages)}", "kind": "web", "title": result["title"],
                 "where": "", "document_id": None, "idea_id": None, "url": result["url"],
-                "origin": "web", "text": result["content"][:WEB_CHARS],
+                "origin": "web", "text": cut(result["content"], WEB_CHARS),
             })  # fmt: skip
     if not passages:
         return Outcome("The web searches found nothing.", "Searched the web: nothing found")

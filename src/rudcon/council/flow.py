@@ -35,6 +35,7 @@ from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.fence import Fence
 from rudcon.knowledge.service import NotFound
+from rudcon.knowledge.text import cut
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.pieces import PROMPTS, VOICE_KEY, json_object
@@ -48,6 +49,8 @@ STOPPED = (
     "or discard it."
 )
 CHAT_MESSAGES = 6
+# How much of a passage the chat found the members are shown; a longer one is marked as cut.
+SOURCE_CHARS = 800
 
 
 class RoundState(TypedDict, total=False):
@@ -84,7 +87,8 @@ def _material(db, idea_id: int, round_id: int, fence: Fence) -> str:
             who = "Author" if message.role == "author" else "Chat"
             lines.append(f"{who}: {message.text[:2000]}")
             for source in json.loads(message.sources or "[]"):
-                lines.append(f"  [{source['id']}] {source['title']}: {source['text'][:800]}")
+                found = cut(source["text"], SOURCE_CHARS)
+                lines.append(f"  [{source['id']}] {source['title']}: {found}")
         parts.append(fence.wrap("the chat so far, with the passages it found", "\n".join(lines)))
     earlier = db.scalars(
         select(CouncilRound)

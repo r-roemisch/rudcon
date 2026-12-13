@@ -150,13 +150,31 @@ def truncate(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+# What a text cut short for a Model ends with, so a part is never read, or cited, as the
+# whole.
+CUT_MARK = " […]"
+
+
+def cut(text: str, limit: int) -> str:
+    """The text, or its first `limit` characters marked as cut."""
+    return text if len(text) <= limit else text[:limit].rstrip() + CUT_MARK
+
+
 def content_hash(text: str) -> str:
     """What two documents are compared by: their words, whatever the spacing."""
     return hashlib.sha256(" ".join(text.split()).lower().encode("utf-8")).hexdigest()
 
 
-def split_passages(text: str, target: int = 900) -> list[str]:
-    """Cut text into passages of roughly `target` characters, on paragraph boundaries.
+# A passage is about this long, and never longer than twice that: a paragraph up to twice
+# the target stays whole. What searches the Knowledge base for a Model gives it passages
+# up to LONGEST_PASSAGE, so each arrives as it was stored.
+PASSAGE_TARGET = 900
+LONGEST_PASSAGE = 2 * PASSAGE_TARGET
+
+
+def split_passages(text: str, target: int = PASSAGE_TARGET) -> list[str]:
+    """Cut text into passages of roughly `target` characters, on paragraph boundaries, none
+    longer than twice the target.
 
     A paragraph longer than twice the target is cut on sentence ends, then hard.
     """
@@ -249,7 +267,7 @@ def first_heading(text: str) -> str:
     return ""
 
 
-def passage_drafts(text: str, target: int = 900) -> list[PassageDraft]:
+def passage_drafts(text: str, target: int = PASSAGE_TARGET) -> list[PassageDraft]:
     """The passages of a text document, each with the headings it sits under."""
     drafts: list[PassageDraft] = []
     for path, body in sections(text):
@@ -258,7 +276,7 @@ def passage_drafts(text: str, target: int = 900) -> list[PassageDraft]:
 
 
 def page_drafts(
-    pages: list[str], outline: list[tuple[int, int, str]], target: int = 900
+    pages: list[str], outline: list[tuple[int, int, str]], target: int = PASSAGE_TARGET
 ) -> list[PassageDraft]:
     """The passages of a paged document. Each keeps its page, and the heading of the
     outline entry it falls under when the document has an outline."""

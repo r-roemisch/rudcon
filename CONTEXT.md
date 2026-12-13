@@ -126,6 +126,10 @@ _Avoid_: Plugin, function, capability
 What the Author has collected about one Subject: documents added by hand and web sources the Author chose to keep. Each document is marked as the Author's own or someone else's. The Archive is not part of it.
 _Avoid_: Material, library, database
 
+**Passage**:
+A stretch of a document in the Knowledge base, or of a published Core text in the Archive, that search finds and a Model cites on its own.
+_Avoid_: Chunk, snippet, excerpt
+
 **Feedback**:
 What the Author's actions tell Rudcon about a Model's output: thumbs, edits to drafts, redraft notes, accepting or dismissing Suggestions, reasons for dropping Ideas, corrections to Verdicts, and the statistics of published Pieces.
 _Avoid_: Rating, signal
