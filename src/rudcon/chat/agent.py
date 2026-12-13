@@ -18,11 +18,9 @@ import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import interrupt
 
 from rudcon import lessons as lesson_rules
-from rudcon.chat import tools, web
-from rudcon.errors import RudconError
+from rudcon.chat import tools
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
@@ -35,6 +33,11 @@ OUT_OF_STEPS = "I could not finish looking into this in the steps I have. Ask ag
 UNUSABLE = (
     "The Model answered twice in a form Rudcon could not use. Ask again, or choose another "
     "Model for this message."
+)
+# What the chat's Model does when a Tool gave it nothing: it answers.
+WORDING = tools.Wording(
+    unavailable="Answer, or use another Tool.",
+    skipped="Answer with what you have.",
 )
 # A citation as the chat writes it: [P2], or several at once, [P1, W3].
 CITATION = re.compile(r"(\s?)\[([PW]\d+(?:\s*,\s*[PW]\d+)*)\]")
@@ -61,23 +64,16 @@ class TurnState(TypedDict, total=False):
 
 
 def _fence(state: TurnState) -> tools.Fence:
-    fence = tools.Fence()
-    fence.tag = state["fence"]
-    return fence
-
-
-def _uses(state: TurnState, key: str) -> int:
-    return sum(1 for outcome in state.get("outcomes", []) if outcome["tool"] == key)
+    return tools.fence_of(state["fence"])
 
 
 def _available(state: TurnState) -> list[tools.Tool]:
-    if state.get("steps", 0) >= MAX_STEPS - 1:
-        return []
-    return [
-        tools.TOOLS[key]
-        for key in state.get("tools", [])
-        if key in tools.TOOLS and _uses(state, key) < tools.TOOLS[key].uses_per_turn
-    ]
+    return tools.available(
+        state.get("tools", []),
+        state.get("outcomes", []),
+        steps=state.get("steps", 0),
+        max_steps=MAX_STEPS,
+    )
 
 
 def messages(state: TurnState) -> list[dict]:
@@ -222,45 +218,18 @@ def route(state: TurnState) -> str:
 
 
 async def act(state: TurnState) -> dict:
-    action = state["action"]
-    key = str(action.get("use"))
-    given = action.get("input") if isinstance(action.get("input"), dict) else {}
     outcomes = list(state.get("outcomes", []))
-    if key not in {tool.key for tool in _available(state)}:
-        text = f"The Tool {key!r} is not available now. Answer, or use another Tool."
-        outcomes.append({"tool": key, "input": given, "text": text, "trail": "", "passages": []})
-        return {"outcomes": outcomes}
-    numbered = sum(len(o["passages"]) for o in outcomes) + 1
-    try:
-        if key == "knowledge_base":
-            found = await tools.knowledge_base(state["idea_id"], given.get("query", ""), numbered)
-        elif key == "archive":
-            read = given.get("read")
-            found = tools.archive(int(read) if isinstance(read, int | str) and str(read).isdigit()
-                                  else None)  # fmt: skip
-        elif key == "statistics":
-            found = tools.statistics()
-        elif key == "ideas":
-            found = tools.ideas()
-        else:  # web_search: the Author confirms first
-            planned = [str(s)[:200] for s in given.get("searches") or [] if str(s).strip()]
-            planned = planned[: tools.MAX_SEARCHES] or [state["request"][:200]]
-            decision = interrupt({
-                "searches": planned, "estimated_usd": web.estimate(len(planned), state["model"]),
-            })  # fmt: skip
-            searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
-            if (decision or {}).get("skip") or not searches:
-                searches = []
-                found = tools.Outcome("The author chose not to search the web. Answer with what "
-                                      "you have.", "Skipped the web search")  # fmt: skip
-            else:
-                found = await tools.web_search(searches, state["model"], numbered)
-            given = tools.searched_as(searches)
-    except RudconError as failure:
-        found = tools.Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
-    outcomes.append({"tool": key, "input": given, "text": found.text, "trail": found.trail,
-                     "passages": found.passages})  # fmt: skip
-    return {"outcomes": outcomes}
+    idea_id = state["idea_id"]
+    outcome = await tools.use(
+        state["action"],
+        outcomes,
+        offered=_available(state),
+        wording=WORDING,
+        model=state["model"],
+        search=lambda query, first_id: tools.knowledge_base(idea_id, query, first_id),
+        fallback_search=state["request"][:200],
+    )
+    return {"outcomes": [*outcomes, outcome]}
 
 
 def _only_received(text: str, received: set[str]) -> str:

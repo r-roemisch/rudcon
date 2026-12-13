@@ -66,7 +66,7 @@ def test_the_chats_json_forms_are_valid_json():
 
 def test_the_suggestion_runs_json_forms_are_valid_json():
     state = {
-        "fence": "material-0123abcd", "tools": list(suggest_agent.USES),
+        "fence": "material-0123abcd", "tools": list(tools.TOOLS),
         "subjects": [{"id": 1, "name": "AI security", "covers": "Attacks and defences."}],
     }  # fmt: skip
     _all_valid(suggest_agent.messages(state)[0]["content"])

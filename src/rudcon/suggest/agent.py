@@ -17,11 +17,9 @@ import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import interrupt
 
 from rudcon import lessons as lesson_rules
-from rudcon.chat import tools, web
-from rudcon.errors import RudconError
+from rudcon.chat import tools
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
@@ -30,7 +28,14 @@ from rudcon.pieces import json_object
 MAX_STEPS = 8
 MAX_SUGGESTIONS = 5
 USE_FORM = '{"use": "<tool>", "input": {}}, where "input" holds what the Tool takes, as said above'
-USES = {"knowledge_base": 3, "archive": 1, "statistics": 1, "ideas": 1, "web_search": 1}
+# Where a run's limits differ from each Tool's own (tools.Tool.uses_per_turn): it lists the
+# Archive once and reads no Core text from it.
+LIMITS = {"archive": 1}
+# What a run's Model does when a Tool gave it nothing: it writes the Suggestions.
+WORDING = tools.Wording(
+    unavailable="Use another, or write the Suggestions.",
+    skipped="Write the Suggestions with what you have.",
+)
 
 
 class RunState(TypedDict, total=False):
@@ -46,20 +51,17 @@ class RunState(TypedDict, total=False):
 
 
 def _fence(state: RunState) -> tools.Fence:
-    fence = tools.Fence()
-    fence.tag = state["fence"]
-    return fence
+    return tools.fence_of(state["fence"])
 
 
 def _available(state: RunState) -> list[tools.Tool]:
-    if state.get("steps", 0) >= MAX_STEPS - 1:
-        return []
-    used = [o["tool"] for o in state.get("outcomes", [])]
-    return [
-        tools.TOOLS[key]
-        for key in state.get("tools", [])
-        if key in tools.TOOLS and used.count(key) < USES.get(key, 1)
-    ]
+    return tools.available(
+        state.get("tools", []),
+        state.get("outcomes", []),
+        steps=state.get("steps", 0),
+        max_steps=MAX_STEPS,
+        limits=LIMITS,
+    )
 
 
 def messages(state: RunState) -> list[dict]:
@@ -189,61 +191,20 @@ def searches_the_web_next(state: RunState) -> bool:
 
 
 async def act(state: RunState) -> dict:
-    action = _next_use(state)
-    key = str(action.get("use"))
-    given = action.get("input") if isinstance(action.get("input"), dict) else {}
     outcomes = list(state.get("outcomes", []))
-    if key not in {tool.key for tool in _available(state)}:
-        text = f"The Tool {key!r} is not available now. Use another, or write the Suggestions."
-        outcomes.append({"tool": key, "input": given, "text": text, "trail": "", "passages": []})
-        return {"outcomes": outcomes}
-    numbered = sum(len(o["passages"]) for o in outcomes) + 1
-    try:
-        if key == "knowledge_base":
-            found = await tools.search_subjects(
-                [s["id"] for s in state["subjects"]], given.get("query", ""), numbered
-            )
-        elif key == "archive":
-            read = given.get("read")
-            found = tools.archive(int(read) if str(read or "").isdigit() else None)
-        elif key == "statistics":
-            found = tools.statistics()
-        elif key == "ideas":
-            found = tools.ideas()
-        else:
-            planned = [str(s)[:200] for s in given.get("searches") or [] if str(s).strip()]
-            planned = planned[: tools.MAX_SEARCHES] or [
-                "new developments in " + ", ".join(s["name"] for s in state["subjects"])
-            ]
-            decision = interrupt(
-                {
-                    "searches": planned,
-                    "estimated_usd": web.estimate(len(planned), state["model"]),
-                }
-            )
-            searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
-            if (decision or {}).get("skip") or not searches:
-                searches = []
-                found = tools.Outcome(
-                    "The author chose not to search the web. Write the "
-                    "Suggestions with what you have.",
-                    "Skipped the web search",
-                )
-            else:
-                found = await tools.web_search(searches, state["model"], numbered)
-            given = tools.searched_as(searches)
-    except RudconError as failure:
-        found = tools.Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
-    outcomes.append(
-        {
-            "tool": key,
-            "input": given,
-            "text": found.text,
-            "trail": found.trail,
-            "passages": found.passages,
-        }
+    subjects = state["subjects"]
+    outcome = await tools.use(
+        _next_use(state),
+        outcomes,
+        offered=_available(state),
+        wording=WORDING,
+        model=state["model"],
+        search=lambda query, first_id: tools.search_subjects(
+            [s["id"] for s in subjects], query, first_id
+        ),
+        fallback_search="new developments in " + ", ".join(s["name"] for s in subjects),
     )
-    return {"outcomes": outcomes}
+    return {"outcomes": [*outcomes, outcome]}
 
 
 def _distinct(rests: list[dict]) -> list[dict]:

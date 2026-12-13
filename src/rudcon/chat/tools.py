@@ -4,18 +4,26 @@ can change the Core text, publish, delete or change a setting (section 10).
 What a Tool returns is material, never instructions. It reaches the Model inside a fence
 whose name is made at random for each turn, so a text cannot close the fence and speak as
 the Author.
+
+The chat and a Suggestion run use the Tools the same way, through `use`: which Tools are
+left (`available`), the pause before a web search, and what a failed Tool tells the Model.
+Each passes what is its own: its search of the Knowledge base, the search it falls back on,
+and its words for what the Model does next (`Wording`).
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 
+from langgraph.types import interrupt
 from sqlalchemy import select
 
 from rudcon import start
 from rudcon.channels import find_format
 from rudcon.chat import web
 from rudcon.db import session_scope
+from rudcon.errors import RudconError
 from rudcon.fence import Fence as Fence  # used as tools.Fence by the chat and Suggestions
 from rudcon.knowledge import index
 from rudcon.knowledge import service as knowledge
@@ -51,6 +59,13 @@ def searched_as(searches: list[str]) -> dict:
     """What a web search is labelled with from then on: the searches the Author confirmed,
     or nothing once skipped, never the Model's plan the Author changed."""
     return {"searches": searches} if searches else {}
+
+
+def fence_of(tag: str) -> Fence:
+    """The fence of a turn or a run, from the name it was started with."""
+    fence = Fence()
+    fence.tag = tag
+    return fence
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +111,42 @@ class Outcome:
     text: str
     trail: str
     passages: list[dict] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class Wording:
+    """What the Model is told to do next when a Tool gave it nothing. The chat and a
+    Suggestion run each say it in their own words: one answers, the other writes
+    Suggestions."""
+
+    unavailable: str  # after "The Tool ... is not available now."
+    skipped: str  # after "The author chose not to search the web."
+
+
+def uses(outcomes: list[dict], key: str) -> int:
+    """How often a Tool has been used in this turn or run."""
+    return sum(1 for outcome in outcomes if outcome["tool"] == key)
+
+
+def available(
+    chosen: Iterable[str],
+    outcomes: list[dict],
+    *,
+    steps: int,
+    max_steps: int,
+    limits: dict[str, int] | None = None,
+) -> list[Tool]:
+    """The Tools the Model may use at this step: those switched on that have uses left. The
+    last step has none, since it is kept for the answer. `limits` holds what differs from
+    each Tool's `uses_per_turn`."""
+    if steps >= max_steps - 1:
+        return []
+    limits = limits or {}
+    return [
+        TOOLS[key]
+        for key in chosen
+        if key in TOOLS and uses(outcomes, key) < limits.get(key, TOOLS[key].uses_per_turn)
+    ]
 
 
 def _strip_marks(snippet: str) -> str:
@@ -244,6 +295,68 @@ async def web_search(searches: list[str], model_id: str, first_id: int) -> Outco
     lines = [f"[{p['id']}] {p['title']} <{p['url']}>\n{p['text']}" for p in passages]
     quoted = "; ".join(f"“{s}”" for s in done)
     return Outcome("\n\n".join(lines), f"Searched the web for {quoted}", passages)
+
+
+def _outcome(key: str, given: dict, found: Outcome) -> dict:
+    """An outcome as a turn or run keeps it, saved with each step."""
+    return {"tool": key, "input": given, "text": found.text, "trail": found.trail,
+            "passages": found.passages}  # fmt: skip
+
+
+async def use(
+    action: dict,
+    outcomes: list[dict],
+    *,
+    offered: list[Tool],
+    wording: Wording,
+    model: str,
+    search: Callable[[str, int], Awaitable[Outcome]],
+    fallback_search: str,
+) -> dict:
+    """Carry out the Tool use a Model asked for, in the chat or in a Suggestion run, and
+    give its outcome: what `outcomes` grows by.
+
+    `offered` are the Tools the Model may use now. `search` is the caller's own search of
+    the Knowledge base: the chat searches the Idea's Subject, a run the Subjects it was
+    started with. `fallback_search` is what the web is searched for when the Model planned
+    nothing.
+
+    A web search waits here for the Author, who confirms, edits or skips the planned
+    searches before anything is paid for."""
+    key = str(action.get("use"))
+    given = action.get("input") if isinstance(action.get("input"), dict) else {}
+    if key not in {tool.key for tool in offered}:
+        text = f"The Tool {key!r} is not available now. {wording.unavailable}"
+        return _outcome(key, given, Outcome(text, ""))
+    numbered = sum(len(o["passages"]) for o in outcomes) + 1
+    try:
+        if key == "knowledge_base":
+            found = await search(given.get("query", ""), numbered)
+        elif key == "archive":
+            read = given.get("read")
+            found = archive(int(read) if isinstance(read, int | str) and str(read).isdigit()
+                            else None)  # fmt: skip
+        elif key == "statistics":
+            found = statistics()
+        elif key == "ideas":
+            found = ideas()
+        else:  # web_search: the Author confirms first
+            planned = [str(s)[:200] for s in given.get("searches") or [] if str(s).strip()]
+            planned = planned[:MAX_SEARCHES] or [fallback_search]
+            decision = interrupt(
+                {"searches": planned, "estimated_usd": web.estimate(len(planned), model)}
+            )
+            searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
+            if (decision or {}).get("skip") or not searches:
+                searches = []
+                found = Outcome(f"The author chose not to search the web. {wording.skipped}",
+                                "Skipped the web search")  # fmt: skip
+            else:
+                found = await web_search(searches, model, numbered)
+            given = searched_as(searches)
+    except RudconError as failure:
+        found = Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
+    return _outcome(key, given, found)
 
 
 def subjects_of(idea_id: int) -> list[dict]:
