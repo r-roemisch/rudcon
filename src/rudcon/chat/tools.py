@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 
 from rudcon import start
+from rudcon.answers import ToolUse
 from rudcon.channels import find_format
 from rudcon.chat import web
 from rudcon.db import session_scope
@@ -424,8 +425,8 @@ async def use(
 
     A Tool that fails, in a way Rudcon foresaw or not, does not end the turn or the run:
     the Model is told, and the Author sees it among the steps."""
-    key = str(action.get("use"))
-    given = action.get("input") if isinstance(action.get("input"), dict) else {}
+    asked_for = ToolUse.of(action)
+    key, given = asked_for.use, asked_for.input
     if key not in {tool.key for tool in offered}:
         text = f"The Tool {key!r} is not available now. {wording.unavailable}"
         return _outcome(key, given, Outcome(text, ""))

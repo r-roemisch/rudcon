@@ -29,6 +29,7 @@ from langgraph.types import Command, interrupt
 from sqlalchemy import select
 
 from rudcon import feedback, running, runs, settings_store, tracing
+from rudcon.answers import CouncilSummary
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -37,7 +38,7 @@ from rudcon.knowledge.service import NotFound
 from rudcon.knowledge.text import cut
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
-from rudcon.pieces import VOICE_KEY, json_object
+from rudcon.pieces import VOICE_KEY
 from rudcon.prompt_files import prompt
 from rudcon.runs import checkpoints_file
 from rudcon.tables import ChatMessage, CoreText, CouncilRound, Idea, utcnow
@@ -179,14 +180,6 @@ async def _reply(round_id: int, seat: dict) -> None:
     _store(round_id, "replies", seat["seat"], entry)
 
 
-def _points(value: object) -> list[str]:
-    """The points of one of the summary's lists, at most eight. One written as a line of
-    text, not as a list of one, is one point: read as a list it would be its letters."""
-    if isinstance(value, str):
-        value = [value] if value.strip() else []
-    return [str(point) for point in value or []][:8] if isinstance(value, list) else []
-
-
 async def _summary(round_id: int) -> None:
     fence = Fence()
     with session_scope() as db:
@@ -217,7 +210,7 @@ async def _summary(round_id: int) -> None:
             spec, asked, task="council", purpose="council summary", max_tokens=1500, json_mode=True
         )
         try:
-            parsed = json_object(answer.text)
+            parsed = CouncilSummary.read(answer.text)
         except ValueError as problem:
             again = asked + [
                 {"role": "assistant", "content": answer.text},
@@ -235,16 +228,15 @@ async def _summary(round_id: int) -> None:
                 max_tokens=1500,
                 json_mode=True,
             )
-            parsed = json_object(answer.text)
+            parsed = CouncilSummary.read(answer.text)
         summary.update(
             {
-                "agreements": _points(parsed.get("agreements")),
-                "disagreements": _points(parsed.get("disagreements")),
+                "agreements": parsed.agreements,
+                "disagreements": parsed.disagreements,
                 "proposals": [
-                    {"label": str(p.get("label") or "A passage")[:120], "text": p["text"].strip()}
-                    for p in parsed.get("proposals") or []
-                    if isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip()
-                ][:5],
+                    {"label": proposed.label, "text": proposed.text.strip()}
+                    for proposed in parsed.proposals
+                ],
                 "status": "done",
                 "error": "",
             }

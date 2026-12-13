@@ -20,11 +20,11 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from rudcon import lessons as lesson_rules
+from rudcon.answers import ChatAnswer, ChatStep, json_object
 from rudcon.chat import tools
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import json_object
 from rudcon.prompt_files import prompt
 
 MAX_STEPS = 6
@@ -156,10 +156,8 @@ def _action(text: str) -> dict:
     """The Model's JSON object, in one of its two forms. Raises ValueError saying what is
     wrong."""
     action = json_object(text)
-    answer, use = action.get("answer"), action.get("use")
-    if (isinstance(answer, str) and answer.strip()) or (isinstance(use, str) and use.strip()):
-        return action
-    raise ValueError('it has neither an "answer" nor a Tool to "use"')
+    ChatStep.of(action)
+    return action
 
 
 def _words(text: str) -> str:
@@ -234,21 +232,17 @@ def _cited(text: str) -> set[str]:
 
 
 def finish(state: TurnState) -> dict:
-    action = state.get("action") or {}
-    reply = action.get("answer")
-    if not isinstance(reply, str) or not reply.strip():
-        reply = OUT_OF_STEPS
+    answer = ChatAnswer.of(state.get("action") or {})
+    reply = answer.answer if answer.answer.strip() else OUT_OF_STEPS
     passages = [p for o in state.get("outcomes", []) for p in o["passages"]]
     received = {p["id"] for p in passages}
     reply = _only_received(reply, received)
     inserts = [
-        {"label": str(item.get("label") or "A passage")[:120],
-         "text": _only_received(item["text"], received).strip()}
-        for item in action.get("insert") or []
-        if isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip()
-    ][:5]  # fmt: skip
+        {"label": proposed.label, "text": _only_received(proposed.text, received).strip()}
+        for proposed in answer.insert
+    ]
     # The sources are the passages the answer relied on: listed in "used", or cited.
-    used = {str(u) for u in action.get("used") or [] if isinstance(u, str | int)}
+    used = set(answer.used)
     used |= _cited(reply) | {i for item in inserts for i in _cited(item["text"])}
     sources = [p for p in passages if p["id"] in used]
     return {"reply": reply.strip(), "sources": sources, "inserts": inserts}

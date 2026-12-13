@@ -19,11 +19,11 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from rudcon import lessons as lesson_rules
+from rudcon.answers import Suggestions, json_object
 from rudcon.chat import tools
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import json_object
 from rudcon.prompt_files import prompt
 
 MAX_STEPS = 8
@@ -207,16 +207,13 @@ IDEA_REF = re.compile(r"^idea\s*(\d+)$", re.IGNORECASE)
 
 
 def finish(state: RunState) -> dict:
-    action = state.get("action") or {}
+    written = Suggestions.of(state.get("action") or {})
     passages = {p["id"]: p for o in state.get("outcomes", []) for p in o["passages"]}
     by_name = {s["name"].lower(): s["id"] for s in state["subjects"]}
     found = []
-    for item in action.get("suggestions") or []:
-        if not isinstance(item, dict) or not str(item.get("title") or "").strip():
-            continue
+    for item in written.suggestions:
         rests = []
-        for ref in item.get("rests_on") or []:
-            ref = str(ref).strip()
+        for ref in item.rests_on:
             if ref in passages:
                 p = passages[ref]
                 rests.append(
@@ -236,12 +233,12 @@ def finish(state: RunState) -> dict:
                         "where": "Archive",
                     }
                 )
-        subject = by_name.get(str(item.get("subject") or "").strip().lower())
+        subject = by_name.get(item.subject.strip().lower())
         found.append(
             {
-                "title": str(item["title"]).strip()[:300],
-                "note": str(item.get("note") or "")[:3000],
-                "reason": str(item.get("reason") or "")[:500],
+                "title": item.title,
+                "note": item.note,
+                "reason": item.reason,
                 "rests_on": _distinct(rests)[:10],
                 "subject_id": subject
                 if subject

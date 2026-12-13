@@ -14,7 +14,8 @@ from sqlalchemy import select
 
 from rudcon import lengths, running, settings_store
 from rudcon import lessons as lesson_rules
-from rudcon.adapting import _model_keys, json_object, messages, prompt
+from rudcon.adapting import _model_keys, messages, prompt
+from rudcon.answers import PartOptions
 from rudcon.channels import Format, Part
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -61,12 +62,8 @@ def _current(part: Part, post: int | None, fields: dict) -> str:
 def parse_options(text: str, current: str) -> list[str]:
     """Up to three new versions from a Model's answer. Raises ValueError saying what is
     wrong."""
-    answer = json_object(text)
-    given = answer.get("options")
-    if not isinstance(given, list) or not all(isinstance(v, str) for v in given):
-        raise ValueError('"options" is not a list of strings')
     found: list[str] = []
-    for value in (v.strip() for v in given):
+    for value in PartOptions.read(text).options:
         if value and value != current.strip() and value not in found:
             found.append(value)
     if not found:

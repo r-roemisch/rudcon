@@ -19,6 +19,7 @@ from langgraph.types import Command
 from sqlalchemy import select
 
 from rudcon import feedback, lessons, prompt_versions, runs, settings_store, tracing
+from rudcon.answers import Variants
 from rudcon.chat import tools
 from rudcon.chat.service import TOOLS_KEY
 from rudcon.db import session_scope
@@ -27,7 +28,6 @@ from rudcon.knowledge.service import NotFound
 from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import json_object
 from rudcon.prompt_files import prompt
 from rudcon.runs import checkpoints_file
 from rudcon.suggest import agent
@@ -386,14 +386,7 @@ async def sharpen(idea_id: int) -> None:
     ]
     answer = await language.complete("suggest", asked, purpose="sharpen", json_mode=True)
     try:
-        parsed = json_object(answer.text)
-        found = [
-            v
-            for v in parsed.get("variants") or []
-            if isinstance(v, dict) and str(v.get("title") or "").strip()
-        ]
-        if not found:
-            raise ValueError("no variants")
+        found = Variants.read(answer.text).variants
     except ValueError as problem:
         raise ModelError(
             f"The Model for Suggestions gave no usable variants ({problem}). Try again.",
@@ -413,9 +406,9 @@ async def sharpen(idea_id: int) -> None:
             db.add(
                 Suggestion(
                     kind="sharpen",
-                    title=str(variant["title"]).strip()[:300],
-                    note=str(variant.get("note") or "")[:3000],
-                    reason=str(variant.get("reason") or "")[:500],
+                    title=variant.title,
+                    note=variant.note,
+                    reason=variant.reason,
                     rests_on=json.dumps(
                         [
                             {

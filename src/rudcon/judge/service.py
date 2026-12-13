@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rudcon import feedback, settings_store, start
+from rudcon.answers import LevelOpinion, PercentOpinion
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
 from rudcon.fence import Fence
@@ -28,7 +29,7 @@ from rudcon.knowledge import index
 from rudcon.knowledge.service import NotFound, meaning_unavailable
 from rudcon.llm import decisions, embeddings, language
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import VOICE_KEY, channel_format, json_object, render
+from rudcon.pieces import VOICE_KEY, channel_format, render
 from rudcon.prompt_files import prompt
 from rudcon.tables import (
     FINISHED,
@@ -359,24 +360,13 @@ def _second_opinion_messages(verdict: Verdict, result: dict) -> list[dict]:
 
 
 def _parse_opinion(kind: str, text: str) -> dict:
-    answer = json_object(text)
-    reason = answer.get("reason")
-    if not isinstance(reason, str) or not reason.strip():
-        raise ValueError('"reason" is missing')
-    # null: the material is not enough to judge, and the reason says what is missing.
+    # A percent or level of None: the material is not enough to judge, and the reason
+    # says what is missing.
     if kind == crit.PERCENT:
-        value = answer.get("percent")
-        if value is None:
-            return {"percent": None, "reason": reason.strip()}
-        if not isinstance(value, int | float) or not 0 <= value <= 100:
-            raise ValueError('"percent" is not a number from 0 to 100')
-        return {"percent": round(value), "reason": reason.strip()}
-    value = answer.get("level")
-    if value is None:
-        return {"level": None, "reason": reason.strip()}
-    if not isinstance(value, int | float) or not 1 <= value <= 5:
-        raise ValueError('"level" is not a level from 1 to 5')
-    return {"level": round(value), "reason": reason.strip()}
+        percent = PercentOpinion.read(text)
+        return {"percent": percent.percent, "reason": percent.reason}
+    level = LevelOpinion.read(text)
+    return {"level": level.level, "reason": level.reason}
 
 
 async def second_opinion(verdict_id: int, key: str) -> dict:

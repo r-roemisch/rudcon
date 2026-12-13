@@ -14,6 +14,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from rudcon.answers import Lessons
 from rudcon.channels import BY_KEY
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -129,8 +130,6 @@ def _what(db: Session, item: Feedback) -> str:
 
 async def review() -> list[dict]:
     """Have a Model propose Lessons from the Feedback since the last review."""
-    from rudcon.pieces import json_object
-
     fence = Fence()
     with session_scope() as db:
         items = db.scalars(
@@ -163,7 +162,7 @@ async def review() -> list[dict]:
     ]
     answer = await language.complete("chat", asked, purpose="review feedback", json_mode=True)
     try:
-        proposed = json_object(answer.text).get("lessons") or []
+        proposed = Lessons.read(answer.text).lessons
     except ValueError as problem:
         raise ModelError(
             f"The review answered with something unusable ({problem}). Try again.",
@@ -173,18 +172,13 @@ async def review() -> list[dict]:
     known = set(ids)
     made = []
     with session_scope() as db:
-        for item in proposed if isinstance(proposed, list) else []:
-            if not isinstance(item, dict):
-                continue
-            rests = sorted(
-                {int(i) for i in item.get("rests_on") or [] if str(i).isdigit() and int(i) in known}
-            )
-            text = " ".join(str(item.get("text") or "").split())[:500]
-            if item.get("place") not in PLACES or not text or len(rests) < MIN_ITEMS:
+        for item in proposed:
+            rests = sorted({number for number in item.rests_on if number in known})
+            if item.place not in PLACES or not item.text or len(rests) < MIN_ITEMS:
                 continue
             lesson = Lesson(
-                place=item["place"],
-                text=text,
+                place=item.place,
+                text=item.text,
                 status="proposed",
                 rests_on=json.dumps(rests),
                 model=answer.model,

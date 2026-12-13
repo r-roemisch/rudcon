@@ -17,6 +17,7 @@ set-ups (evals/README.md). A step that fails is left out, and the search says so
 
 from __future__ import annotations
 
+from rudcon.answers import Reordered, Reworded
 from rudcon.config import get_settings
 from rudcon.fence import Fence
 from rudcon.llm import language
@@ -46,12 +47,6 @@ def _spec():
     return spec
 
 
-def _json(text: str) -> dict:
-    from rudcon.pieces import json_object  # here, not above: pieces imports the Knowledge base
-
-    return json_object(text)
-
-
 def reword_messages(query: str, fence: Fence) -> list[dict]:
     rules = [
         "You help search an author's collection of documents. You are given one question.",
@@ -77,10 +72,9 @@ async def reword(query: str) -> list[str]:
         _spec(), reword_messages(query, Fence()), task=TASK, purpose="search: reword",
         json_mode=True, max_tokens=ANSWER_TOKENS,
     )  # fmt: skip
-    parsed = _json(answer.text)
+    reworded = Reworded.read(answer.text)
     wordings: list[str] = []
-    for key in ("plain", "other_language"):
-        wording = " ".join(str(parsed.get(key) or "").split())[:WORDING_CHARS]
+    for wording in (reworded.plain[:WORDING_CHARS], reworded.other_language[:WORDING_CHARS]):
         known = [query.lower(), *(w.lower() for w in wordings)]
         if wording and wording.lower() not in known:
             wordings.append(wording)
@@ -118,12 +112,9 @@ async def reorder(query: str, passages: list[tuple[str, str]]) -> list[int]:
         _spec(), reorder_messages(query, passages, Fence()), task=TASK,
         purpose="search: reorder", json_mode=True, max_tokens=ANSWER_TOKENS,
     )  # fmt: skip
-    named = _json(answer.text).get("order")
-    if not isinstance(named, list):
-        raise ValueError("it gave no order")
     order: list[int] = []
-    for name in named:
-        text = str(name).strip().upper()
+    for name in Reordered.read(answer.text).order:
+        text = name.strip().upper()
         if text.startswith("S") and text[1:].isdigit():
             position = int(text[1:]) - 1
             if 0 <= position < len(passages) and position not in order:

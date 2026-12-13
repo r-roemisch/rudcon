@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 
+from rudcon.answers import DoneSummary
 from rudcon.chat import tools, web
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -22,7 +23,6 @@ from rudcon.knowledge.text import cut
 from rudcon.llm import language, tasks
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
-from rudcon.pieces import json_object
 from rudcon.prompt_files import prompt
 from rudcon.tables import OPEN, Idea, utcnow
 
@@ -116,13 +116,11 @@ async def _sum_up(title: str, note: str, pages: list[dict]) -> str:
     ]
     reply = await language.complete("suggest", asked, purpose="has it been done", json_mode=True)
     try:
-        summary = " ".join(str(json_object(reply.text).get("summary") or "").split())
-        if not summary:
-            raise ValueError("no summary")
+        summary = DoneSummary.read(reply.text).summary
     except ValueError as problem:
         raise ModelError(
             f"The Model for Suggestions gave no usable summary ({problem}). Try again.",
             code="bad_answer",
             retry=True,
         ) from problem
-    return summary[:1200]
+    return summary

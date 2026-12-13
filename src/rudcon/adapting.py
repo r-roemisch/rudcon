@@ -20,6 +20,7 @@ from sqlalchemy import select
 from rudcon import examples as examples_module
 from rudcon import feedback, lengths, running, settings_store
 from rudcon import lessons as lesson_rules
+from rudcon.answers import json_object
 from rudcon.channels import Channel, Format
 from rudcon.db import session_scope
 from rudcon.draft_failures import forget_failure
@@ -70,20 +71,6 @@ def _parts_spec(fmt: Format) -> str:
 
 def _model_keys(fmt: Format) -> list[str]:
     return [part.key for part in fmt.parts if part.by_model]
-
-
-def json_object(text: str) -> dict:
-    """The JSON object in a Model's answer, which may come inside a code fence."""
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end < start:
-        raise ValueError("there is no JSON object in it")
-    try:
-        value = json.loads(text[start : end + 1])
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"its JSON does not parse ({exc.msg})") from exc
-    if not isinstance(value, dict):
-        raise ValueError("it is not a JSON object")
-    return value
 
 
 def parse_draft(fmt: Format, text: str) -> dict:
