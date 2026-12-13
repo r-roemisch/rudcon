@@ -18,7 +18,8 @@ allowed up to $0.50 of their own key for one measurement: part A's search set-up
 words, by meaning, reworded, reordered), which were built after the key had ended. That round
 has a baseline file and a ceiling of its own and no end time; it pays for nothing but part A.
 Rudcon itself uses the same key, so what the Author spends in Rudcon while a command of the
-round runs counts against it too.
+round runs counts against it too. On 13 December 2026 the Author allowed up to $0.05 of the
+round for one more measurement of part A: how strong a match is (docs/review.md).
 """
 
 from __future__ import annotations
@@ -274,7 +275,7 @@ async def status(
     if own_file.is_file():
         own = json.loads(own_file.read_text(encoding="utf-8"))
         lines.append(
-            f"{OWN_ROUND}, for the search set-ups, has spent "
+            f"{OWN_ROUND}, for part A, has spent "
             f"${float(own.get('measured_usd', 0.0)):.4f} of ${OWN_ROUND_USD:.2f}."
         )
     return "\n".join(lines)

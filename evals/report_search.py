@@ -52,7 +52,8 @@ def search_setups_table(rows: list[dict]) -> list[dict]:
     by_setup: dict[str | None, list[dict]] = defaultdict(list)
     for row in done([r for r in rows if r["part"] == "A"]):
         by_setup[row.get("variant")].append(row)
-    if not any(key for key in by_setup):
+    # Rows of another kind (how strong a match is) are not a set-up.
+    if not any(key for key, _ in SETUPS if key in by_setup):
         return []
     today = {row["case_id"]: row for row in by_setup.get(None, [])}
     entries = []

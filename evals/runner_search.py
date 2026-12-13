@@ -2,12 +2,19 @@
 search, once per search set-up asked for, and the case passes when the passage that answers
 it is among the first five results.
 
+Asked for by the name "strength", part A also measures how strong a match is: what the
+knowledge_base Tool would give a Model for each question, and how close in meaning each of
+those passages is. It asks the questions the Knowledge base cannot answer too, so that the
+passages given when there is nothing to find stand beside the right ones.
+
 `SearchPart` is one of the classes `Runner` (evals.runner) is made of: its methods are
 the Runner's own, and `self` in them is the Runner.
 """
 
 from __future__ import annotations
 
+from evals.env import EvalError
+from rudcon.chat import tools
 from rudcon.knowledge import index
 from rudcon.knowledge import service as knowledge
 
@@ -21,6 +28,10 @@ SEARCH_SETUPS: dict[str, dict] = {
     "reordered": {"reorder": True},
     "reworded+reordered": {"reword": True, "reorder": True},
 }
+# Not a set-up of search: today's search once more, measured for how strong a match is.
+# Asked for by this name beside the set-ups; its rows carry it as their variant, and the
+# report shows them in a table of their own.
+STRENGTH = "strength"
 
 
 class SearchPart:
@@ -37,8 +48,16 @@ class SearchPart:
                 variant=None if s == "today" else s,
             )  # fmt: skip
             for s in self.options.search_setups
+            if s != STRENGTH
             for c in self.golden["A"]
         ]
+        if STRENGTH in self.options.search_setups:
+            jobs += [
+                lambda c=c: self.case(
+                    "A", c, None, lambda c=c: self.strength_case(c), variant=STRENGTH
+                )
+                for c in [*self.golden["A"], *self.golden.get("U", [])]
+            ]
         await self._gather(jobs)
 
     async def search_case(self, case: dict, setup: str = "today") -> dict:
@@ -78,6 +97,61 @@ class SearchPart:
                 "same_document": same_document,
             },
             "passed": bool(rank),
+            "why": why,
+        }
+
+    async def strength_case(self, case: dict) -> dict:
+        """The passages the knowledge_base Tool would give a Model for the question, each
+        with how close in meaning it is. A case of the questions the Knowledge base cannot
+        answer names no passage: every passage given for it is one too many."""
+        found = await knowledge.search(
+            case["subject_id"],
+            case["question"],
+            mine=None,
+            limit=tools.FOUND_PER_SUBJECT,
+            reword=False,
+            reorder=False,
+        )
+        if found.words_only_because:
+            raise EvalError(
+                "The search went by words only, so there is no match by meaning to measure: "
+                f"{found.words_only_because}"
+            )
+        given = found.hits[: tools.PASSAGES_GIVEN]
+        right = case.get("passage_id")
+        ids = [hit["passage_id"] for hit in given]
+        rank = ids.index(right) + 1 if right in ids else None
+
+        def kind(hit: dict) -> str:
+            if right is None:
+                return "no answer"
+            if hit["passage_id"] == right:
+                return "right"
+            return "same document" if hit["document_id"] == case["document_id"] else "other"
+
+        if right is None:
+            expected = {"why_unanswerable": case.get("why_unanswerable", "")}
+            why = ""
+        else:
+            expected = {"document": case["document_title"], "passage": case["passage_text"]}
+            why = "" if rank else "The right passage was not among the passages given."
+        return {
+            "input": {"question": case["question"], "subject": case["subject"]},
+            "expected": expected,
+            "output": {
+                "given": [
+                    {
+                        **_hit(hit),
+                        "found_by": hit["found_by"],
+                        "meaning_score": hit["meaning_score"],
+                        "is": kind(hit),
+                    }
+                    for hit in given
+                ]
+            },
+            "scores": {"answerable": right is not None, "rank": rank, "hit": bool(rank)},
+            # Nothing to fail for a question with no answer: the passages given are the finding.
+            "passed": bool(rank) or right is None,
             "why": why,
         }
 

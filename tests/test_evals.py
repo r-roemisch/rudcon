@@ -25,6 +25,7 @@ from evals import (
     meter,
     ran_on,
     report,
+    report_strength,
     runner,
     texts,
     variants,
@@ -1413,8 +1414,200 @@ def test_an_unknown_search_setup_is_refused_by_name():
     from evals.__main__ import EvalError, _setups
 
     assert _setups("today, Reworded") == ("today", "reworded")
+    assert _setups("strength") == ("strength",) and "strength" not in runner.SEARCH_SETUPS
     with pytest.raises(EvalError, match="Unknown search set-up.*sideways.*the set-ups are today"):
         _setups("today,sideways")
+
+
+# ── How strong a match is ─────────────────────────────────────────────────────────────
+
+
+async def test_part_a_measures_how_strong_a_match_is_with_and_without_an_answer(
+    copy_with_documents, guard, tmp_path
+):
+    subjects, added, add = copy_with_documents
+    security = subjects[1]
+    await add(security["id"], "Cars", "Cars need regular service to stay safe.")
+    await add(security["id"], "Money", "Budget and cost of the pilot, with one car pool.")
+    with session_scope() as session:
+        right = session.scalars(select(Passage).where(Passage.source_id == added["Cars"])).one()
+    asked = {"subject_id": security["id"], "subject": security["name"], "checked": True}
+    found = {
+        "A": [
+            {
+                **asked,
+                "id": "A-001",
+                "part": "A",
+                "question": "automobile upkeep",  # no word in common with the passage
+                "passage_id": right.id,
+                "neighbours": [],
+                "document_id": added["Cars"],
+                "document_title": "Cars",
+                "passage_text": right.text,
+            }
+        ],
+        "U": [
+            {
+                **asked,
+                "id": "B-U01",
+                "part": "B",
+                "question": "benchmark results of the testing",
+                "why_unanswerable": "No document is about benchmarks.",
+            }
+        ],
+    }
+    run = runner.Runner(
+        "r4",
+        found,
+        runner.Options(parts=("A",), search_setups=("today", "strength"), concurrency=1),
+        guard,
+        FakeGrader(),
+        tmp_path / "r4.json",
+        log=lambda _: None,
+    )
+    results = await run.run()
+    rows = {(r["case_id"], r["variant"]): r for r in results["cases"]}
+    assert set(rows) == {("A-001", None), ("A-001", "strength"), ("B-U01", "strength")}
+    assert all(r["part"] == "A" and r["status"] == "done" for r in rows.values())
+    # A question with an answer: the right passage is close, the other one given is not.
+    with_answer = rows[("A-001", "strength")]
+    cars, money = with_answer["output"]["given"]
+    assert (cars["is"], cars["found_by"], money["is"]) == ("right", ["meaning"], "other")
+    assert cars["meaning_score"] > 0.99 > money["meaning_score"]
+    assert with_answer["scores"] == {"answerable": True, "rank": 1, "hit": True}
+    # A question with no answer still gets both passages: the nearest there are, and far.
+    without = rows[("B-U01", "strength")]
+    assert [p["is"] for p in without["output"]["given"]] == ["no answer", "no answer"]
+    assert all(p["meaning_score"] < 0.1 for p in without["output"]["given"])
+    assert without["passed"] is True and without["scores"]["answerable"] is False
+
+    latest = report.latest_rows([results])
+    table = report.strength_table(latest)
+    assert (table["answerable"], table["unanswerable"], table["right_given"]) == (1, 1, 1)
+    assert [line["name"] for line in table["lines"]] == [
+        "The right passage",
+        "A passage of another document",
+        "A passage given for a question with no answer",
+        "The closest passage given for a question with no answer",
+    ]
+    # Part A's own result and the set-ups table count today's search only.
+    part = report.summarise(latest, results["today"])["A"]
+    assert (part.cases, part.scores[0].shown) == (1, "100%")
+    assert report.search_setups_table(latest) == []
+
+
+async def test_a_search_by_words_alone_is_no_measurement_of_strength(
+    copy_with_documents, guard, tmp_path, monkeypatch
+):
+    subjects, added, add = copy_with_documents
+    await add(subjects[1]["id"], "Pilots", body("pilot", 2))
+    found = await golden_for_runner(subjects, added)
+    monkeypatch.setattr(knowledge, "meaning_unavailable", lambda: "No embedding Model is set.")
+    run = runner.Runner(
+        "r5",
+        found,
+        runner.Options(parts=("A",), search_setups=("strength",), concurrency=1),
+        guard,
+        FakeGrader(),
+        tmp_path / "r5.json",
+        log=lambda _: None,
+    )
+    results = await run.run()
+    assert {r["status"] for r in results["cases"]} == {"error"}
+    assert "went by words only" in results["cases"][0]["error"]
+    assert "No embedding Model is set." in results["cases"][0]["error"]
+    assert report.strength_table(report.latest_rows([results])) == {}
+
+
+def _given(kind: str, score: float | None, found_by: str = "meaning") -> dict:
+    return {"is": kind, "meaning_score": score, "found_by": found_by.split("+")}
+
+
+def _strength_row(case_id: str, answerable: bool, given: list[dict]) -> dict:
+    return {
+        "part": "A",
+        "case_id": case_id,
+        "variant": "strength",
+        "status": "done",
+        "scores": {"answerable": answerable},
+        "output": {"given": given},
+    }
+
+
+def test_the_strength_table_sets_the_right_passages_beside_the_rest_and_tries_floors():
+    assert runner.STRENGTH == report_strength.STRENGTH == "strength"
+    rows = [
+        _strength_row(
+            "A-001",
+            True,
+            [
+                _given("right", 0.80),
+                _given("same document", 0.62, "meaning+words"),
+                _given("other", 0.41),
+                _given("other", None, "words"),
+            ],
+        ),
+        _strength_row("A-002", True, [_given("right", 0.52), _given("other", 0.44)]),
+        # Found by its words too: a floor leaves it, however far it is.
+        _strength_row("A-003", True, [_given("right", 0.30, "meaning+words")]),
+        _strength_row("B-U01", False, [_given("no answer", 0.47), _given("no answer", 0.38)]),
+        _strength_row("B-U02", False, [_given("no answer", 0.36)]),
+        {**_strength_row("A-004", True, []), "status": "error"},
+        {**_strength_row("A-001", True, [_given("right", 0.99)]), "variant": None},
+    ]
+    table = report_strength.strength_table(rows)
+    assert (table["answerable"], table["unanswerable"], table["right_given"]) == (3, 2, 3)
+    lines = {line["name"]: line for line in table["lines"]}
+    right = lines["The right passage"]
+    assert (right["n"], right["by_meaning"], right["only_by_meaning"]) == (3, 3, 2)
+    assert (right["lowest"], right["median"], right["highest"]) == (0.30, 0.52, 0.80)
+    other = lines["A passage of another document"]
+    assert (other["n"], other["by_meaning"], other["lowest"]) == (3, 2, 0.41)
+    assert lines[report_strength.CLOSEST]["lowest"] == 0.36
+    assert lines[report_strength.CLOSEST]["highest"] == 0.47
+    # The floors go from just above the least close passage to the right passages' median.
+    floors = {f["floor"]: f for f in table["floors"]}
+    assert list(floors) == [0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5]
+    assert floors[0.325]["no_answer"] == 0  # nothing given is below the first floor but 0.30
+    assert floors[0.4] == {
+        "floor": 0.4, "right": 0, "same_document": 0, "other": 0, "no_answer": 2, "emptied": 1,
+    }  # fmt: skip
+    assert floors[0.5]["other"] == 2 and floors[0.5]["no_answer"] == 3
+    assert floors[0.5]["emptied"] == 2 and floors[0.5]["right"] == 0
+    reading = report_strength.strength_reading(table)
+    assert "highest floor tried that loses no right passage is 0.50" in reading
+    assert "takes away 3 of the 3 passages given for questions with no answer" in reading
+    assert "leaves 2 of 2 such questions with no passage" in reading
+    assert "takes away 2 of the 4 other passages" in reading
+    page = "\n".join(report_strength.strength_markdown(table))
+    assert "## How strong a match is" in page
+    assert "| The right passage | 3 | 3 | 2 | 0.30 | 0.30 | 0.52 | 0.80 |" in page
+    assert "| 0.40 | 0 of 3 | 0 of 1 | 0 of 3 | 2 of 3 | 1 of 2 |" in page
+    assert "<h2>How strong a match is</h2>" in report_strength.strength_html(table)
+    assert report_strength.strength_markdown({}) == []
+    assert report_strength.strength_html({}) == ""
+
+
+def test_a_floor_that_loses_a_right_passage_is_said_to():
+    rows = [
+        _strength_row("A-001", True, [_given("right", 0.31), _given("other", 0.30)]),
+        _strength_row("A-002", True, [_given("right", 0.60)]),
+        _strength_row("B-U01", False, [_given("no answer", 0.55)]),
+    ]
+    table = report_strength.strength_table(rows)
+    assert table["floors"][0]["floor"] == 0.325 and table["floors"][0]["right"] == 1
+    assert report_strength.strength_reading(table) == (
+        "Even the lowest floor tried, 0.33, loses 1 of the 2 right passages."
+    )
+
+
+def test_a_command_on_the_own_key_says_which_measurement_it_paid_for():
+    from evals import __main__ as command
+
+    assert command._own_round_notes(("today", "words")) == (command.OWN_ROUND_NOTE,)
+    assert command._own_round_notes(("strength",)) == (command.OWN_ROUND_STRENGTH_NOTE,)
+    assert "13 December 2026" in command.OWN_ROUND_STRENGTH_NOTE
+    assert len(command._own_round_notes(("today", "strength"))) == 2
 
 
 # ── The round on the Author's own key ─────────────────────────────────────────────────
@@ -1489,7 +1682,7 @@ async def test_the_budget_line_still_answers_once_the_temporary_key_has_ended(tm
     own.write_text(json.dumps({"baseline_usage": 7.0, "measured_usd": 0.04}))
     lines = (await budget_module.status("k", file, own_file=own, transport=refused)).split("\n")
     assert lines[1] == (
-        "The round on the Author's own key, for the search set-ups, has spent $0.0400 of $0.50."
+        "The round on the Author's own key, for part A, has spent $0.0400 of $0.50."
     )
 
 

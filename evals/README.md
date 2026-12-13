@@ -13,6 +13,8 @@ uv run --extra eval python -m evals grader-check              # one tiny paid ch
 uv run --extra eval python -m evals regrade --limit 0.6       # the second grader on more runs
 uv run --extra eval python -m evals run --limit 0.45 --parts A --own-key \
   --search-setups today,words,meaning,reworded,reordered,reworded+reordered   # the search set-ups
+uv run --extra eval python -m evals run --limit 0.05 --parts A --own-key \
+  --search-setups strength                                    # how strong a match is
 ```
 
 Only `run` and `grader-check` need the `eval` extra (Ragas); `golden`, `report` and `budget`
@@ -42,7 +44,8 @@ run without it.
   A and refuses any other part, grades nothing, has no end time, and keeps a baseline of its
   own (`data/eval/own_key_round.json`) with a ceiling of $0.50. Rudcon uses the same key, so
   what the Author spends in Rudcon while such a command runs counts against it too. The
-  report counts the round apart. `budget` shows both.
+  report counts the round apart. `budget` shows both. On 13 December 2026 the Author allowed
+  up to $0.05 of the round for one more measurement of part A: how strong a match is (below).
 
 ## Commands and options
 
@@ -137,6 +140,23 @@ first, among the first five, its document, how many questions stood higher or lo
 today's, the cost and the seconds per search. A set-up beats today's when higher against
 lower is more than chance alone, by a two-sided sign test at 5%; the report's advice then
 says how to switch it on.
+
+### How strong a match is
+
+`--search-setups strength` is not a set-up: it is today's search once more, measured for
+something else. Search always gives passages, the nearest it has, whether or not any of them
+answers the question. For every question of part A, and for the questions the Knowledge base
+cannot answer (`unanswerable.jsonl`, otherwise asked in part B), it records the passages the
+knowledge_base Tool would give a Model, and for each how close in meaning it is to the
+question: `meaning_score`, 1 minus the distance the search by meaning found it at, or none
+when only the words of the question found it. No Model is asked but the embedding Model.
+
+The report's table **How strong a match is** sets the right passages beside the others and
+beside the passages given for the questions with no answer, and under it what a floor would
+do at a row of scores: how many right passages it would lose and how many of the others it
+would take away, counting only passages found by meaning alone. Rudcon has no such floor;
+the table is there to decide on one. These rows carry the variant `strength` and count
+neither for part A's result nor in the set-ups table.
 
 ## What a run records about itself
 

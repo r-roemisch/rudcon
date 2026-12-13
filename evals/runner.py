@@ -46,6 +46,7 @@ from evals.runner_drafts import (  # noqa: F401
 from evals.runner_judge import JudgePart
 from evals.runner_search import (  # noqa: F401
     SEARCH_SETUPS,
+    STRENGTH,
     SearchPart,
     _hit,
 )

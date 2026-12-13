@@ -111,6 +111,12 @@ from evals.report_search import (  # noqa: F401
     search_setups_markdown,
     search_setups_table,
 )
+from evals.report_strength import (  # noqa: F401
+    strength_html,
+    strength_markdown,
+    strength_reading,
+    strength_table,
+)
 from evals.report_style import (  # noqa: F401
     CSS,
     JS,
@@ -333,6 +339,7 @@ def page(
     setups = search_setups_table(rows)
     helper = next((r["search_helper"] for r in reversed(runs) if r.get("search_helper")), "")
     advice += search_advice(setups, helper)
+    strength = strength_table(rows)
     todays = next((e for e in rules if e["model"] == today.get("chat")), None)
     if todays and "E" in todays and "E" in parts:
         _note_first(
@@ -483,6 +490,7 @@ from OpenRouter's reported prices; the grader's cost is not in it.</p>
 <h3>Does the grader agree with another?</h3>{agree_html}
 {chat_rules_html(rules)}
 {search_setups_html(setups)}
+{strength_html(strength)}
 <h2>The shipped and the improved prompts</h2>
 <p class="what">An improved version of the instructions for drafting Pieces, for the
 Suggestion run and for the chat ran beside the shipped one, on the same Model and cases. The
@@ -497,7 +505,16 @@ why it failed.</p>{failures}
 </main><script>{JS}</script></body></html>
 """
     return html, markdown(
-        runs, parts, table, floor, (agree, regraded, second), advice, smoke, rules, setups
+        runs,
+        parts,
+        table,
+        floor,
+        (agree, regraded, second),
+        advice,
+        smoke,
+        rules,
+        setups,
+        strength,
     )
 
 

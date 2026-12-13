@@ -16,6 +16,7 @@ from evals.report_models import (
 from evals.report_prompts import PROMPTS, _fmt, _verdict, prompt_outcome
 from evals.report_scores import CLAIMS, latest_rows
 from evals.report_search import search_setups_markdown
+from evals.report_strength import strength_markdown
 
 
 def chat_rules_markdown(rules: list[dict]) -> list[str]:
@@ -41,7 +42,9 @@ def chat_rules_markdown(rules: list[dict]) -> list[str]:
     return lines
 
 
-def markdown(runs, parts, table, floor, agree, advice, smoke, rules=(), setups=()) -> str:
+def markdown(
+    runs, parts, table, floor, agree, advice, smoke, rules=(), setups=(), strength=None
+) -> str:
     lines = ["# Rudcon Evaluation: summary", ""]
     if smoke:
         lines += [
@@ -115,6 +118,7 @@ def markdown(runs, parts, table, floor, agree, advice, smoke, rules=(), setups=(
             lines.append(f"- {name(t['model'])}: same verdict {t['agree']} of {t['n']}{lean}.")
     lines += chat_rules_markdown(list(rules))
     lines += search_setups_markdown(list(setups))
+    lines += strength_markdown(strength or {})
     outcomes = prompt_outcome(latest_rows(runs))
     if outcomes:
         lines += ["", "## The shipped and the improved prompts", ""]
@@ -152,10 +156,14 @@ def markdown(runs, parts, table, floor, agree, advice, smoke, rules=(), setups=(
     if own:
         round_spent = max(r["budget"]["evaluation_total_usd"] for r in own)
         round_ceiling = max(r["budget"]["ceiling_usd"] for r in own)
+        measured, allowed = "The search set-ups were", "that one measurement"
+        if strength:  # measured later, in the same round
+            measured = "The search set-ups and, on 13 December 2026, how strong a match is were"
+            allowed = "part A"
         lines += [
             "",
-            f"The search set-ups were measured after the temporary key had ended, with the "
+            f"{measured} measured after the temporary key had ended, with the "
             f"Author's own key: ${round_spent:.2f} of the ${round_ceiling:.2f} the Author "
-            "allowed for that one measurement on 23 November 2026.",
+            f"allowed for {allowed} on 23 November 2026.",
         ]
     return "\n".join(lines) + "\n"

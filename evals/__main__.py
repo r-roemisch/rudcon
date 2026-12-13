@@ -32,6 +32,23 @@ OWN_ROUND_NOTE = (
     "CET; at 14:35 the Author allowed up to $0.50 of their own key for this one "
     "measurement, the search set-ups of part A, which were built after the key had ended."
 )
+OWN_ROUND_STRENGTH_NOTE = (
+    "How strong a match is was measured on 13 December 2026, in the round on the Author's "
+    "own key that the Author opened on 23 November 2026 for part A (up to $0.50): the Author "
+    "allowed up to $0.05 of it for this one measurement, built after a review of the code "
+    "(docs/review.md)."
+)
+
+
+def _own_round_notes(setups: tuple[str, ...]) -> tuple[str, ...]:
+    """What the report says about a command paid with the Author's own key, by what it
+    measured."""
+    notes = []
+    if any(setup != runner.STRENGTH for setup in setups):
+        notes.append(OWN_ROUND_NOTE)
+    if runner.STRENGTH in setups:
+        notes.append(OWN_ROUND_STRENGTH_NOTE)
+    return tuple(notes)
 
 
 def _parts(text: str) -> tuple[str, ...]:
@@ -44,11 +61,12 @@ def _parts(text: str) -> tuple[str, ...]:
 
 def _setups(text: str) -> tuple[str, ...]:
     chosen = tuple(s.strip().lower() for s in text.split(",") if s.strip())
-    unknown = [s for s in chosen if s not in runner.SEARCH_SETUPS]
+    unknown = [s for s in chosen if s not in (*runner.SEARCH_SETUPS, runner.STRENGTH)]
     if unknown or not chosen:
         raise EvalError(
             f"Unknown search set-up(s) {', '.join(unknown) or '(none named)'}; the set-ups are "
-            f"{', '.join(runner.SEARCH_SETUPS)}."
+            f"{', '.join(runner.SEARCH_SETUPS)}, and {runner.STRENGTH} measures how strong a "
+            "match is."
         )
     return chosen
 
@@ -94,8 +112,9 @@ async def cmd_run(args) -> None:
     parts = _parts(args.parts)
     if args.own_key and any(part not in budget_module.OWN_ROUND_PARTS for part in parts):
         raise EvalError(
-            "The Author's own key pays for part A only, the search set-ups (allowed on "
-            f"23 November 2026, up to ${budget_module.OWN_ROUND_USD:.2f}). Run it with --parts A."
+            "The Author's own key pays for part A only: the search set-ups, and how strong a "
+            "match is (a round allowed on 23 November 2026, up to "
+            f"${budget_module.OWN_ROUND_USD:.2f}). Run it with --parts A."
         )
     key = read_own_key() if args.own_key else read_temp_key()
     models = _models(args.models)
@@ -123,7 +142,8 @@ async def cmd_run(args) -> None:
     second = scoring.make_grader(
         runner.SECOND_GRADER, key, accepts_temperature=spec[runner.SECOND_GRADER].temperature
     )
-    notes = tuple(args.note) + ((OWN_ROUND_NOTE,) if args.own_key else ())
+    setups = _setups(args.search_setups)
+    notes = tuple(args.note) + (_own_round_notes(setups) if args.own_key else ())
     options = runner.Options(
         parts=parts,
         models=models,
@@ -136,7 +156,7 @@ async def cmd_run(args) -> None:
         judge=args.judge,
         suggest_model=args.suggest_model,
         second_opinion=args.second_opinion,
-        search_setups=_setups(args.search_setups),
+        search_setups=setups,
         notes=notes,
         label=label,
         smoke=args.smoke,
@@ -304,7 +324,9 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument(
         "--search-setups",
         default="today",
-        help="part A once per search set-up named: " + ", ".join(runner.SEARCH_SETUPS),
+        help="part A once per search set-up named: "
+        + ", ".join(runner.SEARCH_SETUPS)
+        + f"; {runner.STRENGTH} measures how strong a match is instead",
     )
     r.add_argument(
         "--own-key",
