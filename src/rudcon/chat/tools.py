@@ -44,6 +44,10 @@ log = logging.getLogger("rudcon.chat.tools")
 PASSAGE_CHARS = LONGEST_PASSAGE
 # A web page is longer than a Model needs: its text is cut here, and marked as cut.
 WEB_CHARS = 1500
+# A search of the Knowledge base looks at this many results of each Subject and gives the
+# Model this many passages in all.
+FOUND_PER_SUBJECT = 8
+PASSAGES_GIVEN = 6
 MAX_SEARCHES = 3
 SEARCH_CHARS = 200
 QUERY_CHARS = 300
@@ -274,13 +278,13 @@ async def search_subjects(subjects: list[int], query: str, first_id: int) -> Out
     if not query:
         return Outcome("No query was given.", "Searched nothing: no query")
     found = [
-        (await knowledge.search(subject_id, query, mine=None, limit=8)).hits
+        (await knowledge.search(subject_id, query, mine=None, limit=FOUND_PER_SUBJECT)).hits
         for subject_id in subjects
     ]
     hits = by_rank(found)
     passages = []
     with session_scope() as db:
-        for number, hit in enumerate(hits[:6], start=first_id):
+        for number, hit in enumerate(hits[:PASSAGES_GIVEN], start=first_id):
             stored = db.get(Passage, hit["passage_id"])
             passages.append({
                 "id": f"P{number}", "kind": hit["kind"], "title": hit["title"],

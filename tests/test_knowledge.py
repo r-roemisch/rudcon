@@ -384,6 +384,42 @@ def test_with_an_embedding_model_a_document_is_found_by_meaning(client, concepts
     assert ("search", 1) in concepts.calls
 
 
+def test_a_result_says_how_close_in_meaning_it_is(client, concepts):
+    subject = _subject(client)
+    _note(client, subject, text_="Cars need regular service to stay safe.", title="Cars")
+    _note(client, subject, text_="Budget and cost of the pilot, with a car pool.", title="Money")
+    # The same meaning and no word in common: close to 1, whatever its place in the list.
+    [cars, money] = _search(client, subject, "automobile")["hits"]
+    assert (cars["title"], cars["found_by"]) == ("Cars", ["meaning"])
+    assert cars["meaning_score"] > 0.99 > money["meaning_score"]
+    # Found by words too, it keeps its match by meaning: the merge's own score is not it.
+    both = _search(client, subject, "cars service")["hits"][0]
+    assert both["found_by"] == ["meaning", "words"] and both["meaning_score"] > 0.99
+
+
+def test_a_result_found_by_words_alone_has_no_match_by_meaning(client):
+    subject = _subject(client)
+    _note(client, subject, text_="Cars need regular service to stay safe.")
+    [hit] = _search(client, subject, "cars")["hits"]
+    assert hit["found_by"] == ["words"] and hit["meaning_score"] is None
+
+
+def test_the_merge_keeps_the_best_match_by_meaning_and_the_order_it_always_made():
+    def hit(passage: int, way: str, meaning: float | None = None) -> index.Hit:
+        return index.Hit(passage, "document", 1, f"p{passage}", meaning or 0.0, {way}, meaning)
+
+    by_words = [hit(1, "words"), hit(2, "words")]
+    once = [hit(3, "meaning", 0.9), hit(2, "meaning", 0.0), hit(4, "meaning", -0.2)]
+    again = [hit(2, "meaning", 0.4), hit(4, "meaning", -0.5)]  # the question reworded
+    merged = index.fuse(by_words, once, again)
+    # A place in the list says how often and how high a passage was found, not how close it
+    # is: passages 2 and 4, found more than once, stand before the closest one, passage 3.
+    assert [h.passage_id for h in merged] == [2, 4, 1, 3]
+    assert [h.meaning for h in merged] == [0.4, -0.2, None, 0.9]
+    assert merged[0].found_by == {"words", "meaning"}
+    assert merged[0].score == pytest.approx(1 / 61 + 1 / 61 + 1 / 60)
+
+
 def test_search_by_meaning_keeps_to_the_subject_and_the_mark(client, concepts):
     security, development = _subject(client), _subject(client, "AI development")
     _note(client, security, text_="Jailbreak attempts against chat assistants.")

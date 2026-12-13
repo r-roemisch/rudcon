@@ -48,6 +48,11 @@ class Hit:
     snippet: str
     score: float
     found_by: set[str] = field(default_factory=set)
+    # How close in meaning the passage is to the question: 1 minus the cosine distance, so 1
+    # is the same meaning and 0 none in common. The best over every search by meaning that
+    # found it; None when only words found it. `fuse` keeps it: its own score says where a
+    # passage stands among the others, not how good the match is.
+    meaning: float | None = None
 
 
 # ── Writing ───────────────────────────────────────────────────────────────────────────
@@ -345,6 +350,7 @@ def meaning_search(
                 snippet,
                 1.0 - distance,
                 {"meaning"},
+                1.0 - distance,
             )  # fmt: skip
         )
     return hits
@@ -352,12 +358,14 @@ def meaning_search(
 
 def fuse(*ranked: list[Hit], limit: int = 20) -> list[Hit]:
     """Merge ranked lists by reciprocal rank. A passage found both ways keeps the word
-    search's snippet, which marks the matching words."""
+    search's snippet, which marks the matching words, and its best match by meaning."""
     merged: dict[int, tuple[float, Hit]] = {}
     for hits in ranked:
         for position, hit in enumerate(hits):
             score, kept = merged.get(hit.passage_id, (0.0, hit))
             kept.found_by |= hit.found_by
+            if hit.meaning is not None and (kept.meaning is None or hit.meaning > kept.meaning):
+                kept.meaning = hit.meaning
             merged[hit.passage_id] = (score + 1.0 / (60 + position), kept)
     ordered = sorted(merged.values(), key=lambda pair: pair[0], reverse=True)
     for score, hit in ordered:

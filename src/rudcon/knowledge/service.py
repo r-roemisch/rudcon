@@ -520,6 +520,8 @@ async def search(
                     "page": passage.page,
                     "snippet": hit.snippet,
                     "found_by": sorted(hit.found_by),
+                    # How close in meaning, from the search by meaning; None without one.
+                    "meaning_score": None if hit.meaning is None else round(hit.meaning, 4),
                 }
             )
     if reorder and len(described) > 1:
