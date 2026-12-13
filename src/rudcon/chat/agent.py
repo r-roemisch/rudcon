@@ -39,6 +39,7 @@ WORDING = tools.Wording(
     unavailable="Answer, or use another Tool.",
     refused="Use the Tool again with an input it takes, or answer.",
     skipped="Answer with what you have.",
+    failed="Answer with what you have, or use another Tool.",
 )
 # A citation as the chat writes it: [P2], or several at once, [P1, W3].
 CITATION = re.compile(r"(\s?)\[([PW]\d+(?:\s*,\s*[PW]\d+)*)\]")

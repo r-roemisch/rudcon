@@ -36,6 +36,7 @@ WORDING = tools.Wording(
     unavailable="Use another, or write the Suggestions.",
     refused="Use the Tool again with an input it takes, or write the Suggestions.",
     skipped="Write the Suggestions with what you have.",
+    failed="Write the Suggestions with what you have, or use another Tool.",
 )
 
 

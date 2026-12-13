@@ -332,13 +332,14 @@ def test_an_answer_cut_off_by_a_restart_carries_on_from_its_saved_step(
 
 
 def stop_during_the_second_search(monkeypatch) -> None:
-    """Rudcon stops while the second of the confirmed web searches runs."""
+    """Rudcon stops while the second of the confirmed web searches runs. A stop ends the
+    task; it is not an error inside the Tool, which the turn would now live through."""
     real, searched = web.search, []
 
     async def search(query, model_id):
         searched.append(query)
         if len(searched) == 2:
-            raise RuntimeError("Rudcon stopped here")
+            raise asyncio.CancelledError("Rudcon stopped here")
         return await real(query, model_id)
 
     monkeypatch.setattr(web, "search", search)

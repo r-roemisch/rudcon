@@ -18,6 +18,7 @@ where searches belong, is refused, and the Model is told why so it can ask again
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 
@@ -34,6 +35,8 @@ from rudcon.fence import Fence as Fence  # used as tools.Fence by the chat and S
 from rudcon.knowledge import index
 from rudcon.knowledge import service as knowledge
 from rudcon.tables import PUBLISHED, CoreText, Idea, Passage, Piece, Subject
+
+log = logging.getLogger("rudcon.chat.tools")
 
 PASSAGE_CHARS = 1200
 WEB_CHARS = 1500
@@ -197,6 +200,7 @@ class Wording:
     unavailable: str  # after "The Tool ... is not available now."
     refused: str  # after "The input for ... could not be used: ..."
     skipped: str  # after "The author chose not to search the web."
+    failed: str  # after "The Tool failed unexpectedly."
 
 
 def uses(outcomes: list[dict], key: str) -> int:
@@ -407,7 +411,10 @@ async def use(
     why, nothing runs, and it does not count as a use of the Tool.
 
     A web search waits here for the Author, who confirms, edits or skips the planned
-    searches before anything is paid for."""
+    searches before anything is paid for.
+
+    A Tool that fails, in a way Rudcon foresaw or not, does not end the turn or the run:
+    the Model is told, and the Author sees it among the steps."""
     key = str(action.get("use"))
     given = action.get("input") if isinstance(action.get("input"), dict) else {}
     if key not in {tool.key for tool in offered}:
@@ -419,6 +426,19 @@ async def use(
         text = f"The input for {key} could not be used: {why_refused(problem)}. {wording.refused}"
         return {**_outcome(key, given, Outcome(text, "")), "refused": True}
     numbered = sum(len(o["passages"]) for o in outcomes) + 1
+    searches: list[str] = []
+    if key == "web_search":
+        # The Author confirms first. This pause stands outside the handlers below, which
+        # would otherwise take it for a failure: LangGraph pauses by raising.
+        planned = asked.searches or [fallback_search]
+        decision = interrupt(
+            {"searches": planned, "estimated_usd": web.estimate(len(planned), model)}
+        )
+        searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
+        if (decision or {}).get("skip") or not searches:
+            skipped = Outcome(f"The author chose not to search the web. {wording.skipped}",
+                              "Skipped the web search")  # fmt: skip
+            return _outcome(key, searched_as([]), skipped)
     try:
         if key == "knowledge_base":
             found = await search(asked.query, numbered)
@@ -428,21 +448,15 @@ async def use(
             found = statistics()
         elif key == "ideas":
             found = ideas()
-        else:  # web_search: the Author confirms first
-            planned = asked.searches or [fallback_search]
-            decision = interrupt(
-                {"searches": planned, "estimated_usd": web.estimate(len(planned), model)}
-            )
-            searches = [s for s in (decision or {}).get("searches") or [] if s.strip()]
-            if (decision or {}).get("skip") or not searches:
-                searches = []
-                found = Outcome(f"The author chose not to search the web. {wording.skipped}",
-                                "Skipped the web search")  # fmt: skip
-            else:
-                found = await web_search(searches, model, numbered)
+        else:
+            found = await web_search(searches, model, numbered)
             given = searched_as(searches)
     except RudconError as failure:
         found = Outcome(f"The Tool failed: {failure.message}", f"{key} failed")
+    except Exception:
+        # Anything nobody foresaw, such as a database error: the details go to the log.
+        log.exception("the Tool %s failed unexpectedly", key)
+        found = Outcome(f"The Tool failed unexpectedly. {wording.failed}", f"{key} failed")
     return _outcome(key, given, found)
 
 
