@@ -134,6 +134,65 @@ def chat_answer(text: str = "OK", *, finish: str = "stop", cost: float | None = 
     )  # fmt: skip
 
 
+def stream_lines(
+    *pieces: str,
+    finish: str = "stop",
+    cost: float | None = 0.0002,
+    tokens_in: int = 12,
+    tokens_out: int = 3,
+    usage: bool = True,
+) -> list[bytes]:
+    """A chat answer as OpenRouter streams it, one event to an entry: a line that only keeps
+    the connection open, the answer in pieces, why it ended, what it used, and the end."""
+
+    def event(delta: dict, reason: str | None = None, **more) -> bytes:
+        choice = {"index": 0, "delta": delta, "finish_reason": reason}
+        chunk = {"id": "gen-test", "object": "chat.completion.chunk", "choices": [choice], **more}
+        return f"data: {json.dumps(chunk)}\n\n".encode()
+
+    lines = [b": OPENROUTER PROCESSING\n\n"]
+    lines += [event({"role": "assistant", "content": piece}) for piece in pieces]
+    lines.append(event({"content": ""}, finish))
+    if usage:
+        used: dict = {"prompt_tokens": tokens_in, "completion_tokens": tokens_out}
+        if cost is not None:
+            used["cost"] = cost
+        lines.append(event({"content": "", "role": "assistant"}, finish, usage=used))
+    lines.append(b"data: [DONE]\n\n")
+    return lines
+
+
+def stream_error(message: str = "Provider disconnected unexpectedly", code: int = 502) -> bytes:
+    """The event OpenRouter ends a stream with when its provider fails on the way."""
+    chunk = {
+        "id": "gen-test",
+        "object": "chat.completion.chunk",
+        "error": {"code": code, "message": message},
+        "choices": [{"index": 0, "delta": {"content": ""}, "finish_reason": "error"}],
+    }
+    return f"data: {json.dumps(chunk)}\n\n".encode()
+
+
+def chat_stream(*pieces: str, lines: list[bytes] | None = None, between=None, **how):
+    """A stand-in that answers in a stream, pieces as given (or `lines` as they are).
+    `between(n)` runs once the n-th event has been read, before the next one is sent: there
+    a test can look at what is shown while the answer is still being written."""
+    events = lines if lines is not None else stream_lines(*pieces, **how)
+
+    async def sent():
+        for n, line in enumerate(events):
+            yield line
+            if between is not None:
+                done = between(n)
+                if hasattr(done, "__await__"):
+                    await done
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=sent())
+
+    return answer
+
+
 def embedding_answer(count: int = 1) -> httpx.Response:
     data = [{"index": i, "embedding": [1.0, 0.5, 0.25]} for i in range(count)]
     return httpx.Response(200, json={"data": data, "usage": {"prompt_tokens": 2, "cost": 0.0}})

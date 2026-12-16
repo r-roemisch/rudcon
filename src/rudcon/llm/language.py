@@ -8,6 +8,7 @@ Model spent thinking.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from rudcon import spending, tracing
@@ -65,10 +66,11 @@ async def call_as(
     *,
     purpose: str,
     json_mode: bool = False,
+    on_text: Callable[[str], None] | None = None,
 ) -> Completion:
     """Run a task on a Model chosen for this call (the chat's per-message choice, the Model
     a Suggestion run started with), keeping the task's temperature and length limit from
-    the Models page."""
+    the Models page. With `on_text` the answer is read while it is written."""
     with session_scope() as db:
         current = tasks.setting(db, task)
     return await call(
@@ -79,6 +81,7 @@ async def call_as(
         temperature=current.temperature,
         max_tokens=current.max_tokens,
         json_mode=json_mode,
+        on_text=on_text,
     )
 
 
@@ -91,8 +94,12 @@ async def call(
     temperature: float | None = None,
     max_tokens: int | None = None,
     json_mode: bool = False,
+    on_text: Callable[[str], None] | None = None,
 ) -> Completion:
-    """One call to a language Model from the catalogue."""
+    """One call to a language Model from the catalogue. With `on_text` the answer is read
+    while it is written: `on_text` gets the text so far each time more of it arrives. The
+    Model is sent the same either way, and the call is checked, counted and traced the
+    same."""
     with ledger_scope() as db:
         spending.ensure_within_cap(db)
     gateway = providers.gateway(spec, what=f"Calling {spec.name}")
@@ -114,7 +121,12 @@ async def call(
     )
     charge = Charge(task, purpose, spec.provider, likely)
     try:
-        data = await gateway.post("/v1/chat/completions", payload, model=spec.id, charge=charge)
+        if on_text is None:
+            data = await gateway.post("/v1/chat/completions", payload, model=spec.id, charge=charge)
+        else:
+            data = await gateway.post_stream(
+                "/v1/chat/completions", payload, model=spec.id, charge=charge, on_text=on_text
+            )
     except ModelError as error:
         tracing.record_call(task, purpose, spec.id, messages, "", 0, 0, None, error.message)
         raise
@@ -126,6 +138,11 @@ async def call(
     usage = data.get("usage") or {}
     input_tokens = int(usage.get("prompt_tokens") or 0)
     output_tokens = int(usage.get("completion_tokens") or 0)
+    if on_text is not None and not usage and text:
+        # A stream that ended without saying what it used is counted by its length, about
+        # four characters a token, so the ledger and the monthly cap do not miss it.
+        input_tokens = len(json.dumps(messages)) // 4
+        output_tokens = max(1, len(text) // 4)
     thinking_tokens = _thinking_tokens(usage)
     cost = usage.get("cost")
     with ledger_scope() as db:

@@ -6,6 +6,11 @@ a rate limit, a server error), is sent twice more with a growing wait. One that 
 or broke off is not: the Model may still be working on it, and OpenRouter may charge for
 it. A wrong key, missing credit or a refused provider is reported at once.
 
+`OpenRouter.post_stream` does the same for an answer that is read while it is written: it
+asks for a stream, hands on the text each time more of it arrives, and returns the whole
+answer in the shape `post` returns one. The same rules hold; an answer that breaks off after
+its first words is not sent again.
+
 Every failed attempt is written to the spending ledger, so the ledger shows each request
 sent; one that got no answer is counted at its likely cost, so the monthly cap holds. Every
 failure becomes a ModelError whose message tells the Author what happened and what to do.
@@ -15,7 +20,9 @@ The key never appears in a message or in the log.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 import httpx2 as httpx
@@ -35,6 +42,10 @@ TRANSPORT: httpx.AsyncBaseTransport | None = None
 # How long a Model may take to answer. A long draft from a large Model needs a minute or two.
 BASE_URL = "https://openrouter.ai/api"  # fixed: the key goes nowhere else
 TIMEOUT_SECONDS = 180.0
+# How long an answer read while it is written may take in all. Each piece that arrives, and
+# each line that only keeps the connection open, starts the wait above anew, so a stream
+# needs an end of its own.
+STREAM_SECONDS = 600.0
 
 # Failures where no Model started work: safe to send again.
 RESEND = frozenset({"unreachable", "rate_limited", "provider_down"})
@@ -81,13 +92,34 @@ class OpenRouter:
         """POST one request to a path under OpenRouter's /api, such as /v1/embeddings;
         returns the parsed answer or raises ModelError. Each failed attempt is written to
         the ledger as `charge` says; the caller writes the one that succeeds."""
+        return await self._sent(lambda: self._once(path, payload, model), model, charge)
+
+    async def post_stream(
+        self,
+        path: str,
+        payload: dict,
+        *,
+        model: str,
+        charge: Charge,
+        on_text: Callable[[str], None],
+    ) -> dict:
+        """As `post`, for a chat completion read while it is written. `on_text` is called
+        with the text so far each time more of it arrives. Returns the whole answer in the
+        shape `post` returns one: its text, why it ended, and what it used."""
+        return await self._sent(
+            lambda: self._once_streamed(path, payload, model, on_text), model, charge
+        )
+
+    async def _sent(self, once: Callable[[], Awaitable[dict]], model: str, charge: Charge) -> dict:
+        """One request under the retry rules: `once` is sent again only after a failure in
+        which no Model started work."""
         waits = RETRY_WAITS
         last: ModelError | None = None
         for attempt in range(len(waits) + 1):
             if attempt:
                 await asyncio.sleep(waits[attempt - 1])
             try:
-                return await self._once(path, payload, model)
+                return await once()
             except ModelError as error:
                 _count_failed(charge, model, error)
                 if error.code not in RESEND:
@@ -97,54 +129,151 @@ class OpenRouter:
         assert last is not None
         raise last
 
-    async def _once(self, path: str, payload: dict, model: str) -> dict:
-        headers = {
+    def _headers(self) -> dict[str, str]:
+        return {
             "Authorization": f"Bearer {self._api_key}",
             # A generic client identity: nothing about the Author or the project.
             "HTTP-Referer": "https://localhost/rudcon",
             "X-Title": "Rudcon",
         }
-        try:
-            async with httpx.AsyncClient(timeout=self._timeout, transport=TRANSPORT) as client:
-                resp = await client.post(f"{self._base_url}{path}", json=payload, headers=headers)
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
+
+    def _not_answered(self, exc: httpx.HTTPError, model: str) -> ModelError:
+        """What went wrong on the way to OpenRouter or back, in plain words."""
+        if isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout | httpx.PoolTimeout):
             # Never sent.
-            raise ModelError(
+            return ModelError(
                 f"OpenRouter could not be reached ({type(exc).__name__}). Check the internet "
                 "connection.",
                 code="unreachable",
                 retry=True,
-            ) from exc
-        except httpx.TimeoutException as exc:
-            raise ModelError(
+            )
+        if isinstance(exc, httpx.TimeoutException):
+            return ModelError(
                 f"{model} did not answer within {_duration(self._timeout)}. Rudcon did not send "
                 "it again, since OpenRouter may still charge for it. Try again when you are ready.",
                 code="timeout",
                 retry=True,
-            ) from exc
+            )
+        return ModelError(
+            f"The connection to OpenRouter broke off before {model} answered "
+            f"({type(exc).__name__}). Try again.",
+            code="cut_off",
+            retry=True,
+        )
+
+    async def _once(self, path: str, payload: dict, model: str) -> dict:
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout, transport=TRANSPORT) as client:
+                resp = await client.post(
+                    f"{self._base_url}{path}", json=payload, headers=self._headers()
+                )
         except httpx.HTTPError as exc:
+            raise self._not_answered(exc, model) from exc
+        return _answer(resp, model)
+
+    async def _once_streamed(
+        self, path: str, payload: dict, model: str, on_text: Callable[[str], None]
+    ) -> dict:
+        """One request for a stream (OpenRouter's server-sent events, as read on
+        openrouter.ai/docs on 16 December 2026): `data:` lines of JSON, each with the next
+        piece of the answer, ended by `data: [DONE]`. The last one before that carries what
+        the call used and cost. A line that starts with a colon only keeps the connection
+        open. A failure after the stream began comes as a line with an `error`."""
+        text, finish, usage = "", None, {}
+        try:
+            async with (
+                asyncio.timeout(STREAM_SECONDS),
+                httpx.AsyncClient(timeout=self._timeout, transport=TRANSPORT) as client,
+                client.stream(
+                    "POST",
+                    f"{self._base_url}{path}",
+                    json={**payload, "stream": True},
+                    headers=self._headers(),
+                ) as resp,
+            ):
+                kind = resp.headers.get("content-type", "")
+                if resp.status_code >= 400 or "text/event-stream" not in kind:
+                    # An error, or an answer given whole all the same.
+                    await resp.aread()
+                    return _answer(resp, model)
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        chunk = json.loads(data)
+                    except ValueError:
+                        continue
+                    if not isinstance(chunk, dict):
+                        continue
+                    choices = chunk.get("choices") or []
+                    choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+                    error = chunk.get("error")
+                    if isinstance(error, dict) or choice.get("finish_reason") == "error":
+                        raise _broke_off(error if isinstance(error, dict) else {}, text, model)
+                    if isinstance(chunk.get("usage"), dict):
+                        usage = chunk["usage"]
+                    delta = choice.get("delta")
+                    piece = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(piece, str) and piece:
+                        text += piece
+                        on_text(text)
+                    finish = choice.get("finish_reason") or finish
+        except TimeoutError as exc:
             raise ModelError(
-                f"The connection to OpenRouter broke off before {model} answered "
-                f"({type(exc).__name__}). Try again.",
-                code="cut_off",
+                f"{model} was still writing its answer after {_duration(STREAM_SECONDS)}. "
+                "Rudcon stopped waiting and did not send it again, since OpenRouter may still "
+                "charge for it. Try again when you are ready.",
+                code="timeout",
                 retry=True,
             ) from exc
-        if resp.status_code >= 400:
-            raise explain(resp.status_code, *_detail(resp), model=model)
-        try:
-            data = resp.json()
-        except ValueError as exc:
-            raise ModelError(
-                "OpenRouter answered with something that is not JSON.", code="bad_answer"
-            ) from exc
-        # OpenRouter reports some failures inside a successful answer.
-        if isinstance(data, dict) and isinstance(data.get("error"), dict):
-            error = data["error"]
-            status = error.get("code") if isinstance(error.get("code"), int) else 502
-            raise explain(status, *_error_detail(error), model=model)
-        if not isinstance(data, dict):
-            raise ModelError("OpenRouter answered with something unexpected.", code="bad_answer")
-        return data
+        except httpx.HTTPError as exc:
+            raise self._not_answered(exc, model) from exc
+        return {
+            "choices": [
+                {"message": {"role": "assistant", "content": text}, "finish_reason": finish}
+            ],
+            "usage": usage,
+        }
+
+
+def _broke_off(error: dict, text: str, model: str) -> ModelError:
+    """A failure reported inside a stream. Before the answer's first words it is the failure
+    OpenRouter names, and may be one that is safe to send again. After them the Model had
+    started, so it is not sent again and is counted at its likely cost."""
+    if not text:
+        status = error.get("code") if isinstance(error.get("code"), int) else 502
+        return explain(status, *_error_detail(error), model=model)
+    detail = redact(str(error.get("message", ""))[:200], get_settings().secret_values())
+    said = f" ({detail})" if detail else ""
+    return ModelError(
+        f"{model} broke off in the middle of its answer{said}. Rudcon did not send it again, "
+        "since OpenRouter may still charge for it. Try again when you are ready.",
+        code="cut_off",
+        retry=True,
+    )
+
+
+def _answer(resp: httpx.Response, model: str) -> dict:
+    """The parsed answer of a response that came whole, or the ModelError it stands for."""
+    if resp.status_code >= 400:
+        raise explain(resp.status_code, *_detail(resp), model=model)
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise ModelError(
+            "OpenRouter answered with something that is not JSON.", code="bad_answer"
+        ) from exc
+    # OpenRouter reports some failures inside a successful answer.
+    if isinstance(data, dict) and isinstance(data.get("error"), dict):
+        error = data["error"]
+        status = error.get("code") if isinstance(error.get("code"), int) else 502
+        raise explain(status, *_error_detail(error), model=model)
+    if not isinstance(data, dict):
+        raise ModelError("OpenRouter answered with something unexpected.", code="bad_answer")
+    return data
 
 
 def _duration(seconds: float) -> str:

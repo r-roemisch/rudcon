@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     upload_max_bytes: int = 25_000_000
     document_max_chars: int = 2_000_000
 
+    # The chat's answers are read while they are written, so the Author sees them come
+    # (docs/SPEC.md, section 6.4). Off, each answer arrives whole, as before 16 December
+    # 2026: for a Model or provider that will not stream its answers.
+    chat_stream: bool = True
+
     # Two optional steps around every search (rudcon.knowledge.helper): the question
     # reworded and translated, and the passages found put in order, each by one call to a
     # small language Model. Off unless switched on; the Evaluation measures what they gain.

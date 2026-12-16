@@ -21,7 +21,8 @@ from langgraph.graph import END, START, StateGraph
 
 from rudcon import lessons as lesson_rules
 from rudcon.answers import ChatAnswer, ChatStep, json_object
-from rudcon.chat import tools
+from rudcon.chat import live, tools
+from rudcon.config import get_settings
 from rudcon.llm import language
 from rudcon.llm.catalogue import load
 from rudcon.llm.openrouter import ModelError
@@ -148,7 +149,17 @@ async def _call(state: TurnState, asked: list[dict]) -> str:
     spec = load().models.get(state["model"])
     if spec is None or spec.kind != "language":
         raise ModelError("The chat needs a language Model.", code="wrong_kind")
-    answer = await language.call_as("chat", spec, asked, purpose="chat", json_mode=True)
+    # A turn the chat's screen is following has its answer read while it is written,
+    # unless that is switched off (RUDCON_CHAT_STREAM).
+    streamed = live.followed() and get_settings().chat_stream
+    answer = await language.call_as(
+        "chat",
+        spec,
+        asked,
+        purpose="chat",
+        json_mode=True,
+        on_text=live.writing if streamed else None,
+    )
     return answer.text
 
 
@@ -203,6 +214,7 @@ def route(state: TurnState) -> str:
 async def act(state: TurnState) -> dict:
     outcomes = list(state.get("outcomes", []))
     idea_id = state["idea_id"]
+    live.using(str(state["action"].get("use", "")))
     outcome = await tools.use(
         state["action"],
         outcomes,
@@ -212,6 +224,7 @@ async def act(state: TurnState) -> dict:
         search=lambda query, first_id: tools.knowledge_base(idea_id, query, first_id),
         fallback_search=state["request"][:200],
     )
+    live.step(outcome.get("trail", ""))
     return {"outcomes": [*outcomes, outcome]}
 
 

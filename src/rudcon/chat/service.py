@@ -20,7 +20,7 @@ from langgraph.types import Command
 from sqlalchemy import select
 
 from rudcon import feedback, lessons, prompt_versions, runs, settings_store, tracing
-from rudcon.chat import agent, tools
+from rudcon.chat import agent, live, tools
 from rudcon.council import seats as seat_config
 from rudcon.db import session_scope
 from rudcon.errors import RudconError
@@ -71,6 +71,7 @@ def _view(message: ChatMessage, db=None) -> dict:
     speaker = (
         json.loads(message.request or "{}").get("speaker") if message.role == "model" else None
     )
+    now = live.of(message.id) if message.status == "working" else None
     return {
         "id": message.id,
         "role": message.role,
@@ -78,7 +79,11 @@ def _view(message: ChatMessage, db=None) -> dict:
         "model": message.model,
         "model_name": f"{speaker['name']} ({name})" if speaker else name,
         "status": message.status,
-        "trail": json.loads(message.trail or "[]"),
+        # While the answer is still being written: the Tools used so far, the Tool in use
+        # now, and the answer as far as it has come.
+        "trail": json.loads(message.trail or "[]") + (list(now.steps) if now else []),
+        "doing": _doing(now.tool) if now else "",
+        "partial": now.text if now else "",
         "sources": json.loads(message.sources or "[]"),
         "inserts": json.loads(message.inserts or "[]"),
         "search_plan": json.loads(message.search_plan or "{}"),
@@ -86,6 +91,12 @@ def _view(message: ChatMessage, db=None) -> dict:
         "thumb": feedback.thumb(db, "chat_message", message.id) if db is not None else None,
         "created_at": message.created_at.isoformat(timespec="seconds") + "Z",
     }
+
+
+def _doing(tool: str) -> str:
+    """The Tool in use right now, by its name; empty between Tools."""
+    found = tools.TOOLS.get(tool)
+    return found.name if found else ""
 
 
 def conversation(db, idea_id: int) -> dict:
@@ -233,7 +244,8 @@ async def _run(answer_id: int, payload) -> None:
     }
     try:
         async with _graph() as graph:
-            result = await graph.ainvoke(payload, config)
+            with live.following(answer_id):
+                result = await graph.ainvoke(payload, config)
     except RudconError as failure:
         _close(answer_id, status="failed", error=failure.message)
         return
