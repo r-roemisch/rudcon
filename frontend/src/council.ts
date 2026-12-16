@@ -93,6 +93,31 @@ export function usd(value: number): string {
   return value < 0.01 ? "under a cent" : `about $${value.toFixed(2)}`;
 }
 
+// Who made a Model, read from the first part of its id ("anthropic/claude-…"), for a seat's
+// line in a round. A maker not listed here is shown as its id names it.
+const MAKERS: Record<string, string> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  google: "Google",
+  deepseek: "DeepSeek",
+  qwen: "Alibaba",
+  moonshotai: "Moonshot AI",
+  mistralai: "Mistral AI",
+  "x-ai": "xAI",
+  "meta-llama": "Meta",
+};
+
+export function makerOf(model: string): string {
+  const slug = model.includes("/") ? (model.split("/")[0] ?? "") : "";
+  return MAKERS[slug] ?? slug;
+}
+
+// The letter on a seat's face: the first letter of its stance's name, past a leading "The".
+export function seatLetter(name: string): string {
+  const word = name.trim().replace(/^the\s+/i, "");
+  return (word[0] ?? "?").toUpperCase();
+}
+
 // A member's answer in one line: its first sentence, without Markdown marks.
 export function verdictLine(text: string): string {
   const plain = text

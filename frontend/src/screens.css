@@ -252,12 +252,11 @@ article > .suggestion-group {
 /* ── The Start page ────────────────────────────────────────────────────────────────── */
 
 .start-waiting {
-  max-width: 64rem;
-  margin-top: 2.5rem;
+  max-width: var(--page-wide);
+  margin-top: 2rem;
 }
 
 .continue-card {
-  max-width: 52rem;
   display: grid;
   justify-items: start;
   gap: 0.4rem;
@@ -266,6 +265,10 @@ article > .suggestion-group {
   border-left: 4px solid var(--channel, var(--ink));
   border-radius: 0.75rem;
   background: var(--well);
+}
+
+.start-waiting .continue-card {
+  max-width: none;
 }
 
 .continue-card p {
@@ -307,22 +310,90 @@ article > .suggestion-group {
   border-left-color: var(--rule);
 }
 
+/* All that waits: six counts in one strip, in the order of the pipeline. */
 .waiting-line {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-  line-height: 1.7;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.waiting-line li + li {
+  border-left: 1px solid var(--rule);
 }
 
 .waiting-line a {
+  display: grid;
+  gap: 0.1rem;
+  height: 100%;
+  padding: 0.8rem 1rem 0.7rem;
   color: var(--ink);
+  text-decoration: none;
+}
+
+.waiting-line a:hover {
+  background: var(--hover);
+}
+
+.waiting-count {
+  font-size: 1.625rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.waiting-what {
+  color: var(--muted);
+  font-size: 0.875rem;
   font-weight: 600;
-  text-underline-offset: 0.18em;
+  line-height: 1.3;
+}
+
+.waiting-line a[data-none] .waiting-count {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (max-width: 64rem) {
+  .waiting-line {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .waiting-line li:nth-child(4) {
+    border-left: none;
+  }
+
+  .waiting-line li:nth-child(n + 4) {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 30rem) {
+  .waiting-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .waiting-line li:nth-child(4) {
+    border-left: 1px solid var(--rule);
+  }
+
+  .waiting-line li:nth-child(odd) {
+    border-left: none;
+  }
+
+  .waiting-line li:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
 }
 
 .start-folds {
-  max-width: 64rem;
-  margin-top: 3rem;
+  max-width: var(--page-wide);
+  margin-top: 2.5rem;
 }
 
 .start-refresh {
@@ -365,4 +436,64 @@ article > .suggestion-group {
   max-width: 40rem;
   margin: 0;
   color: var(--muted);
+}
+
+/* ── Two page widths ───────────────────────────────────────────────────────────────── */
+
+/* Every screen is one of two widths: a page to read and write on, or a wider one for
+   numbers, tables and lists with something to do in each row. (The writing desk and a
+   Piece's page are neither: they lay out a text beside its helper, and take the room.) */
+.page-read {
+  max-width: var(--page-read);
+}
+
+.page-wide {
+  max-width: var(--page-wide);
+}
+
+/* What stands on a page runs to the page's width: its sections, lists, cards, folds and
+   tables end on one line down the page. Running text keeps its own, shorter measure. */
+.page
+  :is(
+    .section,
+    .add-panel,
+    .search-form,
+    .results,
+    .rename-form,
+    .facts,
+    .subject-list,
+    .capture,
+    .idea-list,
+    .piece-rows,
+    .rules-list,
+    .field-wide,
+    .archive-groups,
+    .stat-row,
+    .daily-chart,
+    .piece-numbers,
+    .tiles,
+    .best,
+    .judge-panel,
+    .criteria-sets,
+    .tool-defaults,
+    .seats,
+    .suggestion-group,
+    .lessons-review,
+    .lessons-group,
+    .continue-card,
+    .deciding-work,
+    .inspiration-folds,
+    .ideas-head,
+    .ideas-folds,
+    .channel-folds,
+    .start-waiting,
+    .start-folds
+  ) {
+  max-width: none;
+}
+
+/* Opened, the Judge's fold shows every Criterion on its own line: its marks in the fold's
+   line would say the same twice. */
+.deciding-judge[open] .verdict-marks {
+  display: none;
 }

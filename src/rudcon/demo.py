@@ -23,6 +23,7 @@ from sqlalchemy import delete, select
 from rudcon import archive, db, running, settings_store
 from rudcon.channels import find_format
 from rudcon.config import get_settings
+from rudcon.council.seats import DEFAULTS as seat_defaults
 from rudcon.knowledge import index
 from rudcon.knowledge.text import content_hash, passage_drafts
 from rudcon.pieces import FOLDER_KEY, VOICE_KEY, render
@@ -629,8 +630,10 @@ def _council(session, now: datetime, idea: Idea) -> None:
             "questions belong in a follow-up, not this text.",
         ),
     ]
+    # Each seat's one sentence, as a real round stores it: the Council's seats as they come.
+    stances = {seat.seat: seat.stance for seat in seat_defaults}
     used = [
-        {"seat": n, "name": name, "stance": "", "chair": chair, "model": model}
+        {"seat": n, "name": name, "stance": stances.get(n, ""), "chair": chair, "model": model}
         for n, name, model, _mn, chair, _o, _r in seats
     ]
     opinions = [

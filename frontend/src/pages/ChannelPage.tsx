@@ -13,6 +13,7 @@ import { connectionLine, numbersSummary, readStatistics } from "../stats";
 import { useLeaveGuard } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
 import { usePoll } from "../usePoll";
+import { Loading } from "../components/Loading";
 
 // A Channel's page (docs/SPEC.md, sections 4.4 and 4.9): an overview. Its one main thing is
 // the Pieces in work and waiting for Hand-off, one line each, opening the Piece's own page.
@@ -26,7 +27,7 @@ const NumbersBlock = lazy(() => parts().then((module) => ({ default: module.Numb
 const PublishedPieces = lazy(() => parts().then((module) => ({ default: module.PublishedPieces })));
 
 function Later({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<p className="quiet">Loading…</p>}>{children}</Suspense>;
+  return <Suspense fallback={<Loading />}>{children}</Suspense>;
 }
 
 export function ChannelPage({ screen }: { screen: Screen }) {
@@ -51,7 +52,7 @@ export function ChannelPage({ screen }: { screen: Screen }) {
   if (page.state.status === "failed") {
     body = <ErrorNotice error={page.state.error} onRetry={page.reload} />;
   } else if (page.state.status === "loading") {
-    body = <p className="quiet">Loading…</p>;
+    body = <Loading />;
   } else {
     const data = page.state.data;
     body = (
@@ -106,6 +107,7 @@ export function ChannelPage({ screen }: { screen: Screen }) {
                   title="Statistics"
                   line={numbersSummary(key, stats.state.data.numbers)}
                   className="channel-statistics"
+                  open
                   lazy
                 >
                   <Later>
@@ -153,7 +155,7 @@ export function ChannelPage({ screen }: { screen: Screen }) {
   }
 
   return (
-    <article className="channel-page" data-channel={key}>
+    <article className="page page-wide channel-page" data-channel={key}>
       <ScreenTitle screen={screen} />
       <p className="purpose">{screen.purpose}</p>
       {returned === "done" ? (

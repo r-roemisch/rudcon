@@ -6,6 +6,7 @@ import { addedOn, listSubjects } from "../knowledge";
 import { WORKSHOP } from "../screens";
 import { useLoad } from "../useLoad";
 import { CORE_STATUS_LABELS, listWorkshop, type WorkshopRow } from "../workshop";
+import { Loading } from "../components/Loading";
 
 // The Content Workshop: every open Idea that has a Core text, in work or finished. The one
 // last worked on is on top, to continue writing (docs/SPEC.md, section 4.9).
@@ -21,7 +22,7 @@ export function WorkshopPage() {
   if (rows.state.status === "failed") {
     body = <ErrorNotice error={rows.state.error} onRetry={rows.reload} />;
   } else if (rows.state.status === "loading") {
-    body = <p className="quiet">Loading…</p>;
+    body = <Loading />;
   } else if (rows.state.data.length === 0) {
     body = (
       <p className="empty">
@@ -44,7 +45,7 @@ export function WorkshopPage() {
   }
 
   return (
-    <article>
+    <article className="page page-read">
       <ScreenTitle screen={WORKSHOP} />
       <p className="purpose">{WORKSHOP.purpose}</p>
       {body}

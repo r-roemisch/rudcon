@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
 
 import { type ApiError, asApiError } from "../api";
@@ -16,6 +16,7 @@ import { listSubjects, type Subject } from "../knowledge";
 import { DECIDING, IDEAS } from "../screens";
 import { useLoad } from "../useLoad";
 import { startCoreText } from "../workshop";
+import { Loading } from "../components/Loading";
 
 // Deciding (docs/SPEC.md, sections 4.2 and 4.9): the Ideas on the table at the left, the one
 // opened at the right. Its one main thing is the decision on that Idea: its title and note,
@@ -51,18 +52,24 @@ function day(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-// The Judge's latest Verdict in one line, for its fold: each Criterion and its level.
-export function verdictLine(verdict: Verdict): string {
-  return verdict.results
-    .map((result) => {
-      if (result.refused || (result.kind === "level" && result.level === null)) {
-        return `${result.name}: no answer`;
-      }
-      const value =
-        result.kind === "percent" ? `${result.percent}%` : String(Math.min(5, Math.max(1, Math.round(result.level ?? 1))));
-      return `${result.name} ${value}${result.sure === false ? " (unsure)" : ""}`;
-    })
-    .join(", ");
+// The Judge's latest Verdict in one line, for its fold: each Criterion with its level, as a
+// row of small marks. An unsure one is marked so; one the Judge gave no answer on says that.
+function VerdictLine({ verdict }: { verdict: Verdict }) {
+  return (
+    <span className="verdict-marks">
+      {verdict.results.map((result) => {
+        const none = result.refused || (result.kind === "level" && result.level === null);
+        const value =
+          result.kind === "percent" ? `${result.percent}%` : String(Math.min(5, Math.max(1, Math.round(result.level ?? 1))));
+        return (
+          <span key={result.key} className="verdict-mark" data-unsure={!none && result.sure === false ? "" : undefined}>
+            {result.name} {none ? <span className="verdict-mark-none">no answer</span> : <strong>{value}</strong>}
+            {!none && result.sure === false ? <span className="visually-hidden"> (unsure)</span> : null}
+          </span>
+        );
+      })}
+    </span>
+  );
 }
 
 // What a move said ("… went back to Ideas."), carried with the address: a new address
@@ -99,7 +106,7 @@ export function DecidingPage() {
   };
 
   return (
-    <article>
+    <article className="page page-wide">
       <ScreenTitle screen={DECIDING} />
       <p className="purpose">{DECIDING.purpose}</p>
       {notice ? (
@@ -197,7 +204,7 @@ function IdeaOnTable({
     return <ErrorNotice error={error} />;
   }
   if (!idea) {
-    return <p className="quiet">Loading…</p>;
+    return <Loading />;
   }
   return (
     <IdeaWork
@@ -314,11 +321,11 @@ function IdeaWork({
   const note = edits.note.trim();
   const done = idea.done_check;
 
-  let judgeLine = "Not judged yet";
+  let judgeLine: ReactNode = "Not judged yet";
   if (verdict === undefined) {
     judgeLine = "";
   } else if (verdict) {
-    judgeLine = verdictLine(verdict);
+    judgeLine = <VerdictLine verdict={verdict} />;
   }
 
   return (
@@ -374,7 +381,7 @@ function IdeaWork({
       </section>
 
       <div className="deciding-folds">
-        <Fold title="The Judge" line={judgeLine} className="deciding-judge">
+        <Fold title="The Judge" line={judgeLine} className="deciding-judge" open={Boolean(verdict)}>
           <JudgePanel
             ideaId={idea.id}
             which="idea"

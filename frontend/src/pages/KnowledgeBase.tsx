@@ -33,6 +33,7 @@ import {
 } from "../knowledge";
 import { KNOWLEDGE } from "../screens";
 import { useLoad } from "../useLoad";
+import { Loading } from "../components/Loading";
 
 // The Knowledge base: one per Subject. Search it, add to it, and look after what is in it.
 
@@ -45,7 +46,7 @@ export function KnowledgeBasePage() {
   if (subjects.state.status === "failed") {
     body = <ErrorNotice error={subjects.state.error} onRetry={subjects.reload} />;
   } else if (subjects.state.status === "loading") {
-    body = <p className="quiet">Loading…</p>;
+    body = <Loading />;
   } else {
     const list = subjects.state.data;
     const current = list.find((subject) => String(subject.id) === subjectId);
@@ -85,7 +86,7 @@ export function KnowledgeBasePage() {
   }
 
   return (
-    <article>
+    <article className="page page-wide">
       <ScreenTitle screen={KNOWLEDGE} />
       <p className="purpose">{KNOWLEDGE.purpose}</p>
       {body}

@@ -28,9 +28,10 @@ export function ServerStatus() {
     return <ErrorNotice error={problem} onRetry={() => void check()} />;
   }
   return demo ? (
-    <div className="demo-banner" role="status">
-      <strong>Demo mode.</strong> Everything you see is sample data, kept apart from your own, which is untouched.{" "}
-      <Link to="/settings#demo-mode">Switch it off in Settings</Link>
-    </div>
+    <p className="demo-banner" role="status" title="Everything you see is sample data, kept apart from your own, which is untouched.">
+      <strong>Demo mode</strong>
+      <span>Sample data. Your own is untouched.</span>
+      <Link to="/settings#demo-mode">Switch it off</Link>
+    </p>
   ) : null;
 }

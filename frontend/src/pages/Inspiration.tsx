@@ -143,7 +143,7 @@ export function InspirationPage() {
   );
 
   return (
-    <article>
+    <article className="page page-wide">
       <ScreenTitle screen={INSPIRATION} />
       <p className="purpose">{INSPIRATION.purpose}</p>
 

@@ -16,6 +16,7 @@ import { SettingsPage } from "./pages/Settings";
 import { StartPage } from "./pages/StartPage";
 import { WorkshopPage } from "./pages/Workshop";
 import { CHANNELS } from "./screens";
+import { Loading } from "./components/Loading";
 
 // A Piece's own page is loaded when it is first opened, which keeps the first load small.
 const PiecePage = lazy(() => import("./pages/PiecePage").then((module) => ({ default: module.PiecePage })));
@@ -46,7 +47,7 @@ export function App() {
             key={`${channel.path}/pieces`}
             path={`${channel.path.slice(1)}/pieces/:pieceId`}
             element={
-              <Suspense fallback={<p className="quiet">Loading…</p>}>
+              <Suspense fallback={<Loading />}>
                 <PiecePage key={channel.path} screen={channel} />
               </Suspense>
             }

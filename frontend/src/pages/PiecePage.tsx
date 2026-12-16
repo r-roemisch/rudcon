@@ -12,6 +12,7 @@ import { DraftWork } from "./piece/DraftWork";
 import { Handoff } from "./piece/Handoff";
 import { PieceStart } from "./piece/PieceStart";
 import { Published } from "./piece/Published";
+import { Loading } from "../components/Loading";
 
 // A Piece's own page (docs/SPEC.md, sections 4.4 and 4.9). The Preview is the main part,
 // as wide as its platform shows it, and what the public sees is typed into it; Fields shows
@@ -67,7 +68,7 @@ export function PiecePage({ screen }: { screen: Screen }) {
   if (page.state.status === "failed") {
     body = <ErrorNotice error={page.state.error} onRetry={page.reload} />;
   } else if (page.state.status === "loading") {
-    body = <p className="quiet">Loading…</p>;
+    body = <Loading />;
   } else {
     const data = page.state.data;
     const { piece, format } = data;

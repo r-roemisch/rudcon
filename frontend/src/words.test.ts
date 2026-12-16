@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { blocks, boldParts } from "./words";
+import { blocks, boldParts, citeParts } from "./words";
 
 describe("a Model's words", () => {
   test("a numbered list stays numbered, from its own first number", () => {
@@ -48,5 +48,28 @@ describe("a Model's words", () => {
       ["strong", true],
       [" claim and <b>tags</b>", false],
     ]);
+  });
+});
+
+describe("the marks an answer cites its sources with", () => {
+  test("are set apart from the words around them, each naming its sources", () => {
+    expect(citeParts("Pages can carry instructions [P1], and often do [P2, W3].")).toEqual([
+      "Pages can carry instructions ",
+      ["P1"],
+      ", and often do ",
+      ["P2", "W3"],
+      ".",
+    ]);
+  });
+
+  test("are only what the chat cites with: other brackets stay words", () => {
+    expect(citeParts("A list [1], a note [sic] and a link [P1](x).")).toEqual([
+      "A list [1], a note [sic] and a link ",
+      ["P1"],
+      "(x).",
+    ]);
+    expect(citeParts("No marks at all.")).toEqual(["No marks at all."]);
+    expect(citeParts("")).toEqual([]);
+    expect(citeParts("[W12]")).toEqual([["W12"]]);
   });
 });

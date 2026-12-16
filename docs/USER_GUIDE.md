@@ -74,7 +74,7 @@ The sidebar is a map of the way content travels.
 - **Below the line** are the screens that serve the whole pipeline: Models, Knowledge base and Settings.
 - **Start page** at the top shows what is waiting for you, and how your Channels are doing.
 
-Every screen shows one main thing; the rest waits under plainly named folds, each with one line on how it stands. Click a fold to open it. The way on from one stage to the next is one button, such as **Decide on this now**, **Open the first Piece** or **Next Piece**, and never more than three clicks away.
+Every screen shows one main thing; the rest waits under plainly named folds, each with one line on how it stands. Click a fold to open it. A fold that holds a result you came for is open already: the numbers on the Start page, a Channel's statistics, a Verdict. What there is to do next is in one colour, a violet: the main button of a screen, and every action written as words. The way on from one stage to the next is one button, such as **Decide on this now**, **Open the first Piece** or **Next Piece**, and never more than three clicks away.
 
 The switch at the bottom of the sidebar sets the colours: System follows your computer's light or dark setting, or choose Light or Dark. The choice is remembered in this browser.
 
@@ -115,7 +115,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 
 1. In the Content Workshop, open a Core text and press the **Council** tab beside it. Write a question, such as "Would a busy manager read this to the end?"
 2. Under the question, the seats that answer are named in one line; press **Change** to tick other seats, or **Strong Models for this question** if it deserves them. The estimate shows the cost.
-3. Press **Ask the Council**. Each member's answer shows as one line, its verdict; click a line for the whole answer.
+3. Press **Ask the Council**. Each member appears as it answers, as one line: its face, its Model and who made it, and its verdict. Click a line for the whole answer.
 4. If they disagree in interesting ways, press **Let them discuss**. The chair then summarises what they agree on, what is still open, and proposes passages; the summary comes first in the round.
 5. Press **Insert** under a proposal to put it into the Core text at your cursor, or after the passage you last selected.
 
@@ -134,7 +134,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 ### 7. Reading the start page
 
 1. Open **Start page**. Under **Waiting for you**, the card shows the one thing that has waited longest for you; **Continue** opens it.
-2. The line under the card counts all that waits: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to approve, to draft and to hand off. Each count links to where it waits.
+2. The row under the card counts all that waits, in the order of the pipeline: Ideas to look at, Ideas to decide on, Core texts in work, Pieces to draft, to approve and to hand off. Each count links to where it waits.
 3. Open **Your Channels**: each Channel's tile shows its audience and its reach over 28 days, with how they changed, and what waits on that Channel. **Refresh the numbers**, shown once a Connection is on, reads the Connections again.
 4. Open **Best Pieces** for what reached the most people.
 5. For a demonstration, switch on **Demo mode** in Settings: every screen fills with labelled sample data, and your own data stays untouched.
@@ -144,7 +144,7 @@ Nine common tasks, from start to finish. Each section further down explains its 
 1. Open **Knowledge base**, choose a Subject, and add a web page by its address, a file, or a note; when the Subject already has documents, press **Add a document** first. Mark it as yours or someone else's.
 2. Press **Make searchable by meaning** if it says it is searchable by words only, and try a search.
 3. In the Content Workshop, open a Core text whose Idea has that Subject (or no Subject: then every Subject is searched), press the **Chat** tab, and ask a question with the **Knowledge base** Tool switched on.
-4. The answer says what it searched for, cites passages as [P1], and lists them at the end, each linking to its document.
+4. The answer shows while it is written. It says what it searched for, cites passages with marks such as P1, and lists them at the end, each linking to its document. Click a mark to see its passage in that list.
 
 ### 9. Reviewing Feedback and switching on a Lesson
 
@@ -237,7 +237,7 @@ The originals of files and PDFs are kept in `data/documents`. Web pages are kept
 
 ## The Models page
 
-**Models** in the sidebar shows which Model does each task, what the month has cost, and every Model Rudcon can use.
+**Models** in the sidebar shows which Model does each task, what the month has cost, and every Model Rudcon can use. The page is long: the line of links under its title leads to each part and stays in view while you scroll. **Settings** has the same.
 
 ### Spending and the cap
 
@@ -268,7 +268,7 @@ The Council's seats have Models of their own, set further down the page.
 
 ### All Models, and the check
 
-The list shows every Model in the catalogue with its maker, what it does, and its price. **Thinking** shows, for each writing Model used this month, its output tokens and how many of them it spent thinking before it answered, over every task and Council seat it served. Thinking is paid at the output price, so this shows which Models think and what that costs. Rudcon leaves the amount of thinking to each Model. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
+The list shows every Model in the catalogue with its maker, what it does, and its price. A dash in a cell means there is nothing to report yet (not used this month, or not checked); the line above the table says how many Models were used and checked. **Thinking** shows, for each writing Model used this month, its output tokens and how many of them it spent thinking before it answered, over every task and Council seat it served. Thinking is paid at the output price, so this shows which Models think and what that costs. Rudcon leaves the amount of thinking to each Model. Press **Check all Models** to send each one a very short request; it costs less than a cent. Each then shows **Answers**, or the reason it cannot be used:
 
 | The check says | What to do |
 |---|---|
@@ -332,7 +332,7 @@ Removing a Subject in Settings keeps its Ideas; they lose only their Subject.
 
 ### Working on an Idea
 
-The opened Idea shows its title and note, and under them the three choices of *Your decision*. What helps you decide is folded below them, each fold with one line on how it stands: each Criterion's level from the last Verdict, or when the web was last searched. Click a fold to open it.
+The opened Idea shows its title and note, and under them the three choices of *Your decision*. What helps you decide is folded below them, each fold with one line on how it stands: each Criterion's level from the last Verdict, or when the web was last searched. Click a fold to open it. **The Judge** is open by itself once there is a Verdict: each Criterion is a line with five small bars, filled by how likely the Judge held each level to be.
 
 - **The Judge** gives each Criterion you tick one line: its level and **sure** or **unsure**. Click a line for the rest (see *The Judge* below).
 - **Has it been done?** searches the web for what is already published on the Idea. It shows the search it plans, the Idea's title, and what it costs, usually a cent or two: change the words, add up to two more searches, then press **Search**, or **Not now**. A Model then writes two or three sentences on how much is already out there and which angle seems missing, and lists the pages it found. **Add to the Idea** beside a page puts it among the Idea's links, where the Judge can use it for Timeliness. **Check again** searches anew.
@@ -375,7 +375,7 @@ If you close the page before a save got through, Rudcon keeps the text in this b
 
 If the same Core text was changed in another window, Rudcon refuses to write over it and asks which to keep: **Keep this version**, or **Load the latest instead**.
 
-**Chat**, **Council** and **Judge** are tabs at the top right. Each opens its helper beside the text, where it stays in view while you scroll; press the tab again, or **Close**, to put it away. What you typed in a helper is kept while it is closed. On a narrow screen the same tabs, with **Text**, choose what fills the screen.
+**Chat**, **Council** and **Judge** are tabs at the top right. Each opens its helper beside the text, where it stays in view while you scroll; press the tab again, or **Close**, to put it away. **Wider** gives the helper more than half the page, for a long answer or a Council round, and **Narrower** takes it back; your browser remembers which you chose. What you typed in a helper is kept while it is closed. On a narrow screen the same tabs, with **Text**, choose what fills the screen.
 
 ### Finishing and sending
 
@@ -396,7 +396,7 @@ When nothing more will come of an Idea, press **More** at the top of its Core te
 Each Channel in the sidebar has a page: **Website**, **X**, **YouTube** and **LinkedIn**. It is an overview:
 
 1. **In work** and **Waiting for Hand-off**: one line per Piece, with its Format, its Idea, where it stands ("Draft", "Draft, 2 things to fix", "Approved, ready to post") and its planned day. Click a line to open the Piece's own page.
-2. Folded below them, each with one line on how it stands: the Channel's **Connection**; its **Statistics**, where it has them (see *Connecting YouTube* below); **Published Pieces**, yours on this Channel with their numbers, where it has a Connection; and the **Adaptation rules**. Click a fold to open it.
+2. Below them, each with one line on how it stands: the Channel's **Connection**; its **Statistics**, where it has them (see *Connecting YouTube* below), which is open; **Published Pieces**, yours on this Channel with their numbers, where it has a Connection; and the **Adaptation rules**. The others are folded: click a fold to open it, or to close it.
 
 Longer explanations on these pages wait behind **More**.
 
@@ -436,7 +436,7 @@ How the Piece will look once posted, in the platform's layout without its logos,
 | X thread | The posts one below the other, joined by a line. |
 | LinkedIn post | The post, with the words LinkedIn hides behind "…see more" (after about three lines or 210 characters) shaded. **Read it folded** shows it cut as LinkedIn cuts it, and **…see more** opens the rest. |
 | Short | The first seconds: the hook on a vertical frame, your name and the title at its foot; then the description, the spoken length ("About 48 seconds spoken", at 150 words a minute, against the 45 to 60 seconds of the rules), and the **Cue lines for filming**: the hook and each sentence of the script with roughly when it starts. |
-| Livestream | The title, the scheduled time and the description. The run-of-show is yours and is not shown; it is in the panel. |
+| Livestream | The stream's picture with the title on it, when it starts and your name, then the title and the description. Rudcon keeps no thumbnail, so the picture is a stand-in, and a line under it says so. The run-of-show is yours and is not shown; it is in the panel. |
 | Blog post | The link preview card a shared link shows (title and summary), then the page itself. |
 
 ### Hand-off
@@ -553,11 +553,11 @@ Impressions are counted by the day a post went out. X keeps a post's click numbe
 
 ## The start page
 
-**Start page** at the top of the sidebar shows what is waiting for you first, and folds the rest below it.
+**Start page** at the top of the sidebar shows what is waiting for you first, and your Channels' numbers and best Pieces below it.
 
-- **Waiting for you:** one card with the thing that has waited longest, and **Continue**, which opens that very Idea, Core text or Piece. It counts an Idea on Deciding from when it went there, a Core text in work from when it last changed, and a Piece from when it came to need you: a first draft, your approval or Hand-off. An Idea still on Ideas is offered only when nothing else waits. Under the card, one line counts all that waits: Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to approve, Pieces to draft and Pieces to hand off. Each count is a link to where it waits; a count of Pieces leads to the Channel where most of them are.
-- **Your Channels**, folded: a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed, and the Pieces waiting on that Channel. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page. The fold's line gives each audience.
-- **Best Pieces**, folded: your five published Pieces that reached the most people, as their platform counts it.
+- **Waiting for you:** one card with the thing that has waited longest, and **Continue**, which opens that very Idea, Core text or Piece. It counts an Idea on Deciding from when it went there, a Core text in work from when it last changed, and a Piece from when it came to need you: a first draft, your approval or Hand-off. An Idea still on Ideas is offered only when nothing else waits. Under the card, a row of six counts shows all that waits, in the order of the pipeline: Ideas to look at (on Ideas), Ideas to decide on (on Deciding), Core texts in work, Pieces to draft, Pieces to approve and Pieces to hand off. Each count is a link to where it waits; a count of Pieces leads to the Channel where most of them are.
+- **Your Channels**, open, and folded away with a click on its name: a tile per Channel with its audience (subscribers on YouTube, followers on X) and its reach over the last 28 days (views on YouTube, impressions on X), each with how it changed, and the Pieces waiting on that Channel. A tile says when a Connection is off, or when a Channel has none. Each tile opens its Channel's page. The fold's line gives each audience.
+- **Best Pieces**, open as well: your five published Pieces that reached the most people, as their platform counts it.
 
 Opening the start page reads YouTube's numbers again when they are more than an hour old, and X's when they are more than a day old, since X charges for each read. **Refresh the numbers**, inside Your Channels once a Connection is on, reads both at once.
 
@@ -565,7 +565,7 @@ Opening the start page reads YouTube's numbers again when they are more than an 
 
 Your own Channels will show little for a while: a new YouTube channel, no live website. For a demonstration, **Demo mode** in **Settings** fills every screen with sample data about AI security: Ideas, Core texts, Pieces at every stage, the Archive, a small Knowledge base, and about three months of numbers on YouTube and two on X.
 
-- While it is on, a striped band at the top of every screen says so.
+- While it is on, a small label in the top corner of every screen says so, with **Switch it off** leading here.
 - It switches only when nothing is running: while a draft, a chat answer or a Council round is being written, the switch says what it waits for. Try again once it is done.
 - The sample data lives in a database of its own, in `data/demo`. Your own data is not touched, and it is all back as it was when you switch Demo mode off.
 - What you change in Demo mode is kept in the sample data, and is there again the next time you switch it on.
@@ -622,8 +622,9 @@ Behind the **Chat** tab beside the Core text in the Content Workshop (in place o
 ### What comes back
 
 - The answer keeps its paragraphs, headings and lists, bulleted or numbered, and **bold**. Nothing else in it is formatted, so a page the Model read cannot slip anything onto the screen.
-- Under the Model's name, a line says what it looked up: "Searched the Knowledge base for …".
-- Passages it relied on are listed at the end, numbered as it cites them: P1 for your Knowledge base and Archive, W1 for the web. Each opens its document, its place in the Archive, or the web page.
+- The answer shows while it is written: first a line for each thing it looks up, as it looks it up ("Searched the Knowledge base for …"), then its words as they come, with a mark after the last one. You can leave the page meanwhile; the answer is finished on the server and is there when you come back.
+- Passages it relied on are listed at the end, numbered as it cites them: P1 for your Knowledge base and Archive, W1 for the web. Each opens its document, its place in the Archive, or the web page. A mark in the answer, such as P1, leads to its passage in that list.
+- If a Model you chose for the chat will not write its answer as a stream, the chat says what failed. Setting `RUDCON_CHAT_STREAM=false` in `.env` and starting Rudcon again brings back answers that arrive whole.
 - Wording it proposes comes with **Insert**. The chat never changes the Core text itself: Insert puts the passage where your cursor is, or after the passage you selected, never in its place; with neither, it adds it at the end. Your text is then saved as usual.
 
 ### Web search waits for you
@@ -643,8 +644,8 @@ An answer with Claude Sonnet 5.5 costs one to three cents, since the Model reads
 Behind the **Council** tab beside the Core text in the Content Workshop is **The Council**: several Models, each from a different maker and with a stance of its own, answer one question about your text. It is staged, so you pay for a discussion only when the opinions deserve one.
 
 1. Write your question, tick the seats that take part, and see what it will cost before anything runs.
-2. **Ask the Council**: each member answers on its own, without seeing the others, in under 80 words that start with its verdict. Each answer shows as one line, that verdict; click it for the whole answer.
-3. **Let them discuss** (optional): each member reads all the answers and says, in under 50 words, where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text. The summary shows first in its round.
+2. **Ask the Council**: each member answers on its own, without seeing the others, in under 80 words that start with its verdict. While they answer, every member stands by name, and each one's line appears as soon as it has answered. A line shows the seat's face (its letter, in its own colour), its Model and who made it, and its verdict; click it for the stance it answers from and the whole answer.
+3. **Let them discuss** (optional): each member reads all the answers and says, in under 50 words, where it agrees, where it disagrees and what it would add. The chair then writes a summary: what they agree on, what is still open, and passages to **Insert** into the Core text. The summary shows first in its round, with the chair's face; what they agree on is marked in green, and what is still open in amber.
 4. A follow-up question starts another round; the members know the summary of the round before.
 
 A member that fails shows why, with **Ask … again**; the others stand. A summary that fails offers **Ask the chair again**. A round cut off by a restart, or one that stopped with an error, offers **Resume** or **Discard**. A round still answering when you reload the page says so and shows the answers when they are in.

@@ -14,14 +14,18 @@ import {
   type Source,
 } from "../chat";
 import { safeHref } from "../knowledge";
+import { usePoll } from "../usePoll";
 import { ErrorNotice } from "./ErrorNotice";
 import { KeepSource } from "./KeepSource";
 import { Thumbs } from "./Thumbs";
 import { Words } from "./Words";
+import { Loading } from "./Loading";
 
 // The chat beside the Core text (docs/SPEC.md, section 6.4). It reads the Idea, the Core
 // text, the Voice guide and the Subjects, and uses the Tools switched on. It never changes
 // the Core text: a passage it proposes gets an Insert button, and inserting is the Author's.
+// An answer shows while it is written: the Tools it uses, one line each as they are used,
+// and then its words as they come.
 
 export function ChatPanel({
   ideaId,
@@ -49,6 +53,16 @@ export function ChatPanel({
   // Author ticks it, so a passage selected long ago never steers an unrelated question.
   const [attach, setAttach] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // How many of this screen's own requests are on their way: a message, a confirmed
+  // search, an answer resumed.
+  const [acting, setActing] = useState(0);
+  // What the conversation was last shown from: a request's own answer always counts, and
+  // a look taken before it, or before a later look, is dropped when it comes in late.
+  const settled = useRef(0);
+  const looks = useRef({ asked: 0, shown: 0 });
+  // Whether the chat's box is at its end, so that an answer being written keeps in view
+  // only for an Author who has not scrolled back up.
+  const atEnd = useRef(true);
 
   useEffect(() => {
     let current = true;
@@ -68,17 +82,26 @@ export function ChatPanel({
     };
   }, [ideaId]);
 
-  // An answer still being written (after a reload) is looked at again every few seconds.
-  const working = data?.messages.some((m) => m.status === "working") && pending === null;
-  useEffect(() => {
-    if (!working) {
-      return undefined;
-    }
-    const timer = window.setInterval(() => {
-      readChat(ideaId).then(setData, () => undefined);
-    }, 2500);
-    return () => window.clearInterval(timer);
-  }, [working, ideaId]);
+  // An answer being written is looked at a few times a second, so its steps and its words
+  // show as they come: while this screen waits for the answer itself, and after a reload.
+  const written = data?.messages.find((m) => m.status === "working");
+  usePoll(
+    Boolean(written) || acting > 0,
+    () => {
+      const before = settled.current;
+      const mine = ++looks.current.asked;
+      readChat(ideaId).then(
+        (seen) => {
+          if (settled.current === before && mine > looks.current.shown) {
+            looks.current.shown = mine;
+            setData(seen);
+          }
+        },
+        () => undefined,
+      );
+    },
+    400,
+  );
 
   // The newest message comes into view inside the chat's own scrolling box. Where the chat
   // sits below the Core text and has no box of its own, nothing moves: the page stays put.
@@ -86,15 +109,31 @@ export function ChatPanel({
     const messages = box.current;
     if (messages && messages.scrollHeight > messages.clientHeight) {
       messages.scrollTop = messages.scrollHeight;
+      atEnd.current = true;
     }
   }, [data?.messages.length, pending]);
 
+  // An answer being written keeps its last line in view, unless the Author scrolled up.
+  const soFar = (written?.partial.length ?? 0) + (written?.trail.length ?? 0);
+  useEffect(() => {
+    const messages = box.current;
+    if (messages && atEnd.current && messages.scrollHeight > messages.clientHeight) {
+      messages.scrollTop = messages.scrollHeight;
+    }
+  }, [soFar]);
+
   const run = async (work: () => Promise<Conversation>) => {
     setError(null);
+    setActing((count) => count + 1);
     try {
-      setData(await work());
+      const answered = await work();
+      settled.current += 1;
+      setData(answered);
     } catch (caught) {
+      settled.current += 1;
       setError(asApiError(caught));
+    } finally {
+      setActing((count) => count - 1);
     }
   };
 
@@ -121,7 +160,7 @@ export function ChatPanel({
     return (
       <aside className={panelClass} aria-label="Chat">
         <h2 className={titleClass}>Chat</h2>
-        {error ? <ErrorNotice error={error} /> : <p className="quiet">Loading…</p>}
+        {error ? <ErrorNotice error={error} /> : <Loading />}
       </aside>
     );
   }
@@ -172,7 +211,16 @@ export function ChatPanel({
         ))}
       </fieldset>
 
-      <div className="chat-messages" aria-live="polite" ref={box}>
+      <div
+        className="chat-messages"
+        aria-live="polite"
+        aria-busy={Boolean(written)}
+        ref={box}
+        onScroll={(event) => {
+          const messages = event.currentTarget;
+          atEnd.current = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 48;
+        }}
+      >
         {data.messages.length === 0 && pending === null ? (
           <p className="quiet chat-empty">
             Ask for ideas, other angles, or what would make the text more valuable. The chat reads your Idea, the Core
@@ -187,7 +235,8 @@ export function ChatPanel({
             onAct={(work) => void run(work)}
           />
         ))}
-        {pending !== null ? (
+        {/* Until the message is seen in the conversation itself, it stands here. */}
+        {pending !== null && !written ? (
           <>
             <div className="chat-author">{pending}</div>
             <p className="chat-thinking">Thinking…</p>
@@ -278,6 +327,9 @@ function Message({
   if (message.role === "author") {
     return <div className="chat-author">{message.text}</div>;
   }
+  // Where a source the answer cites is listed below it.
+  const listed = (source: string) =>
+    message.sources.some((s) => s.id === source) ? `chat-${message.id}-${source}` : undefined;
   return (
     <div className="chat-answer" data-status={message.status}>
       <p className="chat-by">
@@ -291,7 +343,15 @@ function Message({
           ))}
         </ul>
       ) : null}
-      {message.status === "working" ? <p className="chat-thinking">Thinking…</p> : null}
+      {message.status === "working" ? (
+        message.partial ? (
+          <div className="chat-words chat-writing">
+            <Words text={message.partial} />
+          </div>
+        ) : (
+          <p className="chat-thinking">{message.doing ? `Using ${message.doing}…` : "Thinking…"}</p>
+        )
+      ) : null}
       {message.status === "waiting" ? <SearchConfirm message={message} onAct={onAct} /> : null}
       {message.status === "interrupted" || message.status === "failed" ? (
         <div className="notice notice-warn">
@@ -308,7 +368,7 @@ function Message({
       ) : null}
       {message.status === "done" ? (
         <div className="chat-words">
-          <Words text={message.text} />
+          <Words text={message.text} sources={listed} />
         </div>
       ) : null}
       {message.inserts.map((proposal, i) => (
@@ -323,7 +383,7 @@ function Message({
       {message.sources.length > 0 ? (
         <ol className="chat-sources">
           {message.sources.map((source) => (
-            <li key={source.id}>
+            <li key={source.id} id={`chat-${message.id}-${source.id}`} tabIndex={-1}>
               <span className="chat-source-id">{source.id}</span> {sourceLink(source)}
               {source.where ? <span className="quiet"> {source.where}</span> : null}
               {source.kind === "web" && source.url ? (

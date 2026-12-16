@@ -140,13 +140,29 @@ function when(value: string): string {
     : moment.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+// A stream waiting to start, as its watch page shows it. Rudcon keeps no thumbnail, so the
+// picture is a stand-in: the title on a plain background, with when it starts and who
+// streams. The line under it says so.
 function Livestream({ name, fields }: { name: string; fields: Fields }) {
+  const title = text(fields, "title");
+  const starts = when(text(fields, "scheduled_at"));
   return (
     <div className="pv-live">
-      <div className="pv-frame pv-frame-wide" role="img" aria-label="The stream's picture">
-        <span className="pv-badge">Upcoming · {when(text(fields, "scheduled_at"))}</span>
+      <div
+        className="pv-frame pv-frame-wide"
+        role="img"
+        aria-label={`The stream's picture: ${title || "no title yet"}. Upcoming, ${starts}.`}
+      >
+        <span className="pv-badge">Upcoming · {starts}</span>
+        <p className="pv-frame-headline">{title || "The title"}</p>
+        <p className="pv-frame-by">
+          <Avatar name={name} /> <strong>{name}</strong>
+        </p>
       </div>
-      <p className="pv-live-title">{text(fields, "title") || "The title"}</p>
+      <p className="pv-quiet pv-frame-note">
+        A stand-in for the picture: the title on a plain background, until the stream has a thumbnail.
+      </p>
+      <p className="pv-live-title">{title || "The title"}</p>
       <p className="pv-byline">
         <Avatar name={name} /> <strong>{name}</strong>
       </p>

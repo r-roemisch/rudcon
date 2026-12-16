@@ -39,6 +39,18 @@
   --warn: light-dark(#9a6200, #e3a740);
   --warn-bg: light-dark(#fcf4e4, #2f2614);
 
+  /* One colour says "this is the thing to do here": the main button, an action in a line
+     of text, a Verdict's level. Violet, because every other hue already belongs to a
+     Channel or to a warning. */
+  --accent: light-dark(#5a3fd0, #a996ff);
+  --accent-ink: light-dark(#ffffff, #14121f);
+  --accent-bg: light-dark(#efecfb, #262040);
+
+  /* Two page widths, so every screen ends at one of two right edges: a list or a form to
+     read down, and a page with something beside its main part. */
+  --page-read: 52rem;
+  --page-wide: 64rem;
+
   --font: "Overpass Variable", "Overpass", system-ui, sans-serif;
   /* The Author's own writing is set in a reading face; the tool's words stay in Overpass. */
   --writing: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
@@ -81,7 +93,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
@@ -126,11 +138,42 @@ a {
 }
 
 .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   margin: 0;
   font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
+}
+
+/* The mark: the route in small, its branch in the accent (components/Logo.tsx). */
+.logo {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.logo-line {
+  stroke: var(--line);
+}
+
+.logo-stop {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.logo-branch {
+  stroke: var(--accent);
+}
+
+.logo-end {
+  fill: var(--accent);
+  stroke: none;
 }
 
 .sidebar {
@@ -146,8 +189,10 @@ a {
   border-right: 1px solid var(--rule);
 }
 
+/* The mark's line stands where the route's line runs, so the route seems to start in it
+   (11/32 of the mark's width from its left edge). */
 .sidebar > .wordmark {
-  padding: 0 0 0.75rem calc(var(--rail) + 0.55rem);
+  padding: 0 0 0.75rem calc(var(--rail-x) - 0.6rem);
 }
 
 .screen {
@@ -353,10 +398,10 @@ a {
   align-items: center;
   gap: 0.45em;
   margin: 0;
-  font-size: clamp(2.25rem, 3vw + 1.25rem, 3.5rem);
+  font-size: clamp(1.75rem, 1.2vw + 1.3rem, 2.25rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .title-mark {
@@ -393,9 +438,10 @@ a {
 }
 
 .purpose {
-  max-width: 34em;
-  margin: 0.9rem 0 0;
-  font-size: 1.25rem;
+  max-width: 40em;
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
   line-height: 1.45;
 }
 
@@ -406,15 +452,19 @@ a {
 
 /* ── Buttons and notices ───────────────────────────────────────────────────────────── */
 
+/* Three kinds of action. The main button, in the accent: the one thing to do here. The
+   quiet button, outlined: everything else that acts. An action inside a line of text
+   (.link-button), in the accent and not underlined. Underlined text is a link: it leads to
+   another place and changes nothing. */
 .button {
   display: inline-flex;
   align-items: center;
   min-height: 2.25rem;
   padding: 0.35rem 0.9rem 0.25rem;
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--accent);
   border-radius: 0.5rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--accent-ink);
   font: inherit;
   font-weight: 650;
   text-decoration: none;
@@ -422,6 +472,7 @@ a {
 }
 
 .button-quiet {
+  border-color: var(--field-border);
   background: transparent;
   color: var(--ink);
 }
@@ -431,6 +482,7 @@ a {
 }
 
 .button-quiet:hover {
+  border-color: var(--ink);
   background: var(--hover);
   filter: none;
 }
@@ -496,12 +548,22 @@ a {
   padding: 0;
   border: none;
   background: none;
-  color: var(--ink);
+  color: var(--accent);
   font: inherit;
   font-weight: 650;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 0.15em;
   cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
 }
 
 /* ── Forms ─────────────────────────────────────────────────────────────────────────── */
@@ -1678,10 +1740,55 @@ mark {
   overflow-wrap: anywhere;
 }
 
+/* A stream waiting to start: when it starts in a corner, the title across the picture, and
+   who streams at its foot, over a glow in the Channel's colour. */
 .pv-frame-wide {
+  container-type: inline-size;
   width: 100%;
   aspect-ratio: 16 / 9;
-  place-items: start;
+  grid-template-rows: auto 1fr auto;
+  place-items: stretch;
+  gap: 0.5rem;
+  padding: clamp(0.75rem, 4%, 1.5rem);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(255 0 51 / 0.42) 0%, rgb(255 0 51 / 0) 60%),
+    linear-gradient(160deg, #343a43, #0d0f12);
+}
+
+.pv-frame-wide .pv-badge {
+  justify-self: start;
+}
+
+.pv-frame-headline {
+  align-self: center;
+  max-width: 20ch;
+  margin: 0;
+  font-size: clamp(1.15rem, 6cqi, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  text-wrap: balance;
+}
+
+.pv-frame-by {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pv-frame-by .pv-avatar {
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.6875rem;
+}
+
+.pv-frame-note {
+  margin: 0;
+  font-size: 0.8125rem;
 }
 
 .pv-badge {
@@ -2565,24 +2672,45 @@ code {
   }
 }
 
-/* Demo mode says so on every screen, unmissably and without alarm. */
+/* Demo mode says so on every screen, in one small line at the top right: there on every
+   screen, and never the first thing a screen says. On a narrow window it is a line above
+   the screen's title. */
+.screen {
+  position: relative;
+}
+
 .demo-banner {
-  max-width: 64rem;
-  margin: 0 0 1.75rem;
-  padding: 0.7rem 1rem 0.6rem;
-  border-radius: 0.5rem;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--warn-bg),
-    var(--warn-bg) 12px,
-    color-mix(in srgb, var(--warn) 12%, var(--warn-bg)) 12px,
-    color-mix(in srgb, var(--warn) 12%, var(--warn-bg)) 24px
-  );
+  position: absolute;
+  top: 1.1rem;
+  right: clamp(1rem, 5vw, 4.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.3rem 0.8rem 0.2rem;
   border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 1rem;
+  background: var(--warn-bg);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.demo-banner strong {
+  color: var(--warn);
 }
 
 .demo-banner a {
   font-weight: 650;
+}
+
+@media (max-width: 64rem) {
+  .demo-banner {
+    position: static;
+    width: fit-content;
+    margin: 0 0 1rem;
+  }
 }
 
 /* ── The Judge ───────────────────────────────────────────────────────────────────── */
@@ -2710,17 +2838,85 @@ code {
   color: var(--muted);
 }
 
-/* Five steps, each as strong as the Judge's belief in it. */
+/* Five gauges, one per level, each filled from below as far as the Judge believes in that
+   level; the level the Verdict comes to is the strongest. */
 .ladder {
   display: inline-flex;
-  gap: 2px;
+  align-items: stretch;
+  gap: 3px;
+  height: 1.5rem;
 }
 
 .ladder-step {
-  width: 0.9rem;
-  height: 0.55rem;
+  display: flex;
+  align-items: flex-end;
+  width: 0.7rem;
+  overflow: hidden;
   border-radius: 2px;
-  background: var(--ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ladder-step > span {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.ladder-step[data-here] > span {
+  background: var(--accent);
+}
+
+/* A percentage as a bar. */
+.meter {
+  display: inline-block;
+  width: 5rem;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* A Verdict in one line, for a fold: each Criterion with its level, as a small mark. */
+.verdict-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+  vertical-align: middle;
+}
+
+.verdict-mark {
+  padding: 0.1rem 0.5rem 0;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--paper);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.verdict-mark strong {
+  margin-left: 0.15rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-mark[data-unsure] {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: var(--warn-bg);
+}
+
+.verdict-mark[data-unsure] strong {
+  color: var(--warn);
+}
+
+.verdict-mark-none {
+  color: var(--muted);
 }
 
 .verdict-refused {
@@ -2946,6 +3142,71 @@ code {
   margin: 0;
   color: var(--muted);
   font-style: italic;
+}
+
+/* An answer being written: a mark after its last word, which blinks unless the Author
+   asked for less motion. */
+.chat-writing > :last-child:not(ul, ol)::after,
+.chat-writing > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 0.15em;
+  background: var(--accent);
+  vertical-align: text-bottom;
+  animation: chat-writing 1s steps(2, jump-none) infinite;
+}
+
+@keyframes chat-writing {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-writing > :last-child:not(ul, ol)::after,
+  .chat-writing > :is(ul, ol):last-child > li:last-child::after {
+    animation: none;
+  }
+}
+
+/* A source an answer cites, such as P1: a small mark that leads to the source in the
+   list below the answer. */
+.cites {
+  white-space: nowrap;
+}
+
+.cite {
+  display: inline-block;
+  margin: 0;
+  padding: 0 0.35em;
+  border-radius: 0.3rem;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 0.75em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: 0.1em;
+}
+
+a.cite:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The source a mark was followed to. */
+.chat-sources li:focus {
+  outline: none;
+  border-radius: 0.3rem;
+  background: var(--accent-bg);
+  box-shadow: 0 0 0 0.25rem var(--accent-bg);
 }
 
 .chat-words p,
@@ -3622,7 +3883,7 @@ code {
 }
 
 .verdict-row-compact .verdict-name {
-  flex: 0 1 8.5rem;
+  flex: 0 1 11rem;
   min-width: 0;
 }
 
@@ -3945,4 +4206,121 @@ code {
     justify-content: flex-start;
     padding-top: 0.4rem;
   }
+}
+
+/* ── Waiting for a screen's data ───────────────────────────────────────────────────── */
+
+/* A few bars in the shape of text to come. They fade in only after a moment, so a screen
+   that loads at once shows nothing in between. */
+.loading {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 34rem;
+  padding: 0.5rem 0;
+  animation: loading-in 0.25s ease-out 0.25s both;
+}
+
+.loading-bar {
+  display: block;
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(90deg, var(--panel) 0%, var(--rule) 50%, var(--panel) 100%);
+  background-size: 200% 100%;
+  animation: loading-run 1.4s linear infinite;
+}
+
+.loading-bar:nth-child(2) {
+  width: 55%;
+  height: 1.3rem;
+}
+
+.loading-bar:nth-child(3) {
+  width: 92%;
+}
+
+.loading-bar:nth-child(4) {
+  width: 78%;
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-run {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar {
+    animation: none;
+  }
+}
+
+/* ── The parts of a long page ──────────────────────────────────────────────────────── */
+
+/* One line of links to a long page's parts. It stays at the top while the page scrolls,
+   where the window is wide enough to have no bar of its own up there. */
+.page-nav {
+  margin: 1.25rem 0 0;
+  padding: 0.45rem 0 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.page-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-nav a {
+  display: inline-block;
+  padding: 0.3rem 0;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.page-nav a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 64rem) {
+  .page-nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  /* A part that was gone to stands clear of the line of links above it. */
+  .page-nav ~ .section,
+  .page-nav ~ * .section {
+    scroll-margin-top: 3.5rem;
+  }
+}
+
+/* A part of a page that was gone to takes the focus without a ring around all of it. */
+.section:focus {
+  outline: none;
+}
+
+/* A table cell with nothing to report. */
+.nothing {
+  color: var(--muted);
 }

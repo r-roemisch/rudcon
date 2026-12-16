@@ -14,6 +14,7 @@ import {
 } from "../knowledge";
 import { getDocument } from "../knowledge";
 import { useLoad } from "../useLoad";
+import { Loading } from "../components/Loading";
 
 // One Knowledge base document, as Rudcon read it. Showing the text lets the Author check
 // what was actually taken from a page or a file.
@@ -27,7 +28,7 @@ export function DocumentView() {
 
   if (loaded.state.status === "failed") {
     return (
-      <article>
+      <article className="page page-read">
         <title>Document – Rudcon</title>
         <p className="back">
           <Link to="/knowledge">Back to the Knowledge base</Link>
@@ -37,7 +38,7 @@ export function DocumentView() {
     );
   }
   if (loaded.state.status === "loading") {
-    return <p className="quiet">Loading…</p>;
+    return <Loading />;
   }
   return <Document document={loaded.state.data} onRenamed={loaded.reload} />;
 }
@@ -48,7 +49,7 @@ function Document({ document, onRenamed }: { document: DocumentFull; onRenamed: 
   const href = safeHref(document.url);
 
   return (
-    <article className="document-view">
+    <article className="page page-read document-view">
       <title>{`${document.title} – Rudcon`}</title>
       <p className="back">
         <Link to={`/knowledge/${document.subject_id}`}>Back to {document.subject_name}</Link>

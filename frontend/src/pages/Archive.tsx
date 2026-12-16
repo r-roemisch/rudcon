@@ -11,6 +11,7 @@ import { correctAddress } from "../pieces";
 import { ARCHIVE, CHANNELS, type ChannelKey } from "../screens";
 import { numbersLine } from "../stats";
 import { useLoad } from "../useLoad";
+import { Loading } from "../components/Loading";
 
 // The Archive (docs/SPEC.md, section 4.6): published Pieces grouped by Idea, newest first,
 // each group with its Core text. It can be narrowed to one Channel.
@@ -58,7 +59,7 @@ export function ArchivePage() {
   if (archive.state.status === "failed") {
     body = <ErrorNotice error={archive.state.error} onRetry={archive.reload} />;
   } else if (archive.state.status === "loading") {
-    body = <p className="quiet">Loading…</p>;
+    body = <Loading />;
   } else {
     const { groups, counts, search } = archive.state.data;
     const stale = <ReloadFailed error={archive.state.reloadError} onRetry={archive.reload} />;
@@ -112,7 +113,7 @@ export function ArchivePage() {
   }
 
   return (
-    <article>
+    <article className="page page-read">
       <ScreenTitle screen={ARCHIVE} />
       <p className="purpose">{ARCHIVE.purpose}</p>
       {body}

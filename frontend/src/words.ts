@@ -57,6 +57,27 @@ export function blocks(text: string): Block[] {
   return found;
 }
 
+// The marks an answer cites its sources with, such as [P1] or [P2, W3], set apart from the
+// words around them, in order: a string is words, a list is the sources one mark names.
+// (The same form the chat's server reads: CITATION in src/rudcon/chat/agent.py.)
+const CITED = /\[([PW]\d+(?:\s*,\s*[PW]\d+)*)\]/g;
+
+export function citeParts(text: string): (string | string[])[] {
+  const parts: (string | string[])[] = [];
+  let from = 0;
+  for (const mark of text.matchAll(CITED)) {
+    if (mark.index > from) {
+      parts.push(text.slice(from, mark.index));
+    }
+    parts.push((mark[1] ?? "").split(",").map((id) => id.trim()));
+    from = mark.index + mark[0].length;
+  }
+  if (from < text.length) {
+    parts.push(text.slice(from));
+  }
+  return parts;
+}
+
 // **bold** parts of a line, in order: [text, bold?].
 export function boldParts(line: string): [string, boolean][] {
   return line

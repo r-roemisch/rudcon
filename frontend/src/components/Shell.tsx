@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { LeaveGuard } from "../useLeaveGuard";
+import { Logo } from "./Logo";
+import { usePartFromAddress } from "./PageNav";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { ServerStatus } from "./ServerStatus";
 import { Sidebar } from "./Sidebar";
@@ -11,6 +13,7 @@ import { Sidebar } from "./Sidebar";
 export function Shell() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  usePartFromAddress();
 
   useEffect(() => {
     if (!menuOpen) {
@@ -32,7 +35,10 @@ export function Shell() {
         Skip to the screen
       </a>
       <header className="topbar">
-        <span className="wordmark">Rudcon</span>
+        <span className="wordmark">
+          <Logo />
+          Rudcon
+        </span>
         <button
           type="button"
           className="button button-quiet"

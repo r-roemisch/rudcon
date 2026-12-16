@@ -5,6 +5,7 @@ import { type ApiError, asApiError } from "../api";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonsSection } from "../components/LessonsSection";
+import { PageNav } from "../components/PageNav";
 import { ScreenTitle } from "../components/ScreenTitle";
 import { addSubject, changeSubject, listSubjects, removeSubject, type Subject } from "../knowledge";
 import { readToolDefaults, saveToolDefaults } from "../chat";
@@ -28,11 +29,25 @@ export function SettingsPage() {
   const settings = useLoad(readSettings, []);
 
   return (
-    <article>
+    <article className="page page-read">
       <ScreenTitle screen={SETTINGS} />
       <p className="purpose">{SETTINGS.purpose}</p>
+      <PageNav
+        parts={[
+          ["subjects", "Subjects"],
+          ["voice-guide", "Voice guide"],
+          ["preview-name", "Name in previews"],
+          ["blog-folder", "Blog post folder"],
+          ["criteria", "Criteria"],
+          ["tools", "Tools"],
+          ["lessons", "Lessons"],
+          ["demo-mode", "Demo mode"],
+          ["backups", "Backups"],
+          ["tracing", "Tracing"],
+        ]}
+      />
 
-      <section className="section" aria-labelledby="subjects-heading">
+      <section className="section" id="subjects" aria-labelledby="subjects-heading">
         <h2 id="subjects-heading" className="section-title">
           Subjects
         </h2>

@@ -23,7 +23,12 @@ export interface ChatMessage {
   model: string;
   model_name: string;
   status: "done" | "working" | "waiting" | "interrupted" | "failed";
+  // What each Tool used did, one line each. While the answer is being written this grows.
   trail: string[];
+  // While the answer is being written: the Tool in use right now, by its name, and the
+  // answer as far as it has come. Both are empty at any other time.
+  doing: string;
+  partial: string;
   sources: Source[];
   inserts: { label: string; text: string }[];
   search_plan: { searches?: string[]; estimated_usd?: number };

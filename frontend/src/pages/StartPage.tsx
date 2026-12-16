@@ -17,11 +17,13 @@ import {
   type Tile,
 } from "../start";
 import { trend } from "../stats";
+import { Loading } from "../components/Loading";
 
 // The start page (docs/SPEC.md, sections 4.1 and 4.9). Its one main thing is what is waiting
 // for the Author: the one thing waiting longest, with Continue straight to it, and under it
-// all that waits in one line, each count a link. Folded below: how each Channel is doing,
-// and the best Pieces. Opening it reads old numbers again; "Refresh the numbers" reads all.
+// all that waits as six counts in the order of the pipeline, each a link. Below, in folds
+// that open already open: how each Channel is doing, and the best Pieces. Opening the page
+// reads old numbers again; "Refresh the numbers" reads all.
 
 const PATH = Object.fromEntries(CHANNELS.map((c) => [c.channel, c.path])) as Record<ChannelKey, string>;
 
@@ -67,12 +69,12 @@ export function StartPage() {
 
   const connected = data?.tiles.some((tile) => tile.on) ?? false;
   return (
-    <article className="start-page">
+    <article className="page page-wide start-page">
       <ScreenTitle screen={START} />
       <p className="purpose">{START.purpose}</p>
       {error ? <ErrorNotice error={error} onRetry={tryAgain} /> : null}
       {data === null ? (
-        error ? null : <p className="quiet">Loading…</p>
+        error ? null : <Loading />
       ) : (
         <>
           <section className="start-waiting" aria-labelledby="waiting-heading">
@@ -83,7 +85,7 @@ export function StartPage() {
             <WaitingLine data={data} />
           </section>
           <div className="start-folds">
-            <Fold title="Your Channels" line={channelsLine(data.tiles)} className="start-channels">
+            <Fold title="Your Channels" line={channelsLine(data.tiles)} className="start-channels" open>
               {connected ? (
                 <div className="start-refresh">
                   <button
@@ -102,7 +104,7 @@ export function StartPage() {
                 ))}
               </div>
             </Fold>
-            <Fold title="Best Pieces" line={bestLine(data)} className="start-best">
+            <Fold title="Best Pieces" line={bestLine(data)} className="start-best" open>
               <BestPieces data={data} />
             </Fold>
           </div>
@@ -175,33 +177,29 @@ function mostAt(counted: Counted): string {
   return best ? PATH[best] : "/";
 }
 
+// All that waits, as six counts in the order of the pipeline. A count of nothing stays in
+// its place, quiet, so the row reads the same every day.
 function WaitingLine({ data }: { data: StartPageData }) {
   const { waiting } = data;
-  const items: [string, number, string][] = [
-    [many(waiting.ideas_to_look_at, "Idea to look at", "Ideas to look at"), waiting.ideas_to_look_at, "/ideas"],
-    [many(waiting.ideas_to_decide, "Idea to decide on", "Ideas to decide on"), waiting.ideas_to_decide, "/deciding"],
-    [many(waiting.core_texts_in_work, "Core text in work", "Core texts in work"), waiting.core_texts_in_work, "/workshop"],
-    [many(waiting.to_approve.total, "Piece to approve", "Pieces to approve"), waiting.to_approve.total, mostAt(waiting.to_approve)],
-    [many(waiting.to_draft.total, "Piece to draft", "Pieces to draft"), waiting.to_draft.total, mostAt(waiting.to_draft)],
-    [
-      many(waiting.to_hand_off.total, "Piece to hand off", "Pieces to hand off"),
-      waiting.to_hand_off.total,
-      mostAt(waiting.to_hand_off),
-    ],
+  const items: [number, string, string, string][] = [
+    [waiting.ideas_to_look_at, "Idea to look at", "Ideas to look at", "/ideas"],
+    [waiting.ideas_to_decide, "Idea to decide on", "Ideas to decide on", "/deciding"],
+    [waiting.core_texts_in_work, "Core text in work", "Core texts in work", "/workshop"],
+    [waiting.to_draft.total, "Piece to draft", "Pieces to draft", mostAt(waiting.to_draft)],
+    [waiting.to_approve.total, "Piece to approve", "Pieces to approve", mostAt(waiting.to_approve)],
+    [waiting.to_hand_off.total, "Piece to hand off", "Pieces to hand off", mostAt(waiting.to_hand_off)],
   ];
-  const shown = items.filter(([, count]) => count > 0);
-  if (shown.length === 0) {
-    return null;
-  }
   return (
-    <p className="waiting-line">
-      {shown.map(([label, , to], index) => (
-        <span key={label}>
-          <Link to={to}>{label}</Link>
-          {index < shown.length - 1 ? ", " : ""}
-        </span>
+    <ol className="waiting-line" aria-label="All that waits, in the order of the pipeline">
+      {items.map(([count, one, more, to]) => (
+        <li key={more}>
+          <Link to={to} data-none={count === 0 ? "" : undefined}>
+            <span className="waiting-count">{count.toLocaleString()}</span>{" "}
+            <span className="waiting-what">{count === 1 ? one : more}</span>
+          </Link>
+        </li>
       ))}
-    </p>
+    </ol>
   );
 }
 

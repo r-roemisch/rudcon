@@ -20,7 +20,7 @@ export const START: Screen = {
 export const INSPIRATION: Screen = {
   path: "/inspiration",
   name: "Inspiration",
-  purpose: "Suggestions for new Ideas, from a Model that looks at what you published and collected.",
+  purpose: "Suggestions for new Ideas.",
   stop: true,
 };
 

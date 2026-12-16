@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { type ApiError, asApiError } from "../api";
 import {
@@ -8,12 +8,14 @@ import {
   type Estimate,
   estimateRound,
   letThemDiscuss,
+  makerOf,
   readCouncil,
   resumeRound,
   retrySeat,
   retrySummary,
   type Round,
   type Said,
+  seatLetter,
   usd,
   verdictLine,
 } from "../council";
@@ -25,8 +27,10 @@ import { Thumbs } from "./Thumbs";
 
 // The Council in the Content Workshop (docs/SPEC.md, sections 4.3 and 6.5): ask a question,
 // let them discuss if the opinions deserve it, and insert the chair's proposals. A round
-// shows the chair's summary first; each member is one line, its verdict, that opens on a
-// click to the whole answer. A follow-up question starts another round.
+// shows the chair's summary first; each member is one line, its face, its Model and maker
+// and its verdict, that opens on a click to the whole answer. While a round runs, each
+// member's line appears as soon as that member has answered. A follow-up question starts
+// another round.
 
 export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (text: string) => void }) {
   const [page, setPage] = useState<CouncilPage | null>(null);
@@ -68,23 +72,38 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
     };
   }, [chosen, strong, ideaId, page]);
 
-  // A round still answering that this screen is not waiting for, such as after a reload,
-  // is looked at again until it is ready.
+  // A round still answering is looked at again every second, so each member's answer shows
+  // as soon as it is there: while this screen waits for the round itself, and after a reload.
+  // What a look brings is dropped when the round's own answer has arrived meanwhile.
   const answering = page?.rounds.some((r) => r.status === "opinions" || r.status === "discussing") ?? false;
-  usePoll(answering && busy === null, () => {
-    readCouncil(ideaId).then(setPage, () => undefined);
-  });
+  const settled = useRef(0);
+  usePoll(
+    answering || busy === "ask" || busy === "discuss",
+    () => {
+      const asked = settled.current;
+      readCouncil(ideaId).then(
+        (seen) => {
+          if (settled.current === asked) setPage(seen);
+        },
+        () => undefined,
+      );
+    },
+    1000,
+  );
 
   const run = async (kind: string, work: () => Promise<CouncilPage>) => {
     setBusy(kind);
     setError(null);
     try {
-      setPage(await work());
+      const answered = await work();
+      settled.current += 1;
+      setPage(answered);
       if (kind === "ask") {
         setQuestion("");
       }
     } catch (caught) {
       setError(asApiError(caught));
+      settled.current += 1;
       // Show where the rounds stand now: a round that broke waits to be resumed.
       readCouncil(ideaId).then(setPage, () => undefined);
     } finally {
@@ -184,14 +203,31 @@ export function CouncilPanel({ ideaId, onInsert }: { ideaId: number; onInsert: (
   );
 }
 
+// A seat's face: the letter of its stance on the seat's own colour, the same in every round.
+function SeatFace({ seat, name }: { seat: number; name: string }) {
+  return (
+    <span className="seat-face" data-seat={seat} aria-hidden="true">
+      {seatLetter(name)}
+    </span>
+  );
+}
+
+// Whose Model a seat speaks with: the Model, and who made it.
+function modelLine(modelName: string, model: string): string {
+  const maker = makerOf(model);
+  return maker && !modelName.toLowerCase().includes(maker.toLowerCase()) ? `${modelName}, ${maker}` : modelName;
+}
+
 function SaidCard({
   said,
+  stance,
   onRetry,
   busy,
   roundId,
   sub,
 }: {
   said: Said;
+  stance?: string;
   onRetry?: () => void;
   busy: boolean;
   roundId: number;
@@ -201,14 +237,20 @@ function SaidCard({
   return (
     <details className="council-card" data-status={said.status} open={failed ? true : undefined}>
       <summary className="council-card-line">
-        <strong className="council-card-name">{said.name}</strong>
+        <SeatFace seat={said.seat} name={said.name} />
+        <span className="council-card-who">
+          <strong className="council-card-name">{said.name}</strong>
+          <span className="council-card-model">{modelLine(said.model_name, said.model)}</span>
+        </span>
         <span className="council-card-verdict">{failed ? "could not answer" : verdictLine(said.text)}</span>
       </summary>
       <div className="council-card-body">
-        <p className="council-card-head">
-          <span className="quiet">{said.model_name}</span>
-          {failed ? null : <Thumbs target="council_round" targetId={roundId} sub={sub} initial={said.thumb} />}
-        </p>
+        {stance ? <p className="council-card-stance">{stance}</p> : null}
+        {failed ? null : (
+          <p className="council-card-head">
+            <Thumbs target="council_round" targetId={roundId} sub={sub} initial={said.thumb} />
+          </p>
+        )}
         {failed ? (
           <>
             <p className="row-error">{said.error}</p>
@@ -228,6 +270,28 @@ function SaidCard({
   );
 }
 
+// The members that have not answered yet, each on its own line, while a round runs.
+function Waiting({ seats, spoke, doing }: { seats: Round["seats"]; spoke: Said[]; doing: string }) {
+  const done = new Set(spoke.map((said) => said.seat));
+  return (
+    <>
+      {seats
+        .filter((seat) => !done.has(seat.seat))
+        .map((seat) => (
+          <div key={seat.seat} className="council-card council-card-waiting">
+            <div className="council-card-line">
+              <SeatFace seat={seat.seat} name={seat.name} />
+              <span className="council-card-who">
+                <strong className="council-card-name">{seat.name}</strong>
+              </span>
+              <span className="council-card-verdict">{doing}…</span>
+            </div>
+          </div>
+        ))}
+    </>
+  );
+}
+
 function RoundView({
   round,
   estimate,
@@ -242,6 +306,8 @@ function RoundView({
   onAct: (kind: string, work: () => Promise<CouncilPage>) => void;
 }) {
   const summary = round.summary;
+  const stances = new Map(round.seats.map((seat) => [seat.seat, seat.stance]));
+  const chair = round.seats.find((seat) => seat.chair);
   return (
     <article className="council-round">
       <p className="council-question">
@@ -271,28 +337,31 @@ function RoundView({
       ) : null}
       {summary.status === "done" ? (
         <div className="council-summary">
-          <h3 className="council-stage">
-            The chair's summary <span className="quiet">{summary.name}</span>
+          <h3 className="council-stage council-chair">
+            {chair ? <SeatFace seat={chair.seat} name={chair.name} /> : null}
+            <span>
+              The chair's summary <span className="quiet">{summary.name}</span>
+            </span>
           </h3>
           {summary.agreements?.length ? (
-            <>
+            <div className="council-points" data-kind="agree">
               <p className="part-name">They agree</p>
               <ul>
                 {summary.agreements.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>
-            </>
+            </div>
           ) : null}
           {summary.disagreements?.length ? (
-            <>
+            <div className="council-points" data-kind="open">
               <p className="part-name">Still open</p>
               <ul>
                 {summary.disagreements.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>
-            </>
+            </div>
           ) : null}
           {summary.proposals?.map((proposal, i) => (
             <div key={i} className="chat-insert">
@@ -325,12 +394,14 @@ function RoundView({
           <SaidCard
             key={said.seat}
             said={said}
+            stance={stances.get(said.seat)}
             busy={busy !== null}
             roundId={round.id}
             sub={String(said.seat)}
             onRetry={round.status === "ready" ? () => onAct("retry", () => retrySeat(round.id, said.seat)) : undefined}
           />
         ))}
+        {round.status === "opinions" ? <Waiting seats={round.seats} spoke={round.opinions} doing="answering" /> : null}
       </div>
       {round.status === "ready" ? (
         <div className="form-actions council-next">
@@ -340,14 +411,22 @@ function RoundView({
           {estimate ? <span className="hint">Costs {usd(estimate.discussion_usd)}.</span> : null}
         </div>
       ) : null}
-      {round.replies.length > 0 ? (
+      {round.replies.length > 0 || round.status === "discussing" ? (
         <>
           <h3 className="council-stage">Discussion</h3>
           <div className="council-cards">
+            {round.status === "discussing" ? (
+              <Waiting
+                seats={round.seats.filter((seat) => round.opinions.some((o) => o.seat === seat.seat && o.status === "done"))}
+                spoke={round.replies}
+                doing="replying"
+              />
+            ) : null}
             {round.replies.map((said) => (
               <SaidCard
                 key={said.seat}
                 said={said}
+                stance={stances.get(said.seat)}
                 busy={busy !== null}
                 roundId={round.id}
                 sub={`${said.seat}r`}

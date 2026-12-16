@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { NavLink } from "react-router";
 
 import { ARCHIVE, CHANNELS, DECIDING, IDEAS, INSPIRATION, START, TOOLS, WORKSHOP, type Screen } from "../screens";
+import { Logo } from "./Logo";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 // The sidebar draws the pipeline as a route: a line from Inspiration through Ideas, Deciding
@@ -38,7 +39,10 @@ export function Sidebar({ id, onNavigate }: { id: string; onNavigate: () => void
 
   return (
     <nav id={id} className="sidebar" aria-label="Screens" onClick={closeAfterLink}>
-      <p className="wordmark">Rudcon</p>
+      <p className="wordmark">
+        <Logo />
+        Rudcon
+      </p>
 
       <ul className="nav-list">
         <Plain screen={START} />

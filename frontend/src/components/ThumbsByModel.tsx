@@ -15,7 +15,7 @@ export function ThumbsByModel() {
   }
   const { models, seats } = loaded.state.data;
   return (
-    <section className="section" aria-labelledby="thumbs-heading">
+    <section className="section" id="thumbs" aria-labelledby="thumbs-heading">
       <h2 id="thumbs-heading" className="section-title">
         Thumbs
       </h2>

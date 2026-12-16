@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { ApiError, asApiError } from "../api";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { PageNav } from "../components/PageNav";
 import { ReloadFailed } from "../components/ReloadFailed";
 import { CouncilSeats } from "../components/CouncilSeats";
 import { ThumbsByModel } from "../components/ThumbsByModel";
@@ -26,6 +27,21 @@ import {
 } from "../models";
 import { MODELS } from "../screens";
 import { useLoad } from "../useLoad";
+import { Loading } from "../components/Loading";
+
+// How the catalogue stands, in one line above its table: how many Models were used this
+// month and how many were checked, so that a row with nothing to report can stay quiet.
+function catalogueLine(catalogue: ModelEntry[]): string {
+  const used = catalogue.filter((model) => model.usage.calls > 0).length;
+  const checked = catalogue.filter((model) => model.check !== null);
+  const failed = checked.filter((model) => !model.check?.ok).length;
+  const usedLine = used === 0 ? "No Model has been used this month" : `${used} of ${catalogue.length} Models used this month`;
+  const checkLine =
+    checked.length === 0
+      ? "none has been checked yet"
+      : `${checked.length} checked, ${failed === 0 ? "all of them usable" : `${failed} of them not usable`}`;
+  return `${usedLine}; ${checkLine}. A dash means nothing to report.`;
+}
 
 // Which Model does each task, what the month has cost, the monthly cap, and the catalogue.
 
@@ -35,11 +51,20 @@ export function ModelsPage() {
   const [allChanged, setAllChanged] = useState(0);
 
   return (
-    <article>
+    <article className="page page-wide">
       <ScreenTitle screen={MODELS} />
       <p className="purpose">{MODELS.purpose}</p>
+      <PageNav
+        parts={[
+          ["spending", "Spending"],
+          ["tasks", "Which Model does what"],
+          ["all-models", "All Models"],
+          ["council-seats", "The Council's seats"],
+          ["thumbs", "Thumbs"],
+        ]}
+      />
       {page.state.status === "failed" ? <ErrorNotice error={page.state.error} onRetry={page.reload} /> : null}
-      {page.state.status === "loading" ? <p className="quiet">Loading…</p> : null}
+      {page.state.status === "loading" ? <Loading /> : null}
       {page.state.status === "ready" ? <ReloadFailed error={page.state.reloadError} onRetry={page.reload} /> : null}
       {page.state.status === "ready" ? (
         <ModelsBody
@@ -77,7 +102,7 @@ function ModelsBody({
       ) : null}
       <SpendingSection spending={data.spending} onChanged={reload} />
 
-      <section className="section" aria-labelledby="tasks-heading">
+      <section className="section" id="tasks" aria-labelledby="tasks-heading">
         <h2 id="tasks-heading" className="section-title">
           Which Model does what
         </h2>
@@ -262,7 +287,7 @@ function SpendingSection({ spending, onChanged }: { spending: Spending; onChange
   };
 
   return (
-    <section className="section" aria-labelledby="spending-heading">
+    <section className="section" id="spending" aria-labelledby="spending-heading">
       <h2 id="spending-heading" className="section-title">
         Spending in {spending.month}
       </h2>
@@ -493,7 +518,7 @@ function TaskLine({
       </td>
       <td data-label="This month">
         {task.usage.calls === 0 ? (
-          <span className="quiet">Not used yet</span>
+          <Nothing said="Not used yet" />
         ) : (
           <>
             {callsLabel(task.usage.calls)}
@@ -537,7 +562,7 @@ function CatalogueSection({
   };
 
   return (
-    <section className="section" aria-labelledby="catalogue-heading">
+    <section className="section" id="all-models" aria-labelledby="catalogue-heading">
       <div className="section-head">
         <h2 id="catalogue-heading" className="section-title">
           All Models
@@ -551,6 +576,7 @@ function CatalogueSection({
         It costs less than a cent in all. Prices are in USD per million tokens. To add or remove Models, edit
         models.toml.
       </p>
+      <p className="quiet-note">{catalogueLine(catalogue)}</p>
       {error ? <ErrorNotice error={error} onRetry={() => void run()} /> : null}
       <table className="data-table">
         <caption className="visually-hidden">The Model catalogue</caption>
@@ -560,7 +586,7 @@ function CatalogueSection({
             <th scope="col">Maker</th>
             <th scope="col">Does</th>
             <th scope="col">Price</th>
-            <th scope="col">Thinking</th>
+            <th scope="col">Thinking this month</th>
             <th scope="col">Check</th>
           </tr>
         </thead>
@@ -580,7 +606,7 @@ function CatalogueSection({
               </td>
               <td data-label="Check">
                 {model.check === null ? (
-                  <span className="quiet">Not checked</span>
+                  <Nothing said="Not checked" />
                 ) : model.check.ok ? (
                   <span className="check-ok">{model.check.message}</span>
                 ) : (
@@ -595,6 +621,18 @@ function CatalogueSection({
   );
 }
 
+// A cell with nothing to report yet. In a table of twenty Models the same words in every
+// row hide the rows that do say something, so the cell holds a quiet dash: the words are
+// said once above the table, are read out in each cell, and show on the dash's hint.
+function Nothing({ said }: { said: string }) {
+  return (
+    <span className="nothing" title={said}>
+      <span aria-hidden="true">–</span>
+      <span className="visually-hidden">{said}</span>
+    </span>
+  );
+}
+
 // What a writing Model spent thinking this month, over every task and Council seat it served:
 // thinking is paid as output, so this shows whether a Model thinks and what it costs.
 function ThinkingCell({ model }: { model: ModelEntry }) {
@@ -602,7 +640,7 @@ function ThinkingCell({ model }: { model: ModelEntry }) {
     return <span className="quiet">None</span>;
   }
   if (model.usage.calls === 0) {
-    return <span className="quiet">Not used this month</span>;
+    return <Nothing said="Not used this month" />;
   }
   return (
     <>

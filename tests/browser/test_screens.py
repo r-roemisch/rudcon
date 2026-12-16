@@ -4,6 +4,8 @@ desktop and phone width, and what the review of the finished tool found broken s
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -388,14 +390,78 @@ def test_the_start_page_can_be_tried_again(page):
     expect(page.locator(".notice-error")).to_have_count(0)
 
 
-def test_the_start_page_continues_with_what_waits_longest_and_folds_the_rest(page, rudcon):
+def test_the_start_page_continues_with_what_waits_longest_and_shows_its_numbers(page, rudcon):
     page.goto("/")
-    expect(page.locator(".waiting-line")).to_contain_text("3 Pieces to approve")
-    expect(page.locator(".tile").first).not_to_be_visible()  # Your Channels is folded
-    page.locator(".start-channels .fold-summary").click()
-    expect(page.locator(".tile")).to_have_count(4)
+    waiting = page.locator(".waiting-line")
+    expect(waiting.get_by_role("link")).to_have_count(6)  # every stop of the pipeline
+    expect(waiting).to_contain_text("3 Pieces to approve")
+    waiting.get_by_role("link", name="2 Ideas to decide on").click()
+    expect(page).to_have_url(re.compile(r"/deciding$"))
+    page.goto("/")
+    expect(page.locator(".tile")).to_have_count(4)  # Your Channels is open: its numbers show
+    expect(page.locator(".tile").first).to_be_visible()
+    expect(page.locator(".best li").first).to_be_visible()  # and so are the best Pieces
+    page.locator(".start-channels .fold-summary").click()  # it folds away on a click
+    expect(page.locator(".tile").first).not_to_be_visible()
     page.get_by_role("link", name="Continue", exact=True).click()
     expect(page).to_have_url(f"{rudcon.base}/workshop/{rudcon.idea('What your AI vendor')}")
+
+
+def test_a_link_to_a_part_of_a_long_page_leads_to_that_part(page, rudcon):
+    page.goto("/")
+    page.locator(".demo-banner").get_by_role("link", name="Switch it off").click()
+    expect(page).to_have_url(f"{rudcon.base}/settings#demo-mode")
+    expect(page.locator("#demo-heading")).to_be_in_viewport()  # several screens down the page
+    parts = page.get_by_role("navigation", name="On this page")
+    expect(parts).to_be_in_viewport()  # the page's parts stay at hand while it scrolls
+    parts.get_by_role("link", name="Criteria", exact=True).click()
+    expect(page.locator("#criteria-heading")).to_be_in_viewport()
+    expect(page.locator("#demo-heading")).not_to_be_in_viewport()
+    expect(page).to_have_url(f"{rudcon.base}/settings#criteria")
+    page.goto("/models#council-seats")
+    expect(page.locator("#seats-heading")).to_be_in_viewport()
+
+
+def test_a_council_member_shows_its_face_its_model_and_who_made_it(page, rudcon):
+    page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    _beside(page, "Council")
+    round_ = page.locator(".council-round").first
+    expect(round_.locator(".council-chair .seat-face")).to_have_text("R")  # the chair's face
+    expect(round_.locator(".council-points[data-kind=agree] li").first).to_be_visible()
+    member = round_.locator(".council-card").first
+    expect(member.locator(".seat-face")).to_have_text("R")
+    expect(member.locator(".council-card-name")).to_have_text("The Reader")
+    expect(member.locator(".council-card-model")).to_have_text("Claude Haiku 5.5, Anthropic")
+    expect(member.locator(".council-card-stance")).to_be_hidden()
+    member.locator("summary").click()
+    expect(member.locator(".council-card-stance")).to_contain_text("Is this worth my time?")
+
+
+def test_while_a_round_runs_each_member_has_its_line(page, rudcon):
+    idea = rudcon.idea(LEAKS)
+    gate = rudcon.models.hold("opinion")
+    page.goto(f"/workshop/{idea}")
+    _beside(page, "Council")
+    council = page.locator(".council")
+    council.get_by_role("textbox").last.fill("Is the opening strong enough?")
+    _button(page, "Ask the Council", council).click()
+    last = page.locator(".council-round").last
+    waiting = last.locator(".council-card-waiting")
+    expect(waiting).to_have_count(4)  # every seat, named, before any has answered
+    expect(waiting.first).to_contain_text("The Reader")
+    expect(waiting.first).to_contain_text("answering…")
+    gate.set()
+    expect(waiting).to_have_count(0)
+    expect(last.locator("details.council-card")).to_have_count(4)
+
+
+def test_a_livestreams_preview_shows_its_title_on_the_picture(page, rudcon):
+    page.goto("/channels/youtube")
+    page.locator(".piece-row", has_text=RED_TEAM).click()
+    picture = page.locator(".pp-preview .pv-frame-wide")
+    expect(picture.locator(".pv-frame-headline")).to_have_text("Red-teaming a support bot, live")
+    expect(picture.locator(".pv-badge")).to_contain_text("Upcoming")
+    expect(page.locator(".pv-frame-note")).to_contain_text("stand-in")
 
 
 def test_removing_a_council_round_asks_first(page, rudcon):
@@ -444,6 +510,37 @@ def test_a_selected_passage_goes_with_a_message_only_when_ticked(page, rudcon):
     assert "the passage the author selected" in _last_chat_message(rudcon)
 
 
+def test_a_chat_answer_shows_its_steps_and_its_words_while_it_is_written(page, rudcon):
+    gate = rudcon.models.write_slowly()
+    page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    _send(page, "How can I open stronger?")
+    writing = page.locator(".chat-answer[data-status=working]")
+    # The Tool it used is on its line, and the answer's first words are there, before the
+    # answer is whole.
+    expect(writing.locator(".chat-trail li")).to_have_count(1)
+    expect(writing.locator(".chat-writing")).to_have_text("Open with a")
+    expect(page.locator(".chat-author").last).to_have_text("How can I open stronger?")
+    expect(page.locator(".chat-author", has_text="How can I open stronger?")).to_have_count(1)
+    gate.set()
+    done = page.locator(".chat-answer[data-status=done]")
+    expect(done).to_have_count(LEAKS_ANSWERS + 1)
+    expect(done.last.locator(".chat-words")).to_have_text("Open with a picture.")
+    expect(done.last.locator(".chat-trail li")).to_have_count(1)
+    expect(page.locator(".chat-writing")).to_have_count(0)
+
+
+def test_a_source_an_answer_cites_leads_to_its_place_in_the_list_below(page, rudcon):
+    page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
+    _beside(page, "Chat")
+    answer = page.locator(".chat-answer[data-status=done]").first
+    mark = answer.locator("a.cite").first
+    cited = mark.inner_text()
+    mark.click()
+    listed = answer.locator(".chat-sources li:focus")
+    expect(listed).to_have_count(1)
+    expect(listed.locator(".chat-source-id")).to_have_text(cited)
+
+
 def test_insert_puts_the_passage_after_the_selection_and_keeps_it(page, rudcon):
     page.goto(f"/workshop/{rudcon.idea(LEAKS)}")
     core = page.locator("#core-text")
@@ -480,9 +577,8 @@ def test_a_channel_page_folds_its_connection_numbers_and_rules_below_its_pieces(
     expect(page.locator(".piece-row")).to_have_count(2)  # in work, and waiting for Hand-off
     expect(page.locator(".channel-connection .fold-line")).to_contain_text("Demo mode")
     expect(page.locator(".channel-statistics .fold-line")).to_contain_text("860 followers")
-    expect(page.locator(".stat-row")).to_have_count(0)  # loaded once its fold is opened
-    page.locator(".channel-statistics .fold-summary").click()
-    expect(page.locator(".stat-row")).to_be_visible()
+    expect(page.locator(".stat-row").first).to_be_visible()  # the numbers show without a click
+    expect(page.locator(".piece-numbers")).to_have_count(0)  # loaded once its fold is opened
     page.locator(".channel-published .fold-summary").click()
     expect(page.locator(".piece-numbers tbody tr")).to_have_count(2)
     page.locator(".channel-rules .fold-summary").click()

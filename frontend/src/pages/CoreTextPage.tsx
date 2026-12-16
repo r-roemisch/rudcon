@@ -26,6 +26,7 @@ import {
   sendToChannels,
   type WorkshopDetail,
 } from "../workshop";
+import { Loading } from "../components/Loading";
 
 // One Idea in the Content Workshop, as a writing desk (docs/SPEC.md, section 4.9): a step
 // strip; the Idea's title and its note in one line; the Core text at reading width, saved
@@ -46,6 +47,24 @@ const HELPERS: { key: Helper; tab: string; title: string }[] = [
 const NARROW = "(max-width: 71.99rem)";
 const narrow = () => window.matchMedia?.(NARROW).matches ?? false;
 
+// Whether the helper beside the text is shown wide: remembered in this browser. Storage may
+// be blocked, and then the choice lasts as long as the page.
+const WIDE_KEY = "rudcon-helper-wide";
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function remember(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage is blocked: nothing to keep.
+  }
+}
+
 export function CoreTextPage() {
   const { ideaId } = useParams();
   const id = Number(ideaId);
@@ -53,7 +72,7 @@ export function CoreTextPage() {
 
   if (detail.state.status === "failed") {
     return (
-      <article>
+      <article className="page page-read">
         <title>Content Workshop – Rudcon</title>
         <p className="back">
           <Link to="/workshop">Back to the Content Workshop</Link>
@@ -63,7 +82,7 @@ export function CoreTextPage() {
     );
   }
   if (detail.state.status === "loading") {
-    return <p className="quiet">Loading…</p>;
+    return <Loading />;
   }
   return (
     <>
@@ -113,6 +132,13 @@ function Desk({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void
     if (helper !== null && !opened.has(helper)) {
       setOpened(new Set([...opened, helper]));
     }
+  };
+  // The helper takes two fifths of the page, or with Wider more than half. The choice is
+  // kept in this browser, for every Core text.
+  const [wide, setWide] = useState(() => recall(WIDE_KEY) === "yes");
+  const widen = (to: boolean) => {
+    setWide(to);
+    remember(WIDE_KEY, to ? "yes" : "no");
   };
 
   // Where the cursor is, and what is selected: for Insert, Tighten selection, and a chat
@@ -190,7 +216,7 @@ function Desk({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void
 
   const title = HELPERS.find((helper) => helper.key === panel)?.title ?? "";
   return (
-    <article className="desk" data-panel={panel ?? undefined}>
+    <article className="desk" data-panel={panel ?? undefined} data-wide={wide ? "" : undefined}>
       <title>{`${idea.title} – Rudcon`}</title>
       <p className="back">
         <Link to="/workshop">Back to the Content Workshop</Link>
@@ -365,6 +391,9 @@ function Desk({ data, onChanged }: { data: WorkshopDetail; onChanged: () => void
         <div className="desk-panel" id="desk-panel" hidden={panel === null}>
           <div className="desk-panel-head">
             <h2 className="desk-panel-title">{title}</h2>
+            <button type="button" className="desk-panel-close desk-panel-widen" aria-pressed={wide} onClick={() => widen(!wide)}>
+              {wide ? "Narrower" : "Wider"}
+            </button>
             <button type="button" className="desk-panel-close" onClick={() => show(null)}>
               Close
             </button>

@@ -64,8 +64,15 @@
 
 /* ── The writing desk ──────────────────────────────────────────────────────────────── */
 
+/* The helper beside the text takes two fifths of the page, so an answer reads in lines and
+   not in a column of four words. With Wider it takes more than half, and the text keeps a
+   narrow column to check against. */
 .desk {
-  --desk-panel-width: clamp(20rem, 30%, 24rem);
+  --desk-panel-width: clamp(22rem, 40%, 34rem);
+}
+
+.desk[data-wide] {
+  --desk-panel-width: clamp(24rem, 58%, 52rem);
 }
 
 .desk > .back {
@@ -200,6 +207,7 @@
   display: none;
 }
 
+/* Actions in a line of text: in the accent, underlined only under the pointer. */
 .desk-more-toggle,
 .desk-panel-close,
 .desk-send-more,
@@ -208,12 +216,20 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--ink);
+  color: var(--accent);
   font: inherit;
   font-size: 0.9375rem;
-  text-decoration: underline;
+  font-weight: 650;
+  text-decoration: none;
   text-underline-offset: 0.15em;
   cursor: pointer;
+}
+
+.desk-more-toggle:hover,
+.desk-panel-close:hover,
+.desk-send-more:hover,
+.desk-piece-withdraw:hover {
+  text-decoration: underline;
 }
 
 .desk-more-toggle[aria-expanded="true"] {
@@ -310,11 +326,11 @@
   white-space: nowrap;
 }
 
+/* Something to press that is written as words: in the accent, like every such action. */
 .desk-note-toggle {
   flex: none;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  color: var(--accent);
+  font-weight: 650;
 }
 
 .desk-note-body {
@@ -650,12 +666,8 @@
   border: none;
 }
 
-/* One line per Criterion: its name, its level, sure or unsure. The five levels open on a
-   click, so the small steps stay out of the narrow panel. */
-.desk-panel .verdict-row-compact summary .ladder {
-  display: none;
-}
-
+/* One line per Criterion: its name, its gauges, its level, sure or unsure. The five levels
+   in words open on a click. */
 .desk-panel .verdict-row-compact summary {
   min-height: 2.75rem;
 }
@@ -743,6 +755,15 @@
   gap: 0;
 }
 
+/* In the wide helper the members stand side by side, two to a row. */
+@media (min-width: 72rem) {
+  .desk[data-wide] .desk-panel .council-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    align-items: start;
+  }
+}
+
 .council-card {
   display: block;
   padding: 0;
@@ -752,24 +773,32 @@
   background: none;
 }
 
+/* A member in one line: its face, who it is and whose Model it speaks with, and under
+   that the first sentence of what it said. */
 .council-card-line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.6rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "face who mark"
+    "face verdict mark";
+  align-items: center;
+  gap: 0.05rem 0.7rem;
   min-height: 2.75rem;
-  padding: 0.65rem 0 0.55rem;
-  cursor: pointer;
+  padding: 0.65rem 0 0.6rem;
   list-style: none;
+}
+
+summary.council-card-line {
+  cursor: pointer;
 }
 
 .council-card-line::-webkit-details-marker {
   display: none;
 }
 
-.council-card-line::after {
+summary.council-card-line::after {
   content: "▸";
-  grid-column: 3;
+  grid-area: mark;
   color: var(--muted);
 }
 
@@ -777,17 +806,120 @@
   content: "▾";
 }
 
+/* A seat's face: the letter of its stance on the seat's own colour. The colours are the
+   seats' alone, apart from the Channels' and the accent. */
+.seat-face {
+  grid-area: face;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--seat, var(--muted));
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.seat-face[data-seat="1"] {
+  --seat: light-dark(#5a3fd0, #a996ff);
+}
+
+.seat-face[data-seat="2"] {
+  --seat: light-dark(#b02a5b, #f28cb0);
+}
+
+.seat-face[data-seat="3"] {
+  --seat: light-dark(#0c6f80, #5cc8dc);
+}
+
+.seat-face[data-seat="4"] {
+  --seat: light-dark(#8f5200, #e3a740);
+}
+
+.seat-face[data-seat="5"] {
+  --seat: light-dark(#3d6b21, #8fcf6b);
+}
+
+.seat-face[data-seat="6"] {
+  --seat: light-dark(#55616e, #aab6c2);
+}
+
+.council-card-who {
+  grid-area: who;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-width: 0;
+}
+
 .council-card-name {
   font-size: 0.9375rem;
   white-space: nowrap;
 }
 
+.council-card-model {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 .council-card-verdict {
+  grid-area: verdict;
   overflow: hidden;
   color: var(--muted);
   font-size: 0.9375rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.council-card-stance {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+/* A member that has not answered yet, while a round runs. */
+.council-card-waiting .council-card-verdict {
+  font-style: italic;
+}
+
+.council-card-waiting .seat-face {
+  opacity: 0.45;
+}
+
+/* The chair's summary: the chair's face beside its name, then what they agree on and what
+   is still open, each marked along its side. */
+.council-chair {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.council-chair .seat-face {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.council-points {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--rule);
+}
+
+.council-points[data-kind="agree"] {
+  border-left-color: var(--done);
+}
+
+.council-points[data-kind="open"] {
+  border-left-color: var(--warn);
+}
+
+.council-points .part-name {
+  margin: 0 0 0.15rem;
 }
 
 .council-card[data-status="failed"] .council-card-verdict {
@@ -796,7 +928,11 @@
 
 /* Opened, the whole answer shows below, its first sentence with it. */
 .council-card[open] .council-card-verdict {
-  visibility: hidden;
+  display: none;
+}
+
+.council-card[open] > .council-card-line {
+  grid-template-areas: "face who mark";
 }
 
 .council-card-body {
@@ -828,9 +964,8 @@
 
 .council-seats-change {
   margin-left: auto;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  color: var(--accent);
+  font-weight: 650;
 }
 
 .council-seats[open] > summary {
@@ -864,6 +999,10 @@
 @media (max-width: 71.99rem) {
   .desk-tab-text {
     display: block;
+  }
+
+  .desk-panel-widen {
+    display: none;
   }
 
   .desk-body {
@@ -1680,12 +1819,21 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--ink);
+  color: var(--accent);
   font: inherit;
   font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pp-quiet-button:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 0.15em;
-  cursor: pointer;
+}
+
+.pp-quiet-button:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
 .pp-next-link {

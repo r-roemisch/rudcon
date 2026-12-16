@@ -28,7 +28,7 @@ from playwright import sync_api
 from rudcon import db, demo
 from rudcon.config import get_settings
 from rudcon.llm import openrouter
-from tests.fakes import FakeOpenRouter, adapter, chat_answer, decider
+from tests.fakes import FakeOpenRouter, adapter, chat_answer, chat_stream, decider
 
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -45,11 +45,35 @@ FOUND = {"url": "https://example.com/extensions", "title": "Browser extensions a
 class Models:
     """Stand-in Models for the screens: drafts, the Council's members and chair, and the
     chat, whose answer offers a passage to insert. `hold(kind)` keeps that kind of answer
-    back until the test opens the gate it returns."""
+    back until the test opens the gate it returns. `write_slowly()` has the chat use a Tool
+    and then write its answer as a stream that stops after its first words, until the test
+    opens the gate it returns."""
 
     def __init__(self) -> None:
         self.asked: list[dict] = []
         self._gates: dict[str, threading.Event] = {}
+        self._slowly: threading.Event | None = None
+        self._slow_calls = 0
+
+    def write_slowly(self) -> threading.Event:
+        self._slowly = threading.Event()
+        self._slow_calls = 0
+        return self._slowly
+
+    def _written_slowly(self, request: httpx.Request, reply: dict) -> httpx.Response:
+        gate = self._slowly
+        self._slow_calls += 1
+        if self._slow_calls == 1:
+            return chat_stream(json.dumps({"use": "archive", "input": {}}))(request)
+        text = json.dumps(reply)
+        first = text.index(" picture")
+
+        async def wait(event: int) -> None:
+            # Event 0 only keeps the connection open; event 1 is the answer's first words.
+            while event == 1 and not gate.is_set():
+                await asyncio.sleep(0.05)
+
+        return chat_stream(text[:first], text[first:], between=wait)(request)
 
     def hold(self, kind: str) -> threading.Event:
         gate = self._gates[kind] = threading.Event()
@@ -77,6 +101,8 @@ class Models:
         elif "writing partner" in system:
             reply = {"answer": "Open with a picture.",
                      "insert": [{"label": "A new opening", "text": INSERT}]}  # fmt: skip
+            if self._slowly is not None:
+                return self._written_slowly(request, reply)
             kind, answer = "chat", chat_answer(json.dumps(reply))
         elif "Now read every member's answer" in system:
             kind, answer = "reply", chat_answer(f"{body['model']} agrees with some.")

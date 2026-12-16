@@ -49,14 +49,34 @@ export function VerdictView({
   );
 }
 
-function Ladder({ result }: { result: CriterionResult }) {
-  // Five steps; each is filled as much as the Judge put on it.
+// Five gauges, one per level, each filled as far as the Judge believes in that level. One
+// full gauge is a sure Verdict; several half full are an unsure one, and say between which
+// levels it wavers. The level it comes to is the strongest.
+function Ladder({ result, nearest }: { result: CriterionResult; nearest: number | null }) {
+  const given = [1, 2, 3, 4, 5].map((step) => result.probabilities[String(step)] ?? 0);
+  // A Verdict without shares stands on its level alone.
+  const shares = given.some((p) => p > 0) ? given : given.map((_, i) => (i + 1 === nearest ? 1 : 0));
   return (
     <span className="ladder" aria-hidden="true">
-      {[1, 2, 3, 4, 5].map((step) => {
-        const p = result.probabilities[String(step)] ?? 0;
-        return <span key={step} className="ladder-step" style={{ opacity: 0.18 + 0.82 * p }} />;
-      })}
+      {shares.map((p, i) => (
+        <span
+          key={i}
+          className="ladder-step"
+          data-here={nearest === i + 1 ? "" : undefined}
+          title={`Level ${i + 1}: ${Math.round(p * 100)}%`}
+        >
+          <span style={{ height: `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%` }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// A percentage as a bar, for the one Criterion that is read as one.
+function Meter({ percent }: { percent: number | null }) {
+  return (
+    <span className="meter" aria-hidden="true">
+      <span style={{ width: `${Math.min(100, Math.max(0, percent ?? 0))}%` }} />
     </span>
   );
 }
@@ -94,13 +114,14 @@ function ResultRow({
   } else if (percent) {
     value = (
       <span className="verdict-value">
+        <Meter percent={result.percent} />
         <strong>{result.percent}%</strong>
       </span>
     );
   } else {
     value = (
       <span className="verdict-value">
-        <Ladder result={result} />
+        <Ladder result={result} nearest={nearest} />
         <strong>{nearest}</strong>
         <span className="verdict-level-text">{result.levels[(nearest ?? 1) - 1]}</span>
       </span>
@@ -162,10 +183,13 @@ function ResultRow({
             {result.refused ? (
               <span className="verdict-refused">no answer</span>
             ) : percent ? (
-              <strong className="verdict-number">{result.percent}%</strong>
+              <span className="verdict-value">
+                <Meter percent={result.percent} />
+                <strong className="verdict-number">{result.percent}%</strong>
+              </span>
             ) : (
               <span className="verdict-value">
-                <Ladder result={result} />
+                <Ladder result={result} nearest={nearest} />
                 <strong>{nearest}</strong>
               </span>
             )}

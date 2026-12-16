@@ -21,6 +21,7 @@ import { addedOn, listSubjects, type Subject } from "../knowledge";
 import { DECIDING, IDEAS, INSPIRATION } from "../screens";
 import { mayDropUnsaved } from "../useLeaveGuard";
 import { useLoad } from "../useLoad";
+import { Loading } from "../components/Loading";
 
 // Ideas (docs/SPEC.md, sections 4.2 and 4.9): capture one in a line, then Decide on this now
 // takes it on to Deciding. Its one main thing is the open Ideas waiting here, one line each,
@@ -67,7 +68,7 @@ export function IdeasPage() {
   const many = (n: number) => (n === 1 ? "1 Idea" : `${n} Ideas`);
 
   return (
-    <article>
+    <article className="page page-read">
       <ScreenTitle screen={IDEAS} />
       <p className="purpose">{IDEAS.purpose}</p>
 
@@ -164,7 +165,7 @@ function FoldedIdeas({
     return <ErrorNotice error={ideas.state.error} onRetry={ideas.reload} />;
   }
   if (ideas.state.status !== "ready") {
-    return <p className="quiet">Loading…</p>;
+    return <Loading />;
   }
   return (
     <>
