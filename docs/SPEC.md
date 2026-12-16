@@ -67,6 +67,8 @@ The sidebar has thirteen entries, one for each of the four Channels. The pipelin
 
 **Since 23 November 2026 (section 4.9):** the main thing is what waits: one *Continue* card for the thing waiting longest, linking straight to that Idea, Core text or Piece, with the counts in one line under it, each a link. The Channel tiles (with each Channel's waiting Pieces) are in the fold *Your Channels*, and Best Pieces in a fold of its own.
 
+**Since 16 December 2026:** the counts are a row of six in the order of the pipeline, Pieces to draft among them, and both folds are open (section 16, items 209 and 210).
+
 ### 4.2 Inspiration, Ideas and Deciding
 
 Finding an Idea worth writing takes three screens, one after another in the sidebar, before the Content Workshop. Each open Idea without a Core text is on one of them at a time. Decided on 21 November 2026, when the one Ideas screen, which mixed finding Ideas with weighing them and showed both as long text, was split.
@@ -192,13 +194,15 @@ Left for later, until real use shows they are missed: a button that copies the t
 
 **The other screens. Built on 23 November 2026.** One main thing per screen; the rest is folded behind a plainly named fold; nothing is removed. The order was Deciding, Inspiration, Ideas, the Start page, the Channel lists. Models, Knowledge base and Settings stay as they are. Each screen is one commit. After each, pictures of the screen before and after go onto the comparison canvas, with a list of where each thing went, and a screen the Author dislikes is undone by reverting its commit.
 
+**Since 16 December 2026:** a fold that holds a result opens by itself, a page is one of two widths, one accent colour marks what there is to do next, and Models and Settings have links to their parts (section 16, items 206 to 222).
+
 **The comparison canvas.** A private Artifact of the Author's, *Rudcon calm screens*, shows today's Core text page and Piece's page beside the proposed ones, with a note on each of where every existing thing went. The Author agreed to build both as drawn.
 
 ## 5. Demo mode
 
-Demo mode is off in normal use, and the Author never sees sample data while working. Switched on for the review, it makes the start page and every other screen look full.
+Demo mode is off in normal use, and the Author never sees sample data while working. Switched on to show Rudcon to someone, it makes the start page and every other screen look full.
 
-One switch loads clearly labelled sample data: Channel statistics, Ideas, Core texts, Pieces at every status, and a sample Knowledge base. Sample data is kept apart from the Author's real data, and every screen shows that Demo mode is on. The sample Subject is AI security. Demo mode exists because the Author's real Channels will show almost nothing at the review: a new YouTube channel, no live Website, the X Connection off, and no LinkedIn Connection.
+One switch loads clearly labelled sample data: Channel statistics, Ideas, Core texts, Pieces at every status, and a sample Knowledge base. Sample data is kept apart from the Author's real data, and every screen shows that Demo mode is on, as a small label in its top corner. The sample Subject is AI security. Demo mode exists because the Author's real Channels will show almost nothing at the review: a new YouTube channel, no live Website, the X Connection off, and no LinkedIn Connection.
 
 ## 6. The AI parts
 
@@ -264,6 +268,7 @@ Trends and new topics are not lists of their own. They appear as the reasons beh
 - It never changes the Core text. A passage it proposes gets an Insert button.
 - Three shortcut buttons post a ready-made request into the chat: Outline, Critique, Tighten selection.
 - Its purpose is to improve the text: more ideas, different perspectives, nothing boring, and real value for the reader.
+- Since 16 December 2026 an answer shows while it is written: a line for each Tool as it is used, then the words as they come. What the Model is sent is the same; the request only asks for the answer as a stream (section 16, items 215 and 216).
 
 ### 6.5 The Council
 
@@ -279,7 +284,7 @@ Trends and new topics are not lists of their own. They appear as the reasons beh
 **Flow.** The Council is staged, so the Author pays for a discussion only when the opinions deserve one.
 
 1. The Author asks a question and ticks which seats take part. Rudcon shows the estimated cost.
-2. **Opinions:** each member answers alone, without seeing the others. The answers appear side by side.
+2. **Opinions:** each member answers alone, without seeing the others. The answers appear side by side, each as soon as its member has answered (section 16, items 213 and 214).
 3. **Let them discuss** (optional): each member reads all the answers and replies with where it agrees, where it disagrees and what it would add. The chair then writes a summary: agreements, open disagreements, and concrete proposals with Insert buttons.
 4. A follow-up question from the Author starts another round.
 
@@ -418,16 +423,19 @@ The course requires clear usage documentation, examples of common use cases, and
 
 | Document | Content |
 |---|---|
-| `README.md` | What Rudcon is, why it is useful, who it is for, and how to start it, including with no keys and in Demo mode |
+| `README.md` | What Rudcon is, the problem and the solution, how to start it, including with no keys and in Demo mode, and since 16 December 2026 the project as a whole for any reader (section 16, item 223) |
 | `docs/USER_GUIDE.md` | Walk-throughs of common use cases (list below) |
 | `docs/SPEC.md` | This document |
 | `docs/PLAN.md` | The build plan, and how each step was checked |
 | `CONTEXT.md` | The glossary |
 | `docs/adr/` | Decisions with their reasons |
 | `.env.example` | Every key, what it switches on, and where to get it |
-| `docs/critique.md` | The ChatGPT critique (below) |
+| `docs/critique.md` | The ChatGPT critique (below); kept in the Author's folder, not in the repository (section 16, item 224) |
 | `docs/WORKFLOW.md` | The way of one Idea through Rudcon, and where things run, as two charts |
 | `docs/review.md` | The review of the code (below) |
+| `docs/improvements.md` | The improvements to the screens after that review, with pictures of before and after; kept in the Author's folder, not in the repository (section 16, item 224) |
+| `docs/COURSE.md` | Rudcon as a course project: where each requirement of the course is met; kept in the Author's folder, not in the repository (section 16, item 224) |
+| `evals/RESULTS.md` | The Evaluation's first results in full |
 
 Use cases for the guide:
 
@@ -711,6 +719,25 @@ These were decided without being discussed first: items 1 to 13 while designing,
 203. A search result keeps how close in meaning it is: `meaning_score`, 1 minus the distance the search by meaning found it at, the best over every wording, and none when only words found it. The merge's own score is the passage's place among the others. Nothing is left out by it and no Model is told it: a floor, and a "(weak match)" mark for the Model, wait for the Author's decision on what section 17 measured. (Finding 8)
 204. What a Model answers is read by `rudcon.answers`, one typed shape for each of eleven answers. A text is a string, and a number there is taken as its text; one line of text where a list belongs is one entry; an entry that does not fit is left out; an answer is refused only when nothing usable is left, with the reason the Model is told when asked once more. Well-formed answers and the usual malformed ones are read as before, checked on 240,000 generated answers. Read differently: a list or object where a text belongs counts as missing (it was written out as text), and a number or object where a list belongs is an empty list (a number ended the turn). The draft of a Piece keeps its own reading, by Format. No JSON Schema is asked of the Models: that changes what every Model is sent, and the Evaluation would have to run again. (Finding 4)
 205. Not done from the review: moving the Voice guide, the Format's rules, a seat's stance and the Subjects out of the system message so that it stays the same between requests. It changes what every Model is sent in every task, and what caching would save for one Author was not estimated. (Finding 9)
+206. One accent colour, a violet, for what there is to do next: the main button of a screen and every action written as words. Violet because green, black, red and blue are the Channels' colours and amber and red mean "look here" and "wrong". What is selected (a tab, a switch) stays in ink, so "this is on" and "press this" do not look alike. A link that leads elsewhere stays underlined, in ink. (Improvements of 16 December 2026, docs/improvements.md)
+207. A logo: the pipeline in small, a line with a stop on it and a branch in the accent. It stands before the name in the sidebar and is the browser tab's picture. (Improvements)
+208. Demo mode shows as a small label in each screen's top corner, with *Switch it off*, where a striped band ran across the screen. On a window under 64 rem it stands above the title, so it never covers anything. (Improvements)
+209. On the Start page, what waits is a row of six counts in the order of the pipeline, each a link, all six always shown and a zero shown quietly. Before, it was one sentence that left out a zero. (Improvements)
+210. A fold that holds a result the Author came for opens by itself: *Your Channels* and *Best Pieces* on the Start page, a Channel's *Statistics*, and *The Judge* on Deciding once there is a Verdict (it also opens when a Verdict arrives). The Author can close each. Folds that hold settings and forms still open closed, and nothing about a fold is remembered. This changes item 154, which had every fold closed on every visit. Opened, the Judge's fold drops the marks from its line, which would say the same twice. (Improvements)
+211. The helper beside the Core text is 22 to 34 rem wide, where it was 20 to 24. *Wider* gives it up to 52 rem and *Narrower* takes it back; the browser keeps the choice, and nothing else about the desk is remembered. Below the wide layout the button is not shown. (Improvements)
+212. A Verdict's Criterion is drawn as five bars, each filled by how likely the Judge held that level to be, the chosen level in the accent. A closed Judge fold shows one mark per Criterion with its level, and an unsure one in amber. The numbers are the Verdict's own; nothing is computed anew. (Improvements)
+213. A Council seat has a face: the first letter of its stance's name (past "The") on a colour of its own, one of six that are neither the Channels' nor the accent. A member's line adds its Model and its maker, read from the first part of the Model's id, and left out where the Model's name already says it. Opened, a member shows its stance as the round stored it. Demo mode's sample round now stores the stances, as a real round does. (Improvements)
+214. While a Council round runs, each member's line appears as soon as that member has answered, and the others stand by name with "answering…" or "replying…". The server stored each answer as it came already; the screen now looks every second while it waits, and drops a look that comes in after the round's own answer. In the wide helper the members stand two to a row. (Improvements)
+215. A chat answer shows while it is written. The Model is asked for the same answer with `"stream": true` added and nothing else changed, which a test holds. The server reads the text of "answer" out of the half-written JSON object and keeps it, with the Tools used so far and the Tool in use, in memory for as long as the turn runs (`rudcon.chat.live`); a restart loses only that. The browser holds no stream of its own: it looks at the conversation every 0.4 seconds, so a turn still survives a closed tab. `RUDCON_CHAT_STREAM=false` brings back whole answers. Drafts, the Judge, Sharpen and Suggestion runs are not streamed. (Improvements)
+216. A streamed call follows the rules of section 9. One that fails before its first word is sent again where an answer given whole would be. One that breaks off after its first words is not, and is counted at its likely cost. One still being written after ten minutes is given up, and counted the same way: every piece that arrives starts the usual wait of three minutes anew, so a stream needs an end of its own. One that ends without saying what it used is counted by its length, about four characters a token. An answer that comes whole all the same is taken as before. The stream's form is from OpenRouter's documentation as read on 16 December 2026; no paid call was made to try it. (Improvements)
+217. A source mark in a chat answer, such as [P1], is a small mark that leads to its source in the list below the answer and lights it there. Marks in a passage offered for inserting stay as text. (Improvements)
+218. A page is one of two widths: 52 rem to read and write on (Ideas, the Content Workshop's list, the Archive, Settings, a document) and 64 rem for numbers, tables and rows with something to do in each (the Start page, Inspiration, Deciding, the Channels, Models, the Knowledge base). What stands on a page runs to its width; running text keeps a shorter measure. The writing desk and a Piece's page are neither. Page titles are 28 to 36 pixels, where they were up to about 56. (Improvements)
+219. Settings and Models each have a line of links to their parts under the title, which stays at the top while the page scrolls where the window is at least 64 rem wide. A link that names a part of a screen, such as `/settings#demo-mode`, now leads to that part, also when the part is put on the page only after its data has loaded; it is waited for four seconds. Nine such links landed at the top of Settings before. The pages were not split. (Improvements)
+220. In the Models page's tables a cell with nothing to report holds a dash, with its words as a hint and for screen readers, and one line above the catalogue says how many Models were used this month and how many were checked. (Improvements)
+221. While a screen's data is on the way it shows a few quiet bars, and only after a quarter of a second, so a screen that loads at once shows nothing in between. A screen reader is told "Loading…" as before. (Improvements)
+222. A Livestream's preview carries the title, when it starts and who streams on its picture. Rudcon keeps no thumbnail, so the picture is a stand-in, and a line under it says so. Not done from the improvements: opening Rudcon to others, splitting Models and Settings into several screens, the three things the review of the code left for a new Evaluation run (item 205 and docs/review.md), and the Author's own additions; docs/improvements.md says why for each. (Improvements)
+223. The README presents Rudcon as a capstone project for any reader, a recruiter as much as a reviewer: what it is and a picture first, then the problem, the solution, the data, how it is built, the Evaluation in short, the hardest problems, and its limits with what is next. Nothing was thrown away. What was written for the course's reviewers (where each requirement is met, and what the review of the previous project asked for) is in `docs/COURSE.md`, and the Evaluation's results in full in `evals/RESULTS.md`, both as they stood in the README. The tour that was headed "For reviewers" is "A tour in ten minutes" under "Try it". The README names its maker by the GitHub account only; a name and a way to reach them are the Author's to add. (16 December 2026)
+224. Five things are kept out of the repository by `.gitignore`, at the Author's wish for a repository without what a visitor does not need: `docs/COURSE.md` (item 223), `docs/critique.md`, `docs/improvements.md`, and the pictures only that file shows (`docs/pictures/before-*.png` and `deciding.png`). They stay in the Author's folder; a copy of the repository does not have them, and no document in it links to them. `docs/critique.md` had been committed, so earlier commits still hold it. Kept in: `docs/review.md`, because the Evaluation's report and section 17 point to it for a measurement, the plan, and `AE.CAP_afa.md`, the course's own file in the course's repository. `.gitignore` also names what editors and operating systems leave behind. (16 December 2026)
 180. The report's copy as a private Artifact keeps the Author's blind picks and checks in the page's own store, so Claude can read them back; the browser keeps them too, and a Copy button gives them as text. The planted instructions of part E are left out of that page and named by case in `evals/golden/CHECK.md`, so no assistant that reads the page can be misled by them. (Evaluation)
 
 ## 17. Evaluation

@@ -107,7 +107,7 @@ Decisions taken in these fixes are spec 16, items 114 to 123.
 
 ### Before the course review: an audit and the ChatGPT critique
 
-On 19 November 2026, three checks read the documents against the code: the claims in the README and the spec, the user guide against the screens, and the documents against each other, with leftovers. The ChatGPT critique was run the same evening ([critique.md](critique.md)). What both found was worked in, in five commits; decisions taken are spec 16, items 124 to 131.
+On 19 November 2026, three checks read the documents against the code: the claims in the README and the spec, the user guide against the screens, and the documents against each other, with leftovers. The ChatGPT critique was run the same evening. What both found was worked in, in five commits; decisions taken are spec 16, items 124 to 131.
 
 | Commit | What changed | Checked |
 |---|---|---|

@@ -11,3 +11,18 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
+
+# Written for the course and its reviewers, and working notes on the way. They stay in the
+# Author's folder and are not part of what the repository shows.
+docs/COURSE.md
+docs/critique.md
+docs/improvements.md
+docs/pictures/before-*.png
+docs/pictures/deciding.png
+
+# What editors, operating systems and coding agents leave behind.
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+*.log
