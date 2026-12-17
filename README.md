@@ -4,6 +4,8 @@ Rudcon is a command center for one person's content creation. Writing for four p
 
 It is the capstone project of the AI Engineering course at [Turing College](https://www.turingcollege.com), built by [r-roemisch](https://github.com/r-roemisch). It brings the course's parts together in one working tool: agents that use Tools, retrieval over your own documents, an Evaluation with measured results, and security against text that tries to give a Model orders.
 
+**Showcase:** [Rudcon on the Turing College Showcase](https://showcase.turingcollege.com/project/391abb2d-8fc9-4870-b1fd-6de9908510f6)
+
 ![The Start page: a card to continue with, six counts in a row, and a tile for each Channel](docs/pictures/start.png)
 
 ## At a glance
@@ -15,7 +17,7 @@ It is the capstone project of the AI Engineering course at [Turing College](http
 | **Evaluation** | 178 test cases in eight parts, graded with Ragas and checked by a second grader of another maker. Seven parts meet their target, two of them after their instructions were improved. The eighth is reported as missed. |
 | **Safeguards** | Text a Model should read but not obey is fenced under a random tag: 0 of 20 planted instructions were obeyed, on each of four Models. Tools only read, a web search waits for your yes, and a monthly cap stops the spending. |
 | **Observability** | Every Model call is in a ledger with its cost, its tokens and the version of its instructions. Every request has an id on its log lines. Traces can go to Langfuse. |
-| **Quality** | 856 server tests, 103 tests of the screens' logic and 57 tests of the screens in a real browser, run by one script. |
+| **Quality** | 854 server tests, 103 tests of the screens' logic and 57 tests of the screens in a real browser, run by one script. |
 | **Built with** | Python 3.12, FastAPI, SQLite (FTS5 and sqlite-vec), LangGraph, OpenRouter, React, TypeScript, Vite |
 
 ## The problem
