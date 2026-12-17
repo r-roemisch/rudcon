@@ -72,5 +72,9 @@ ignore = ["B008"]
 # The Evaluation's tables of made-up practices and planted instructions: one entry per line.
 "evals/golden*.py" = ["E501"]
 
+[tool.ruff.format]
+# Python quoted in the docs stays as it was written there, so the formatter leaves Markdown alone.
+exclude = ["*.md"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["rudcon", "tests", "evals"]
